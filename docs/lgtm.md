@@ -44,7 +44,11 @@ astra의 추가 지표는 `prometheus-node-exporter-collectors` 패키지의 타
 | efk-host | elasticsearch | 호스트 로그 `orbit-host-*`. 조회 계정 `grafana_viewer`, efk CA로 검증 ([docs/efk.md](efk.md#grafana-lgtm에-필요한-값)) |
 | efk-k8s | elasticsearch | k3s Pod 로그 `orbit-k8s-*` |
 
-대시보드는 Node Exporter Full(grafana.com 1860) 하나다. `lgtm_dashboards`에 받을 주소와 checksum을 적는다.
+Node Exporter Full(grafana.com 1860)은 `lgtm_dashboards`에 지정한 URL과 checksum으로 배포한다.
+
+ORBIT 네트워크 부하테스트 대시보드는 OTA·CDN 부하테스트에서 astra 브리지, 방화벽, 리버스 프록시, k3s 노드의 네트워크 처리량을 구간별로 확인하는 데 사용한다. 대시보드는 Prometheus 데이터 소스를 사용하며 처리량과 방화벽 NIC 오류·드롭을 포함한 11개 패널로 구성된다.
+
+대시보드 정의는 `ansible/roles/lgtm/files/network-loadtest.json`에서 관리한다. `lgtm` 역할은 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/network-loadtest.json`에 복사하고, Grafana의 기존 `orbit` provider가 해당 디렉터리에서 JSON을 읽는다. 최종 배포는 기존 대시보드 UID `adwc4tx`를 유지한다. [ORBIT 네트워크 부하테스트 대시보드](https://grafana.orbit-labs.space/d/adwc4tx/74dbfda)
 
 ## 방화벽
 
@@ -92,6 +96,26 @@ curl -s 'http://127.0.0.1:9090/api/v1/targets?state=active' | grep -o '"health":
 sudo iptables -S ORBIT-METRICS
 df -h /var/lib/prometheus          # 지표 디스크 사용량
 ```
+
+### 네트워크 부하테스트 대시보드 배포 확인
+
+astra의 `ansible/`에서 이 문서의 플레이북 실행 절차에 따라 SSH 인증서와 Vault 환경을 준비한 뒤 `ansible-playbook playbooks/lgtm.yml -K --limit metric`을 실행한다.
+
+`metric` VM의 SSH 세션에서 아래 명령으로 최종 파일의 UID와 패널 수를 확인한다. 두 조건이 맞으면 `true`가 출력된다.
+
+```sh
+jq -e '.metadata.name == "adwc4tx" and (.spec.elements | length == 11)' \
+  /var/lib/grafana/dashboards/network-loadtest.json
+```
+
+Grafana에서 기존 대시보드를 열어 11개 패널이 표시되고, 수집 중인 대상의 평상시 데이터가 조회되는지 확인한다.
+
+#### 이슈 #90 검증 결과
+
+- 별도 UID `orbit-network-loadtest`로 배포한 검증용 대시보드가 기존 대시보드와 함께 Grafana 목록에 표시됐다.
+- 최종 적용 후 `metric` VM에 배치된 JSON에서 기존 UID `adwc4tx`와 패널 정의 11개를 확인했다. 최종 적용 후 기존 대시보드 화면의 패널 표시 확인은 남아 있다.
+- `sol`이 꺼져 있던 동안 Prometheus 수집 대상 4개(`10.10.0.201:9100`, `10.10.41.1~3:9100`)에 연결할 수 없어 플레이북의 `수집 대상이 모두 up인지` 단계가 실패했다.
+- 이번 작업은 부하테스트를 위한 사전 준비이며, 실제 OTA·CDN 부하테스트는 아직 실행하지 않았다.
 
 ## 기록
 
