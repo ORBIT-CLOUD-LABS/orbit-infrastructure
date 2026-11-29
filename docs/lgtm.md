@@ -50,6 +50,10 @@ ORBIT 네트워크 부하테스트 대시보드는 OTA·CDN 부하테스트에�
 
 대시보드 정의는 `ansible/roles/lgtm/files/network-loadtest.json`에서 관리한다. `lgtm` 역할은 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/network-loadtest.json`에 복사하고, Grafana의 기존 `orbit` provider가 해당 디렉터리에서 JSON을 읽는다. 최종 배포는 기존 대시보드 UID `adwc4tx`를 유지한다. [ORBIT 네트워크 부하테스트 대시보드](https://grafana.orbit-labs.space/d/adwc4tx/74dbfda)
 
+ORBIT 인프라 현황 대시보드는 물리 호스트와 네트워크·서비스 VM의 상태 및 자원 사용량을 확인하는 데 사용한다. 14개 패널로 구성되며, 데이터 소스 변수 `ds`의 기본값은 Prometheus다. 기본 조회 범위는 최근 3시간이고 새로고침 간격은 30초다.
+
+대시보드 정의는 `ansible/roles/lgtm/files/orbit-overview.json`에서 관리한다. `lgtm` 역할이 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/orbit-overview.json`에 배치하고, Grafana의 `orbit` provider가 해당 디렉터리에서 읽는다. 기존 UID `orbit-overview`를 유지한다. [ORBIT 인프라 현황](https://grafana.orbit-labs.space/d/orbit-overview/orbit-ed959c-eb8888-ec9790)
+
 ## 방화벽
 
 체인 `ORBIT-METRICS`가 아래 포트를 허용한 출발지에서만 받고 나머지는 버린다. 다른 포트는 건드리지 않는다. 연결은 INPUT 맨 뒤에 붙인다(vault의 `ORBIT-VAULT`, log의 `ORBIT-EFK`는 맨 앞). fw 쌍에는 이 체인을 두지 않고 fw role의 nftables가 metric의 9100만 받는다.
@@ -117,6 +121,27 @@ Grafana에서 기존 대시보드를 열어 11개 패널이 표시되고, 수집
 - `sol`이 꺼져 있던 동안 Prometheus 수집 대상 4개(`10.10.0.201:9100`, `10.10.41.1~3:9100`)에 연결할 수 없어 플레이북의 `수집 대상이 모두 up인지` 단계가 실패했다.
 - 이번 작업은 부하테스트를 위한 사전 준비이며, 실제 OTA·CDN 부하테스트는 아직 실행하지 않았다.
 
+### 인프라 현황 대시보드 배포 확인
+
+astra의 `ansible/`에서 이 문서의 플레이북 실행 절차에 따라 SSH 인증서와 Vault 환경을 준비한 뒤 `ansible-playbook playbooks/lgtm.yml -K --limit metric`을 실행한다.
+
+`metric` VM의 SSH 세션에서 최종 배포 파일의 UID, 제목, 패널 정의 수를 확인한다. 세 조건이 모두 맞으면 `true`가 출력된다.
+
+```sh
+jq -e '.metadata.name == "orbit-overview" and
+  .spec.title == "ORBIT 인프라 현황" and
+  (.spec.elements | length == 14)' \
+  /var/lib/grafana/dashboards/orbit-overview.json
+```
+
+Grafana에서 기존 대시보드를 열어 14개 패널이 표시되고, 수집 중인 대상의 Prometheus 데이터가 조회되는지 확인한다.
+
+#### 이슈 #92 검증 결과
+
+- Ansible 문법 검사와 `--check --diff` 미리보기를 통과했다. 미리보기에서는 대시보드 JSON 배치 1건이 변경 예정으로 표시됐다.
+- 검증용 UID `orbit-overview-verify`로 배포한 대시보드가 기존 대시보드와 함께 Grafana 목록에 표시됐다. 검증용 배포 실행의 `수집 대상이 모두 up인지` 단계는 실패했다.
+- 최종 적용 후 `metric` VM에서 UID `orbit-overview`, 제목 `ORBIT 인프라 현황`, 패널 정의 14개를 확인했다. 기존 Grafana 링크에서 패널 표시와 Prometheus 데이터 조회를 확인했다.
+
 ## 기록
 
 | 날짜 | 작업 | 결과 |
@@ -124,3 +149,5 @@ Grafana에서 기존 대시보드를 열어 11개 패널이 표시되고, 수집
 | 2026-11-12 | 적용 | 첫 미리보기가 `copy` 내용의 `ansible_managed`로 실패해 고침(`fca42a9`, VM에 추가 수집기가 따라 깔리지 않게 `install_recommends: false`도 함께). 미리보기, 적용, 재실행 4대 `changed=0`. target 7개 up. 설치 버전: prometheus 2.45.3+ds-2ubuntu0.3, prometheus-alertmanager 0.26.0+ds-1ubuntu0.3, prometheus-node-exporter 1.7.0-1ubuntu0.3, grafana 13.2.6 (모두 hold). 9100은 4대 모두 내부망 주소에만 붙음 |
 | 2026-11-13 | 호스트 Fluent Bit | `playbooks/fluent-bit.yml` 적용, 재실행 4대 `changed=0`. Kibana `orbit-host`에서 lgtm `grafana-server.service` 로그 확인 |
 | 2026-11-13 | 재부팅 확인 | lgtm 재부팅 뒤 Prometheus, Alertmanager, Grafana, node-exporter, Fluent Bit 자동 시작. 9100 `10.0.0.206`, `ORBIT-METRICS` 유지. 재실행 `changed=0` |
+| 2026-11-29 | [#90 네트워크 부하테스트 대시보드 배포](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/90) | 검증용 대시보드 등록을 확인했다. 최종 배포 파일에서 기존 UID `adwc4tx`와 패널 정의 11개를 확인했다. |
+| 2026-11-29 | [#92 인프라 현황 대시보드 배포](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/92) | 검증용 대시보드 등록을 확인하고 기존 UID `orbit-overview`로 최종 적용했다. 기존 Grafana 링크에서 14개 패널과 Prometheus 데이터 조회를 확인했다. |
