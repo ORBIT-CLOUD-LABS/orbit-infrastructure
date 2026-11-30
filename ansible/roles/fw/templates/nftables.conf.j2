@@ -100,6 +100,9 @@ table inet orbit_fw {
 		ip saddr @cluster_nets ip daddr {{ fw_vault_ip }} tcp dport {{ hvault_port }} accept
 		ip saddr {{ fw_vault_ip }} ip daddr @cluster_nets tcp dport 6443 accept
 
+		# metric → 클러스터 VIP의 Argo CD 지표 NodePort
+		ip saddr {{ fw_metric_ip }} ip daddr @cluster_nets tcp dport {{ argocd_metrics_nodeport }} accept
+
 		# nginx 쌍 → 클러스터 입구 VIP (rp-ota는 OTA, rp-cdn은 CDN 클러스터만), rp-core → Hubble UI
 		ip saddr @rp_ota ip daddr @ota_ingress tcp dport { {{ fw_cluster_ingress_ports | join(', ') }} } accept
 		ip saddr @rp_cdn ip daddr @cdn_ingress tcp dport { {{ fw_cluster_ingress_ports | join(', ') }} } accept

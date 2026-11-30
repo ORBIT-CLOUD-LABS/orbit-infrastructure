@@ -15,6 +15,9 @@ lgtm_metrics_retention: 60d
 lgtm_metrics_retention_size: 30GB                 # VM 디스크 60GB의 절반
 lgtm_scrape_interval: 30s
 
+# Argo CD 지표를 수집할 클러스터 그룹. 대상은 그 클러스터 VIP의 argocd_metrics_nodeport, 라벨 cluster는 k3s_cluster_name
+lgtm_argocd_cluster_groups: [ota_main, ota_sub, cdn_main, cdn_sub]
+
 # node-exporter를 두는 호스트 (물리 호스트, 클러스터 VM 12대를 포함한 VM 전부)
 lgtm_node_exporter_hosts: "{{ groups['vm_hosts'] + groups['vms'] }}"   # 순서를 지켜야 설정 파일이 실행마다 바뀌지 않음
 # 이 호스트에는 Ubuntu의 추가 수집기도 둠. 타이머가 디스크(SMART, NVMe)와 apt 대기 업데이트 지표를 textfile로 씀
