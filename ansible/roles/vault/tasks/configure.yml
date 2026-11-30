@@ -173,13 +173,14 @@
             read: "sys/policies/acl/{{ hvault_snapshot_policy }}"
             body: { policy: "{{ lookup('ansible.builtin.template', 'snapshot-policy.hcl.j2') }}" }
           # 주기 백업용이므로 secret_id_ttl은 0으로 두고, 로그인과 토큰 사용 CIDR을 127.0.0.1/32로 제한
+          # token_bound_cidrs는 Vault가 /32를 빼고 돌려주므로 비교가 맞도록 주소만 씀 (127.0.0.1 = 127.0.0.1/32)
           - id: snapshot_role
             name: 스냅샷 AppRole (127.0.0.1/32)
             read: "auth/approle/role/{{ hvault_snapshot_role }}"
             body:
               token_policies: ["{{ hvault_snapshot_policy }}"]
               secret_id_bound_cidrs: ["127.0.0.1/32"]
-              token_bound_cidrs: ["127.0.0.1/32"]
+              token_bound_cidrs: ["127.0.0.1"]
               token_ttl: "{{ hvault_snapshot_token_ttl_s }}"
               token_max_ttl: "{{ hvault_snapshot_token_max_ttl_s }}"
               secret_id_num_uses: 0
