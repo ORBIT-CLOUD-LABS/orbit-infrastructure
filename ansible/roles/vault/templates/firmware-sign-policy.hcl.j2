@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+# 펌웨어 서명과 공개 키 조회만. 키 삭제·회전·내보내기·설정 변경은 허용하지 않음
+path "{{ hvault_transit_mount }}/sign/{{ hvault_firmware_key }}" {
+  capabilities = ["update"]
+}
+
+path "{{ hvault_transit_mount }}/keys/{{ hvault_firmware_key }}" {
+  capabilities = ["read"]
+}
