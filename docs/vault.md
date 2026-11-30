@@ -65,7 +65,7 @@ astra 개인 계정으로 실행한다([Ansible 실행](personal-accounts.md#ans
 | 비상 userpass 계정 | `ssh-orbit` | SSH 서명만 |
 | 임시 root | `root` | 엔진·인증·정책 관리와 검증·정리. 완료 후 폐기 |
 
-쓰기 정책은 `create`, `read`, `update`, `patch`를 허용하며 목록·삭제·SSH 서명 권한은 없다. SSH 서명은 별도 `ssh-orbit` 정책으로 허용한다. 이 정책들은 VM의 파일 권한이나 sudo 권한을 바꾸지 않는다. 현재는 orbit 팀원 전원이 k3s 앱과 인프라의 비밀값을 모두 읽고 바꿀 수 있다.
+쓰기 정책은 `secret/orbit/` 아래 비밀값의 조회·생성·교체·부분 수정·삭제·복구·영구 삭제와 경로 목록·버전 정보 조회를 모두 허용한다. SSH 서명 권한은 없다. SSH 서명은 별도 `ssh-orbit` 정책으로 허용한다. 이 정책들은 VM의 파일 권한이나 sudo 권한을 바꾸지 않는다. 현재는 orbit 팀원 전원이 k3s 앱과 인프라의 비밀값을 모두 읽고 바꿀 수 있다.
 
 ### ESO 자기 토큰 권한
 
