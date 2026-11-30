@@ -16,7 +16,7 @@
     quiet: true
   vars:
     hvault_personal_shared_roles: ["{{ hvault_ssh_role }}"]
-    hvault_personal_shared_policies: ["{{ hvault_ssh_policy }}", "{{ hvault_kv_read_policy }}", "{{ hvault_kv_write_policy }}", root, default, default-ceiling]
+    hvault_personal_shared_policies: ["{{ hvault_ssh_policy }}", "{{ hvault_kv_read_policy }}", "{{ hvault_kv_write_policy }}", "{{ hvault_admin_policy }}", root, default, default-ceiling]
 
 - name: 개인 SSH 역할·정책·GitHub 사용자 매핑
   ansible.builtin.set_fact:
@@ -31,9 +31,10 @@
             'read': 'sys/policies/acl/' ~ hvault_ssh_personal_policy_prefix ~ item.username,
             'body': {'policy': lookup('ansible.builtin.template', 'ssh-personal-policy.hcl.j2')}},
            {'id': 'personal_github_' ~ item.username,
-            'name': 'GitHub 사용자 → 개인 SSH 정책 (' ~ item.github ~ ')',
+            'name': 'GitHub 사용자 → 개인 SSH 정책' ~ (' + 전체 관리' if item.vault_admin | default(false) else '') ~ ' (' ~ item.github ~ ')',
             'read': 'auth/github/map/users/' ~ (item.github | lower),
-            'body': {'value': hvault_ssh_personal_policy_prefix ~ item.username}}
+            'body': {'value': hvault_ssh_personal_policy_prefix ~ item.username
+                              ~ ((',' ~ hvault_admin_policy) if item.vault_admin | default(false) else '')}}
          ] }}
   vars:
     hvault_personal_role_body:

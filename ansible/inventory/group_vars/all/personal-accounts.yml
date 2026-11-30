@@ -40,6 +40,7 @@ personal_accounts:
     username: hyn128
     uid: 2001
     access: "{{ personal_accounts_shared_access }}"
+    vault_admin: true   # Vault 전체 관리 정책(hvault_admin_policy)을 GitHub 로그인에 붙임. 없으면 false
   - github: sungahbak
     username: sungahbak
     uid: 2002

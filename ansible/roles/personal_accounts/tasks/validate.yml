@@ -13,8 +13,9 @@
       - item.username is defined and item.username is string
       - item.uid is defined and item.uid is integer
       - item.access is defined and item.access | type_debug == 'list'
-      - item.keys() | difference(['github', 'username', 'uid', 'access']) | length == 0
-    fail_msg: 팀원에는 github·username·uid·access만 정의해야 함
+      - item.vault_admin is not defined or item.vault_admin is boolean
+      - item.keys() | difference(['github', 'username', 'uid', 'access', 'vault_admin']) | length == 0
+    fail_msg: 팀원에는 github·username·uid·access와 선택 항목 vault_admin(true/false)만 정의해야 함
     quiet: true
   loop: "{{ personal_accounts }}"
   loop_control:

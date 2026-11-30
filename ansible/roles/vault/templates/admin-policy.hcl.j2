@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+# Vault 전체 관리 (root와 같은 범위). personal_accounts에서 vault_admin: true인 GitHub 사용자에게만 붙임
+# 이 정책이 붙은 GitHub 로그인 토큰으로 playbooks/vault.yml의 Vault 안의 설정을 적용할 수 있음
+path "*" {
+  capabilities = ["create", "read", "update", "patch", "delete", "list", "sudo"]
+}
