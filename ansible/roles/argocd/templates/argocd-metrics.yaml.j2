@@ -1,0 +1,40 @@
+# {{ ansible_managed }}
+# Argo CD application controller 지표(8082)를 고정 NodePort로 내놓음. metric VM의 Prometheus가 VIP로 수집 (docs/argocd.md)
+# 관측 구역(metric)은 방화벽을 거치지 않고 직접 닿고, 다른 구역은 방화벽이 막음. 지표에는 Application 이름·상태·저장소 주소만 있음
+apiVersion: v1
+kind: Service
+metadata:
+  name: argocd-metrics-nodeport
+  namespace: {{ argocd_namespace }}
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: argocd-application-controller
+    app.kubernetes.io/instance: argocd
+  ports:
+    - name: http-metrics
+      protocol: TCP
+      port: 8082
+      targetPort: metrics
+      nodePort: {{ argocd_metrics_nodeport }}
+---
+# chart의 NetworkPolicy는 controller 지표를 클러스터 안 pod에게만 엶. 클러스터 밖(metric)에서 NodePort로
+# 들어온 요청은 Cilium이 world로 분류하므로 world의 8082를 허용함. 클러스터 밖에서 이 포트에 닿는 곳은
+# 관측 구역뿐 (다른 구역은 방화벽이 막음)
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-metrics-from-outside
+  namespace: {{ argocd_namespace }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-application-controller
+      app.kubernetes.io/instance: argocd
+  ingress:
+    - fromEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "8082"
+              protocol: TCP

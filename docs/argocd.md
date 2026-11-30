@@ -17,6 +17,7 @@
 | 리소스 | 요청 합계 약 0.5 CPU / 1Gi, 메모리 상한 합계 약 2Gi. CPU 상한 없음 (orbit `docs/infrastructure.md`의 1 CPU / 2Gi 안) |
 | 배치 | 그 클러스터의 server 3대 어디에나. 모든 노드가 server이고 taint가 없음 ([k3s 문서](k3s.md)) |
 | UI | 공개하지 않음. Service ClusterIP, ingress 없음. 기본은 kubectl로 확인하고 UI는 필요할 때만 port-forward ([상태 확인과 UI](#상태-확인과-ui)) |
+| 지표 | application controller 지표(8082)를 NodePort `31082`(`argocd_metrics_nodeport`)로 내놓음. metric VM의 Prometheus가 VIP로 수집하고, Grafana "ORBIT Argo CD 배포 상태"에서 4개 클러스터를 함께 봄 ([지표](#지표)) |
 | 저장소 인증 | 없음. orbit-gitops는 공개 저장소라 HTTPS로 읽음. 비공개로 바꾸면 읽기 전용 인증을 추가해야 함 |
 
 ### AppProject
@@ -68,6 +69,8 @@ ansible-playbook playbooks/argocd.yml -K                      # 재실행: chang
 
 ## 상태 확인과 UI
 
+4개 클러스터를 한 화면에서 보려면 Grafana `https://grafana.orbit-labs.space`의 "ORBIT Argo CD 배포 상태" 대시보드를 연다 ([지표](#지표)). 자세한 원인은 아래처럼 그 클러스터에서 kubectl로 본다.
+
 ### kubectl로 확인 (기본)
 
 UI 없이 그 클러스터의 server에서 `kubectl`로 확인·조작한다. astra에서는 `KUBECONFIG=~/.kube/orbit-<클러스터 이름>.yaml kubectl ...`로 같은 명령을 쓴다.
@@ -98,6 +101,22 @@ sudo k3s kubectl -n argocd port-forward --address 10.10.41.1 svc/argocd-server 8
 
 ```bash
 sudo k3s kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
+```
+
+## 지표
+
+chart의 지표 Service는 NodePort 번호를 고정할 수 없어, chart 값은 그대로 두고 Service `argocd-metrics-nodeport`를 따로 둔다. chart의 NetworkPolicy가 controller 지표를 클러스터 안 pod에게만 열어 두므로, 클러스터 밖에서 NodePort로 들어온 요청(Cilium이 `world`로 분류)을 받도록 CiliumNetworkPolicy `argocd-metrics-from-outside`(출발지 `world`, 8082)를 같은 파일에 둔다. 클러스터 밖에서 이 포트에 닿는 곳은 관측 구역뿐이다. `-1` server의 `/var/lib/rancher/k3s/server/manifests/orbit-argocd-metrics.yaml`을 k3s가 적용한다.
+
+| 항목 | 값 |
+| --- | --- |
+| 대상 | application controller (`targetPort: metrics`, 8082) |
+| 포트 | NodePort `31082` (`group_vars/all/main.yml`의 `argocd_metrics_nodeport`). 수집은 클러스터 VIP `10.10.<구역>.100:31082` |
+| 접근 | 클러스터 구역 밖에서는 관측 구역 VM(metric 등)만 직접 닿고 다른 구역은 방화벽이 막음 ([네트워크 문서](network.md)). 인증 없음. 지표에는 Application 이름, Sync·Health, 공개 저장소 주소만 있음 |
+| 주요 지표 | `argocd_app_info` (라벨 `name`, `project`, `sync_status`, `health_status`), `argocd_app_sync_total` (라벨 `phase`) |
+
+```bash
+sudo k3s kubectl -n argocd get svc argocd-metrics-nodeport                # NodePort 31082
+curl -s http://10.10.41.100:31082/metrics | grep -c '^argocd_app_info'    # metric VM에서. Application 수
 ```
 
 ## 허용 범위 넓히기

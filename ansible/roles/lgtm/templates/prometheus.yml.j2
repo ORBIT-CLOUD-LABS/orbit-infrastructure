@@ -29,3 +29,11 @@ scrape_configs:
 {% for host in lgtm_node_exporter_hosts %}
           - "{{ hostvars[host].lan_ip }}:{{ lgtm_node_exporter_port }}"   # {{ host }}
 {% endfor %}
+
+  # 클러스터마다 Argo CD application controller 지표 (VIP의 NodePort). 대시보드는 라벨 cluster로 나눔
+  - job_name: argocd
+    static_configs:
+{% for group in lgtm_argocd_cluster_groups %}
+      - targets: ["{{ hostvars[groups[group][0]].k3s_vip }}:{{ argocd_metrics_nodeport }}"]
+        labels: { cluster: "{{ hostvars[groups[group][0]].k3s_cluster_name }}" }
+{% endfor %}

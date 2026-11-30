@@ -139,6 +139,15 @@
         mode: "0644"
       when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
 
+    - name: Argo CD 배포 상태 대시보드 배치
+      ansible.builtin.copy:
+        src: argocd-overview.json
+        dest: "{{ lgtm_dashboard_dir }}/argocd-overview.json"
+        owner: root
+        group: grafana
+        mode: "0644"
+      when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
+
     - name: Grafana 켜기
       ansible.builtin.systemd_service:
         name: grafana-server

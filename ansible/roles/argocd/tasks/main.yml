@@ -15,6 +15,13 @@
     dest: "{{ argocd_manifest }}"
     mode: "0600"
 
+# chart의 지표 Service는 NodePort 번호를 고정할 수 없어 따로 둠. 클러스터 밖에서 오는 지표 요청 허용 정책도 같은 파일. k3s가 이 폴더의 파일을 적용함
+- name: Argo CD 지표 NodePort Service와 허용 정책
+  ansible.builtin.template:
+    src: argocd-metrics.yaml.j2
+    dest: "{{ argocd_metrics_manifest }}"
+    mode: "0600"
+
 - name: 설치 대기
   when: not ansible_check_mode   # 미리보기에서는 파일을 놓지 않아 설치되지 않음
   block:
