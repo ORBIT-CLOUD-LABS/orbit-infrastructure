@@ -105,13 +105,13 @@ sudo k3s kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{
 
 ## 지표
 
-chart의 지표 Service는 NodePort 번호를 고정할 수 없어, chart 값은 그대로 두고 Service `argocd-metrics-nodeport`를 따로 둔다. `-1` server의 `/var/lib/rancher/k3s/server/manifests/orbit-argocd-metrics.yaml`을 k3s가 적용한다.
+chart의 지표 Service는 NodePort 번호를 고정할 수 없어, chart 값은 그대로 두고 Service `argocd-metrics-nodeport`를 따로 둔다. chart의 NetworkPolicy가 controller 지표를 클러스터 안 pod에게만 열어 두므로, 다른 노드를 거쳐 들어오는 NodePort 요청을 받도록 CiliumNetworkPolicy `argocd-metrics-from-nodes`(출발지 `remote-node`, 8082)를 같은 파일에 둔다. `-1` server의 `/var/lib/rancher/k3s/server/manifests/orbit-argocd-metrics.yaml`을 k3s가 적용한다.
 
 | 항목 | 값 |
 | --- | --- |
 | 대상 | application controller (`targetPort: metrics`, 8082) |
 | 포트 | NodePort `31082` (`group_vars/all/main.yml`의 `argocd_metrics_nodeport`). 수집은 클러스터 VIP `10.10.<구역>.100:31082` |
-| 접근 | 클러스터 구역 밖에서는 방화벽(fw)이 metric VM만 허용 ([fw 문서](fw.md)). 인증 없음. 지표에는 Application 이름, Sync·Health, 공개 저장소 주소만 있음 |
+| 접근 | 클러스터 구역 밖에서는 관측 구역 VM(metric 등)만 직접 닿고 다른 구역은 방화벽이 막음 ([네트워크 문서](network.md)). 인증 없음. 지표에는 Application 이름, Sync·Health, 공개 저장소 주소만 있음 |
 | 주요 지표 | `argocd_app_info` (라벨 `name`, `project`, `sync_status`, `health_status`), `argocd_app_sync_total` (라벨 `phase`) |
 
 ```bash

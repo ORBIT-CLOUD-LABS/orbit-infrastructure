@@ -34,7 +34,6 @@
 | 바깥 VIP `10.10.10.254`로 들어온 요청 | `vip-rp-svc` `10.10.20.100` | tcp 443 | 서비스 입구 (DNAT, SNAT) |
 | 클러스터 구역 | Vault `10.10.0.1` | tcp 8200 | ESO, 인증 |
 | Vault | 클러스터 구역 | tcp 6443 | Kubernetes 인증 |
-| metric `10.10.30.2` | 클러스터 구역 (VIP `.100`) | tcp 31082 | Argo CD 지표 수집 (NodePort) |
 | rp-ota | OTA-Main·Sub 입구 VIP `10.10.41.100`, `10.10.42.100` | tcp 30080·30443 | 서비스 (Traefik NodePort) |
 | rp-cdn | CDN-Main·Sub 입구 VIP `10.10.51.100`, `10.10.52.100` | tcp 30080·30443 | 서비스 (Traefik NodePort) |
 | rp-core | OTA-Main VIP `10.10.41.100` | tcp 31235 | Hubble UI (NodePort) |
