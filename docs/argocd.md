@@ -105,7 +105,7 @@ sudo k3s kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{
 
 ## 지표
 
-chart의 지표 Service는 NodePort 번호를 고정할 수 없어, chart 값은 그대로 두고 Service `argocd-metrics-nodeport`를 따로 둔다. chart의 NetworkPolicy가 controller 지표를 클러스터 안 pod에게만 열어 두므로, 다른 노드를 거쳐 들어오는 NodePort 요청을 받도록 CiliumNetworkPolicy `argocd-metrics-from-nodes`(출발지 `remote-node`, 8082)를 같은 파일에 둔다. `-1` server의 `/var/lib/rancher/k3s/server/manifests/orbit-argocd-metrics.yaml`을 k3s가 적용한다.
+chart의 지표 Service는 NodePort 번호를 고정할 수 없어, chart 값은 그대로 두고 Service `argocd-metrics-nodeport`를 따로 둔다. chart의 NetworkPolicy가 controller 지표를 클러스터 안 pod에게만 열어 두므로, 클러스터 밖에서 NodePort로 들어온 요청(Cilium이 `world`로 분류)을 받도록 CiliumNetworkPolicy `argocd-metrics-from-outside`(출발지 `world`, 8082)를 같은 파일에 둔다. 클러스터 밖에서 이 포트에 닿는 곳은 관측 구역뿐이다. `-1` server의 `/var/lib/rancher/k3s/server/manifests/orbit-argocd-metrics.yaml`을 k3s가 적용한다.
 
 | 항목 | 값 |
 | --- | --- |

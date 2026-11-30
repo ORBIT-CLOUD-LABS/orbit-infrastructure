@@ -18,12 +18,13 @@ spec:
       targetPort: metrics
       nodePort: {{ argocd_metrics_nodeport }}
 ---
-# chart의 NetworkPolicy는 controller 지표를 클러스터 안 pod에게만 엶. NodePort로 들어오면 출발지가
-# 받은 노드가 되므로, 다른 노드에서 오는 8082를 허용함 (같은 노드는 Cilium이 기본 허용)
+# chart의 NetworkPolicy는 controller 지표를 클러스터 안 pod에게만 엶. 클러스터 밖(metric)에서 NodePort로
+# 들어온 요청은 Cilium이 world로 분류하므로 world의 8082를 허용함. 클러스터 밖에서 이 포트에 닿는 곳은
+# 관측 구역뿐 (다른 구역은 방화벽이 막음)
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: argocd-metrics-from-nodes
+  name: argocd-metrics-from-outside
   namespace: {{ argocd_namespace }}
 spec:
   endpointSelector:
@@ -32,7 +33,7 @@ spec:
       app.kubernetes.io/instance: argocd
   ingress:
     - fromEntities:
-        - remote-node
+        - world
       toPorts:
         - ports:
             - port: "8082"
