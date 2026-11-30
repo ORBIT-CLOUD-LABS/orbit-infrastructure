@@ -27,7 +27,7 @@ Phase 2 AWS 저장소(S3, RDS) 및 사설 네트워크 구성을 기록한다.
 | `aws/terraform/providers.tf` | Terraform·AWS 프로바이더 버전 고정 및 S3 원격 state 백엔드(`use_lockfile = true`) 전환 템플릿 |
 | `aws/terraform/variables.tf` | 네트워크 대역, RDS 사양, 계정 전환 스위치(`use_existing_s3_iam`), 보안·알람 변수 정의 |
 | `aws/terraform/network.tf` | `orbit-vpc`, 프라이빗 서브넷(`2a`, `2c`), Site-to-Site VPN, `S3`·`SSM` 인터페이스 엔드포인트, `admin-jump` EC2 |
-| `aws/terraform/rds.tf` | 사설 RDS for MySQL 8.0(`orbit-vehicle-mysql`), 파라미터 그룹(`require_secure_transport=1`), 최소 권한 보안 그룹 |
+| `aws/terraform/rds.tf` | 사설 RDS for MySQL 8.4 LTS(`orbit-vehicle-mysql`), 파라미터 그룹(`require_secure_transport=1`), 최소 권한 보안 그룹 |
 | `aws/terraform/s3_iam.tf` | 기존/신규 계정 S3·IAM 분기, 펌웨어 버킷 `aws:SourceVpce` 정책, 서비스 최소 권한 정책 |
 | `aws/terraform/governance_outputs.tf` | 보안·예산 기본선 리소스 및 연동 출력값(VPN 터널 주소·사전 공유 키 `sensitive` 처리) |
 | `aws/terraform/terraform.tfvars.example` | 로컬 `.tfvars` 작성용 예시 파일 (실제 `terraform.tfvars` 및 `.tfstate`는 `.gitignore`로 제외) |
@@ -63,9 +63,9 @@ Phase 2 AWS 저장소(S3, RDS) 및 사설 네트워크 구성을 기록한다.
 
 | 항목 | 값 |
 |---|---|
-| 엔진 및 사양 | MySQL `8.0`, `db.t3.micro`, 싱글 AZ, `gp3` 20GB 스토리지 암호화, 자동 백업 보존 7일 |
+| 엔진 및 사양 | MySQL `8.4` LTS (Extended Support 과금 방지), `db.t3.micro` / `db.t4g.micro`, 싱글 AZ, `gp3` 20GB 스토리지 암호화, 자동 백업 보존 7일 |
 | 초기 DB / 계정 | DB 이름 `vehicle`, 사용자 `vehicle_app` |
-| 노출 및 전송 보안 | `publicly_accessible = false`, 파라미터 그룹(`orbit-mysql8-tls`)에서 `require_secure_transport = 1`, `utf8mb4` / `utf8mb4_0900_ai_ci` 적용 |
+| 노출 및 전송 보안 | `publicly_accessible = false`, 파라미터 그룹(`orbit-mysql84-tls`)에서 `require_secure_transport = 1`, `utf8mb4` / `utf8mb4_0900_ai_ci` 적용 |
 | 보안 그룹 (`orbit-rds-sg`) | 인바운드 `3306`은 온프레미스 OTA 클러스터 대역(`10.10.41.0/24`, `10.10.42.0/24`)과 `admin-jump-sg`만 허용, 아웃바운드 규칙 없음 |
 
 ### 계정 전환 모드 (`use_existing_s3_iam`)

@@ -53,8 +53,8 @@ resource "aws_security_group_rule" "jump_to_rds" {
 }
 
 resource "aws_db_parameter_group" "mysql8" {
-  name   = "orbit-mysql8-tls"
-  family = "mysql8.0"
+  name   = "orbit-mysql84-tls"
+  family = "mysql8.4"
 
   parameter {
     name  = "character_set_server"
@@ -73,15 +73,19 @@ resource "aws_db_parameter_group" "mysql8" {
   }
 
   tags = {
-    Name      = "orbit-mysql8-tls"
+    Name      = "orbit-mysql84-tls"
     Component = "database"
+  }
+
+  lifecycle {
+    create_before_destroy = true
   }
 }
 
 resource "aws_db_instance" "orbit" {
   identifier     = "orbit-vehicle-mysql"
   engine         = "mysql"
-  engine_version = "8.0"
+  engine_version = "8.4"
   instance_class = var.db_instance_class
 
   allocated_storage = var.db_allocated_storage
