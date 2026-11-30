@@ -29,7 +29,7 @@
 | 비밀값 (Vault KV) | join 토큰 `secret/orbit/infra/k3s-<클러스터 이름>` (`token`), Cilium CA `secret/orbit/infra/cilium-ca` (`ca_crt`, `ca_key`). 없으면 처음 실행할 때 만들어 저장 |
 | Vault Kubernetes 인증 | 클러스터마다 `auth/kubernetes-<클러스터 이름>`. Vault가 그 클러스터 VIP의 6443으로 TokenReview ([Vault 문서](vault.md)) |
 
-방화벽(fw)에서 열어야 하는 것 (구역 사이): astra·vault → VIP 6443, rp-ota·rp-cdn → VIP 30080·30443, rp-core → `10.10.41.100:31235`, 클러스터 구역끼리 TCP 32379(clustermesh-apiserver), UDP 8472(VXLAN), TCP 4240(health), TCP 4244(Hubble peer).
+방화벽(fw)에서 열어야 하는 것 (구역 사이): astra·vault → VIP 6443, rp-ota·rp-cdn → VIP 30080·30443, rp-core → `10.10.41.100:31235`, metric → VIP 31082(Argo CD 지표), 클러스터 구역끼리 TCP 32379(clustermesh-apiserver), UDP 8472(VXLAN), TCP 4240(health), TCP 4244(Hubble peer).
 
 ## 플레이북
 

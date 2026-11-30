@@ -29,6 +29,7 @@
 | --- | --- | --- |
 | `node` | 물리 호스트 6대와 VM 전부(클러스터 VM 12대 포함)의 `:9100` | 호스트 CPU, 메모리, 디스크, 네트워크. astra는 추가로 `smartmon_*`(SMART), `nvme_*`(NVMe 수명·오류), `apt_*`(대기 업데이트, 재부팅 필요) |
 | `prometheus`, `alertmanager`, `grafana` | metric 자신 | 스택 자체 상태 |
+| `argocd` | 클러스터 4개 VIP의 `:31082` (라벨 `cluster`) | Argo CD Application Sync·Health, Sync 결과 ([Argo CD 문서](argocd.md#지표)). 클러스터 그룹은 `lgtm_argocd_cluster_groups` |
 
 astra의 추가 지표는 `prometheus-node-exporter-collectors` 패키지의 타이머(`prometheus-node-exporter-{apt,nvme,smartmon}.timer`, 15분마다)가 `/var/lib/prometheus/node-exporter/*.prom`에 쓰고, node-exporter가 읽어 함께 내놓는다. 이 패키지가 함께 설치하는 `smartmontools`는 호스트 Fluent Bit이 로그를 수집하므로 지우지 않는다(`apt autoremove` 주의).
 
@@ -53,6 +54,8 @@ ORBIT 네트워크 부하테스트 대시보드는 OTA·CDN 부하테스트에�
 ORBIT 인프라 현황 대시보드는 물리 호스트와 네트워크·서비스 VM의 상태 및 자원 사용량을 확인하는 데 사용한다. 14개 패널로 구성되며, 데이터 소스 변수 `ds`의 기본값은 Prometheus다. 기본 조회 범위는 최근 3시간이고 새로고침 간격은 30초다.
 
 대시보드 정의는 `ansible/roles/lgtm/files/orbit-overview.json`에서 관리한다. `lgtm` 역할이 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/orbit-overview.json`에 배치하고, Grafana의 `orbit` provider가 해당 디렉터리에서 읽는다. 기존 UID `orbit-overview`를 유지한다. [ORBIT 인프라 현황](https://grafana.orbit-labs.space/d/orbit-overview/orbit-ed959c-eb8888-ec9790)
+
+ORBIT Argo CD 배포 상태 대시보드는 클러스터 4개의 Argo CD Application을 한 화면에서 본다. 클러스터별 수집 상태, Synced·Healthy가 아닌 Application 수, Application별 Sync·Health 표, 선택한 기간의 Sync 결과(5개 패널)로 구성된다. 기본 조회 범위는 최근 24시간, 새로고침 30초다. 정의는 `ansible/roles/lgtm/files/argocd-overview.json`, UID `orbit-argocd`. [ORBIT Argo CD 배포 상태](https://grafana.orbit-labs.space/d/orbit-argocd)
 
 ## 방화벽
 
