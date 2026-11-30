@@ -29,6 +29,7 @@
 - name: Vault 안의 설정 (root token이 있을 때만)
   hosts: vault
   gather_facts: false
+  become: true   # 스냅샷 AppRole 자격증명 파일(/etc/vault.d)과 타이머를 root로 씀
   tasks:
     - name: 감사 로그, SSH CA, 정책, 로그인
       ansible.builtin.include_role:
