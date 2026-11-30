@@ -61,9 +61,10 @@ astra 개인 계정으로 실행한다([Ansible 실행](personal-accounts.md#ans
 | --- | --- | --- |
 | GitHub `orbit` 팀 | `ssh-orbit`, `orbit-secrets-write`, `firmware-sign` | 기존 SSH 서명 + `secret/orbit/`(k3s·인프라 두 구역) 비밀값 전체 권한 + 펌웨어 서명 `transit/sign/firmware-signing`과 공개 키 조회 |
 | GitHub 사용자 (개인 명단) | `ssh-personal-<계정명>` | 본인 역할 `ssh-client-signer/sign/personal-<계정명>`의 서명만. 팀 정책에 더해짐. 명단에서 빠지면 Vault 플레이북이 삭제 ([개인 계정 문서](personal-accounts.md#vault-개인-ssh-역할정책)) |
+| GitHub 사용자 중 `vault_admin: true` (지금 hyn128) | `vault-admin` | 모든 경로 관리 (root와 같은 범위). 개인 정책과 함께 사용자 매핑에 붙음. 이 로그인 토큰으로 Vault 안의 설정을 적용 ([관리자 권한](#관리자-권한)) |
 | ESO SA | `eso-orbit` | `secret/data/orbit/k3s/*` 읽기, 자기 토큰 조회·폐기. 앱별 격리가 아닌 k3s 앱 공용 권한. 인프라 구역은 읽지 못함 |
 | 비상 userpass 계정 | `ssh-orbit` | SSH 서명만 |
-| 임시 root | `root` | 엔진·인증·정책 관리와 검증·정리. 완료 후 폐기 |
+| 임시 root | `root` | 관리자 GitHub 계정을 쓸 수 없을 때만. 완료 후 폐기 |
 
 쓰기 정책은 `secret/orbit/` 아래 비밀값의 조회·생성·교체·부분 수정·삭제·복구·영구 삭제와 경로 목록·버전 정보 조회를 모두 허용한다. SSH 서명 권한은 없다. SSH 서명은 별도 `ssh-orbit` 정책으로 허용한다. 이 정책들은 VM의 파일 권한이나 sudo 권한을 바꾸지 않는다. 현재는 orbit 팀원 전원이 k3s 앱과 인프라의 비밀값을 모두 읽고 바꿀 수 있다.
 
@@ -71,7 +72,7 @@ astra 개인 계정으로 실행한다([Ansible 실행](personal-accounts.md#ans
 
 펌웨어 서명 키는 Transit 엔진(`transit/`)의 `firmware-signing`(ed25519)이다. 키는 Vault 밖으로 내보내지 않고, 플레이북은 키가 없을 때만 만든다. 같은 이름으로 다시 만들면 이전 서명을 검증할 수 없으므로 키를 지우지 않는다.
 
-`firmware-sign` 정책은 `transit/sign/firmware-signing` 서명과 `transit/keys/firmware-signing` 조회만 허용한다. 키 삭제·회전·설정 변경은 root로만 한다. 서명 결과는 `vault:v<버전>:<base64>` 형식이고, 서버와 에이전트는 같은 버전의 공개 키로 검증한다.
+`firmware-sign` 정책은 `transit/sign/firmware-signing` 서명과 `transit/keys/firmware-signing` 조회만 허용한다. 키 삭제·회전·설정 변경은 관리자(`vault-admin` 또는 root)만 한다. 서명 결과는 `vault:v<버전>:<base64>` 형식이고, 서버와 에이전트는 같은 버전의 공개 키로 검증한다.
 
 ```bash
 vault write -field=signature transit/sign/firmware-signing input=<base64 서명 대상>
@@ -386,7 +387,18 @@ CA 인증서는 [수동으로 인증서 받기](#macos-linux) 2번과 같은 방
 
 ## 관리자 권한
 
-평소에는 관리자 토큰을 두지 않는다. 설정을 바꿀 때만 보관자 2명이 임시 root token을 만들고, 쓴 뒤 폐기한다.
+설정 변경은 `vault-admin` 정책이 붙은 사람(`personal_accounts`의 `vault_admin: true`, 지금 hyn128)이 본인 GitHub 로그인 토큰으로 한다. 토큰은 다른 GitHub 로그인처럼 8시간(최대 24시간)이고, 쓰고 나면 `vault token revoke -self`로 폐기한다. 이 토큰은 root와 같은 범위이므로 PAT는 `read:org`만 주고 만료를 짧게 둔다.
+
+```bash
+cd ~/orbit-infrastructure/ansible
+../scripts/orbit-ssh-cert.sh                      # GitHub 로그인 토큰 (~/.orbit/vault-token)
+export VAULT_TOKEN=$(cat ~/.orbit/vault-token)
+ansible-playbook playbooks/vault.yml -K --ask-vault-pass --check --diff   # 미리보기
+ansible-playbook playbooks/vault.yml -K --ask-vault-pass                  # 적용
+unset VAULT_TOKEN
+```
+
+관리자 GitHub 계정을 쓸 수 없을 때(GitHub 장애, 관리자 정책을 잘못 바꿈, unseal 키 재발급)만 보관자 2명이 아래 절차로 임시 root token을 만들고, 쓴 뒤 폐기한다.
 
 Vault 2.x부터 `generate-root`는 기본으로 인증을 요구한다. 토큰 없이 unseal 키 정족수만으로 root를 생성하려면 `vault.hcl`의 `enable_unauthenticated_access = ["generate-root"]`를 임시로 켜야 한다.
 
