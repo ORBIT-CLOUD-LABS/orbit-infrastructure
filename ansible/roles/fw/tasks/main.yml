@@ -39,7 +39,7 @@
   ansible.builtin.copy:
     dest: /etc/sysctl.d/99-orbit-fw.conf
     content: |
-      # {{ ansible_managed }}
+      # Ansible managed
       net.ipv4.ip_forward=1
       net.ipv4.conf.all.send_redirects=0
       net.ipv4.conf.default.send_redirects=0
