@@ -4,3 +4,4 @@ k3s_cluster_id: 2
 k3s_pod_cidr: 10.42.0.0/16         # Cilium IPAM과 같아야 함
 k3s_service_cidr: 10.142.0.0/16
 k3s_vrrp_id: 42                 # keepalived VRRP ID. 구역 번호와 같게
+argocd_workloads_namespaces: [ota]   # Argo CD 업무 앱 namespace (orbit-gitops ota/main·ota/sub)

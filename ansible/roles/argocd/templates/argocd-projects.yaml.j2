@@ -1,6 +1,6 @@
 # {{ ansible_managed }}
 # Ansible이 kubectl apply로 적용함 (root Application보다 먼저). orbit-gitops는 이 범위를 바꿀 수 없음
-{% for ns in argocd_addons_namespaces %}
+{% for ns in argocd_addons_namespaces + argocd_workloads_namespaces %}
 ---
 apiVersion: v1
 kind: Namespace
@@ -65,3 +65,22 @@ spec:
       kind: ApplicationSet
     - group: argoproj.io
       kind: AppProject
+{% if argocd_workloads_namespaces | length > 0 %}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: {{ argocd_project_workloads | to_json }}
+  namespace: {{ argocd_namespace | to_json }}
+spec:
+  description: 업무 앱 (OTA 등). 허용한 namespace에 정해진 종류만
+  sourceRepos:
+    - {{ argocd_gitops_repo_url | to_json }}
+  destinations:
+{% for ns in argocd_workloads_namespaces %}
+    - server: {{ argocd_cluster_server | to_json }}
+      namespace: {{ ns | to_json }}
+{% endfor %}
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist: {{ argocd_workloads_resources | to_json }}
+{% endif %}

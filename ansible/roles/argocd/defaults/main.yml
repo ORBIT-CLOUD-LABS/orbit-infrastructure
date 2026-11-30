@@ -36,9 +36,22 @@ argocd_addons_cluster_resources:
   - { group: admissionregistration.k8s.io, kind: ValidatingWebhookConfiguration }   # ESO webhook
   - { group: external-secrets.io, kind: ClusterSecretStore }
 
-# root Application: orbit-gitops develop의 clusters/<클러스터 이름>/apps에 있는 자식 Application을 argocd namespace에 만듦
+# 업무 앱 (OTA 등). namespace는 클러스터마다 group_vars에서 줌 (ota_main·ota_sub: ota). 비어 있으면 프로젝트를 만들지 않음
+# namespace는 이 플레이북이 만들어 둠. 클러스터 리소스는 허용하지 않고, namespace 안에서는 아래 종류만 허용
+argocd_project_workloads: orbit-k3s-workloads
+argocd_workloads_namespaces: []
+argocd_workloads_resources:
+  - { group: apps, kind: Deployment }
+  - { group: "", kind: Service }
+  - { group: "", kind: ConfigMap }
+  - { group: networking.k8s.io, kind: Ingress }
+  - { group: autoscaling, kind: HorizontalPodAutoscaler }
+  - { group: policy, kind: PodDisruptionBudget }
+  - { group: external-secrets.io, kind: ExternalSecret }
+
+# root Application: orbit-gitops main의 clusters/<클러스터 이름>/apps에 있는 자식 Application을 argocd namespace에 만듦
 argocd_root_name: orbit-k3s-root
-argocd_root_revision: develop
+argocd_root_revision: main
 argocd_root_path: "clusters/{{ k3s_cluster_name }}/apps"   # 클러스터마다 다른 경로 (clusters/ota-main/apps 등)
 argocd_root_file: /var/lib/rancher/k3s/orbit-argocd/root.yaml
 argocd_root_retry: { limit: 5, backoff: { duration: 5s, factor: 2, maxDuration: 3m } }   # 자동 Sync 실패 시 재시도
