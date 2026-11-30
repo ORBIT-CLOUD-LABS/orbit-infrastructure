@@ -26,10 +26,11 @@
 | `default` | 쓰지 않음 (잠금) | 없음 | 없음 | 없음 |
 | `orbit-k3s-root` | root Application 전용 | orbit-gitops | `argocd` | Application만 |
 | `orbit-k3s-addons` | 애드온 (ESO, Fluent Bit 등) | orbit-gitops, `https://charts.external-secrets.io`, `https://fluent.github.io/helm-charts` | `external-secrets`, `fluent-bit` | 클러스터: CRD, ClusterRole, ClusterRoleBinding, ValidatingWebhookConfiguration, ClusterSecretStore. namespace 안: Application·ApplicationSet·AppProject를 뺀 전부 |
+| `orbit-k3s-workloads` | 업무 앱 (OTA). ota-main·ota-sub에만 있음 | orbit-gitops | `ota` | 클러스터: 없음. namespace 안: Deployment, Service, ConfigMap, Ingress, HorizontalPodAutoscaler, PodDisruptionBudget, ExternalSecret |
 
 - `default`는 Argo CD가 자동으로 만들고 모든 것을 허용한다. 자식 Application이 `project: default`로 제한을 우회하지 못하게 비워 둔다.
 - 허용 namespace는 플레이북이 미리 만든다. 프로젝트에는 Namespace 생성 권한이 없다.
-- 업무 앱 프로젝트(`orbit-k3s-workloads`)는 앱 namespace가 정해진 뒤 추가한다. [허용 범위 넓히기](#허용-범위-넓히기)
+- 업무 앱 프로젝트(`orbit-k3s-workloads`)는 `argocd_workloads_namespaces`가 있는 클러스터에만 만든다. 지금은 ota-main·ota-sub(`ota`)뿐이고 cdn-main·cdn-sub에는 없다.
 
 Fluent Bit의 orbit-gitops #45·#46 공통 값은 namespace `fluent-bit`, ExternalSecret·Secret 이름 `fluent-bit-elasticsearch`, Secret 키 `password`다. 이 플레이북은 namespace와 AppProject 허용 범위를 관리하며 ExternalSecret·Secret 선언은 orbit-gitops에서 관리한다.
 
@@ -38,12 +39,12 @@ Fluent Bit의 orbit-gitops #45·#46 공통 값은 namespace `fluent-bit`, Extern
 | 항목 | 값 |
 | --- | --- |
 | 이름·프로젝트 | `orbit-k3s-root` / `orbit-k3s-root` |
-| 소스 | `https://github.com/ORBIT-CLOUD-LABS/orbit-gitops.git`, `develop`, `clusters/<클러스터 이름>/apps` (`clusters/ota-main/apps` 등, `argocd_root_path`) |
+| 소스 | `https://github.com/ORBIT-CLOUD-LABS/orbit-gitops.git`, `main`, `clusters/<클러스터 이름>/apps` (`clusters/ota-main/apps` 등, `argocd_root_path`) |
 | 배포 대상 | `argocd` namespace (자식 Application만) |
 | Sync | 자동(`enabled: true`), Prune·Self Heal 끔, 실패 시 5회 재시도(5초부터 최대 3분) |
 | 삭제 | finalizer 없음. root를 지워도 자식 Application과 그 리소스는 남음 |
 
-orbit-gitops `develop`에 그 클러스터의 `clusters/<클러스터 이름>/apps`가 생기기 전에는 root가 "경로 없음" 오류 상태로 남는다. 정상이며, 경로가 생기면 자동 Sync가 알아서 읽는다. 경로에 자식 Application을 올리면 바로 배포가 시작되므로 그 전에 AppProject 허용 범위를 확인한다.
+orbit-gitops `main`에 그 클러스터의 `clusters/<클러스터 이름>/apps`가 생기기 전에는 root가 "경로 없음" 오류 상태로 남는다. 정상이며, 경로가 생기면 자동 Sync가 알아서 읽는다. 경로에 자식 Application을 올리면 바로 배포가 시작되므로 그 전에 AppProject 허용 범위를 확인한다.
 
 ## 실행
 
@@ -108,7 +109,8 @@ orbit-gitops가 chart 렌더링 결과로 필요한 namespace·저장소·리소
 | 애드온 namespace | `argocd_addons_namespaces` |
 | 애드온 chart 저장소 | `argocd_addons_chart_repos` |
 | 애드온 클러스터 리소스 종류 | `argocd_addons_cluster_resources` |
-| 업무 앱 프로젝트 | 앱 namespace가 정해지면 `templates/argocd-projects.yaml.j2`에 `orbit-k3s-workloads` 추가 |
+| 업무 앱 namespace | 클러스터 `group_vars`의 `argocd_workloads_namespaces` |
+| 업무 앱 리소스 종류 | `argocd_workloads_resources` |
 
 허용 범위를 줄일 때는 이미 그 범위로 배포된 자식 Application이 없는지 먼저 확인한다. 범위 밖이 된 리소스는 Sync가 실패한다.
 
