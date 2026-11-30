@@ -36,6 +36,8 @@ hvault_kv_k3s_prefix: "{{ hvault_kv_prefix }}/k3s"         # k3s 앱: secret/orb
 hvault_kv_infra_prefix: "{{ hvault_kv_prefix }}/infra"     # 인프라: secret/orbit/infra/<서비스 이름>
 hvault_kv_read_policy: eso-orbit             # k3s 구역 읽기만. ESO에 줌
 hvault_kv_write_policy: orbit-secrets-write  # 두 구역 쓰기. GitHub orbit 팀에 SSH 정책과 함께 줌
+# Vault 전체 관리 (root와 같은 범위). personal_accounts에서 vault_admin: true인 사람의 GitHub 사용자 매핑에만 붙임
+hvault_admin_policy: vault-admin
 
 # Kubernetes 인증. 클러스터마다 로그인 경로 하나(auth/kubernetes-<클러스터 이름>)
 # ESO가 자기 ServiceAccount 토큰으로 로그인하고, Vault가 그 클러스터 API(VIP, k3s_api_url)로 진위를 확인

@@ -51,9 +51,9 @@ ansible-playbook playbooks/personal-accounts.yml -K --ask-vault-pass --limit sol
 | --- | --- | --- |
 | SSH 역할 | `ssh-client-signer/roles/personal-hyn128` | principal `hyn128`만, 사용자 인증서만, 기본·최대 8시간 |
 | 서명 정책 | `ssh-personal-hyn128` | `ssh-client-signer/sign/personal-hyn128`의 update만 |
-| GitHub 사용자 매핑 | `auth/github/map/users/hyn128` | `ssh-personal-hyn128` 연결 |
+| GitHub 사용자 매핑 | `auth/github/map/users/hyn128` | `ssh-personal-hyn128` 연결. `vault_admin: true`이면 `vault-admin`도 함께 |
 
-이름 prefix는 `hashicorp-vault.yml`의 `hvault_ssh_personal_role_prefix`, `hvault_ssh_personal_policy_prefix`로 정한다. 정리 단계가 이 prefix로 시작하는 항목을 지우므로, 공용·내장 역할과 정책(`orbit`, `ssh-orbit`, `eso-orbit`, `orbit-secrets-write`, `root`, `default`, `default-ceiling`)이 prefix로 시작하면 Vault를 읽기 전에 멈춘다. 현재 5명에 대해 개인 항목 15개를 추가한다. 본인 역할에 다른 principal·host 인증서·빈 principal의 무제한 인증서·과도한 TTL을 요청할 수 없으며, 인증서 key ID도 서버가 정한다. 다른 개인 역할의 서명·역할 설정 변경은 개인 정책에 없다.
+이름 prefix는 `hashicorp-vault.yml`의 `hvault_ssh_personal_role_prefix`, `hvault_ssh_personal_policy_prefix`로 정한다. 정리 단계가 이 prefix로 시작하는 항목을 지우므로, 공용·내장 역할과 정책(`orbit`, `ssh-orbit`, `eso-orbit`, `orbit-secrets-write`, `vault-admin`, `root`, `default`, `default-ceiling`)이 prefix로 시작하면 Vault를 읽기 전에 멈춘다. 현재 5명에 대해 개인 항목 15개를 추가한다. 본인 역할에 다른 principal·host 인증서·빈 principal의 무제한 인증서·과도한 TTL을 요청할 수 없으며, 인증서 key ID도 서버가 정한다. 다른 개인 역할의 서명·역할 설정 변경은 개인 정책에 없다.
 
 기존 개인 역할이 OTP 등 다른 방식이거나, 명단에 있는 사람의 GitHub 사용자 매핑에 예상하지 않은 정책이 있으면 모든 쓰기 전에 중단한다. 그 매핑에 수동으로 넣은 정책을 조용히 지우거나 역할 방식을 자동 전환하지 않는다. 이 prefix의 역할·정책은 이 코드가 관리하므로, 수동 변경은 재실행하면 원하는 값으로 돌아가고 명단에 없는 항목은 삭제된다(아래 "명단에서 빠진 사람").
 

@@ -139,6 +139,10 @@
             name: 펌웨어 서명 정책 (GitHub 팀)
             read: "sys/policies/acl/{{ hvault_firmware_sign_policy }}"
             body: { policy: "{{ lookup('ansible.builtin.template', 'firmware-sign-policy.hcl.j2') }}" }
+          - id: admin_policy
+            name: 전체 관리 정책 (vault_admin인 사람만)
+            read: "sys/policies/acl/{{ hvault_admin_policy }}"
+            body: { policy: "{{ lookup('ansible.builtin.template', 'admin-policy.hcl.j2') }}" }
           - id: github_mount
             name: GitHub 로그인 켜기
             read: sys/auth
@@ -292,11 +296,12 @@
       loop: "{{ hvault_seen }}"
       loop_control: { label: "{{ item.name }}" }
 
+    # 전체 관리 정책도 이 코드가 관리함 (vault_admin을 false로 바꾸면 매핑에서 빠짐)
     - name: GitHub 사용자 매핑의 다른 정책을 덮어쓰지 않음
       ansible.builtin.assert:
         that: >-
           item.data.value | default('') | split(',') | map('trim') | reject('equalto', '')
-          | difference([item.cfg.body.value]) | length == 0
+          | difference(item.cfg.body.value | split(',') + [hvault_admin_policy]) | length == 0
         fail_msg: "{{ item.name }}: 예상하지 않은 기존 정책이 있음. 확인 후 개인 정책 매핑을 정리해야 함"
         quiet: true
       when: item.id.startswith('personal_github_') and item.status == 200

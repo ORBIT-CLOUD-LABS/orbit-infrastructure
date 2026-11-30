@@ -58,13 +58,15 @@
   loop: "{{ hvault_orphan_user_maps.results }}"
   no_log: true
 
+# 전체 관리 정책(hvault_admin_policy)도 이 코드가 붙이므로 개인 정책과 함께 지움
 - name: 개인 정책과 다른 정책이 섞인 사용자 매핑은 지우지 않음
   ansible.builtin.assert:
-    that: hvault_map_personal | length == 0 or hvault_map_personal | length == item.policies | length
+    that: hvault_map_personal | length == 0 or (hvault_map_personal + hvault_map_admin) | length == item.policies | length
     fail_msg: "GitHub 사용자 {{ item.user }}: 명단에 없는데 개인 SSH 정책과 다른 정책이 함께 있음 {{ item.policies }}. 수동 확인 후 정리"
     quiet: true
   vars:
     hvault_map_personal: "{{ item.policies | select('match', '^' ~ (hvault_ssh_personal_policy_prefix | regex_escape)) | list }}"
+    hvault_map_admin: "{{ item.policies | select('equalto', hvault_admin_policy) | list }}"
   loop: "{{ hvault_orphan_user_policies }}"
   loop_control: { label: "{{ item.user }}" }
 
