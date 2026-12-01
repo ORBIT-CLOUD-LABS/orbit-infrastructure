@@ -21,11 +21,12 @@
       loop: [prometheus, prometheus-alertmanager]
 
     # 보관 기간과 크기 상한. 지표는 127.0.0.1과 내부망 주소에서 받고 방화벽이 출발지를 제한
+    # remote write 수신: 클러스터마다 Prometheus agent가 /api/v1/write로 보냄 (orbit-gitops docs/monitoring.md)
     - name: Prometheus 실행 인자
       ansible.builtin.copy:
         content: |
           # Ansible managed (roles/lgtm)
-          ARGS="--storage.tsdb.retention.time={{ lgtm_metrics_retention }} --storage.tsdb.retention.size={{ lgtm_metrics_retention_size }}"
+          ARGS="--storage.tsdb.retention.time={{ lgtm_metrics_retention }} --storage.tsdb.retention.size={{ lgtm_metrics_retention_size }} --web.enable-remote-write-receiver"
         dest: /etc/default/prometheus
         owner: root
         group: root

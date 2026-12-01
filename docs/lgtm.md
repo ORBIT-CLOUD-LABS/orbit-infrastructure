@@ -1,6 +1,6 @@
 # lgtm 메트릭 스택 (Prometheus, Alertmanager, Grafana)
 
-구현: [#43](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/43). k3s 노드와 클러스터 지표는 [#44](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/44)에서 붙인다.
+구현: [#43](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/43). 클러스터 4개의 파드·앱 지표는 클러스터마다 Prometheus agent가 remote write로 보낸다([클러스터에서 받는 지표](#클러스터에서-받는-지표)).
 `metric` VM(role 이름 `lgtm`)은 Prometheus, Alertmanager, Grafana만 운영한다. 로그는 `log`(efk role)를 쓴다. 재설계에서 `lgtm` VM을 없애고 `metric`에 새로 설치했다(orbit-infrastructure#60, 기존 지표는 옮기지 않음).
 이 문서에는 이름과 절차만 기록한다. 비밀번호 값은 Git·Issue·PR·문서·채팅 어디에도 남기지 않는다. 값은 Vault에만 있다.
 
@@ -9,7 +9,7 @@
 | 항목 | 값 |
 | --- | --- |
 | 위치 | `metric` VM (`10.10.30.2`, 관측 구역, luna 안, 4 vCPU, 10GB, 디스크 60GB). 측정 대상의 자원을 쓰지 않도록 k3s 밖에 둠 |
-| Prometheus | Ubuntu 패키지 `prometheus`. 9090. 설정 `/etc/prometheus/prometheus.yml`, 실행 인자 `/etc/default/prometheus` |
+| Prometheus | Ubuntu 패키지 `prometheus`. 9090. 설정 `/etc/prometheus/prometheus.yml`, 실행 인자 `/etc/default/prometheus`. remote write 수신(`--web.enable-remote-write-receiver`, `/api/v1/write`) |
 | Alertmanager | Ubuntu 패키지 `prometheus-alertmanager`. 9093. Prometheus와 연결만 함. 알림 채널과 룰은 아직 없음 |
 | Grafana | Grafana apt 저장소 `grafana` (버전은 `roles/lgtm/defaults/main.yml`의 `lgtm_grafana_version`). 3000 |
 | node-exporter | Ubuntu 패키지 `prometheus-node-exporter`. 물리 호스트 6대와 클러스터 밖 VM의 `lan_ip` 9100. astra는 `prometheus-node-exporter-collectors`도 둠 (아래 수집 대상) |
@@ -35,6 +35,37 @@ astra의 추가 지표는 `prometheus-node-exporter-collectors` 패키지의 타
 
 대상을 추가할 때는 `roles/lgtm/templates/prometheus.yml.j2`에 job을 더한다. node-exporter를 둘 호스트는 `lgtm_node_exporter_hosts`로 정한다.
 
+### 클러스터에서 받는 지표
+
+클러스터 안 지표(파드, orbit-server, Traefik)는 metric이 긁지 않고, 클러스터마다 orbit-gitops의 Prometheus agent(namespace `monitoring`)가 모아 `http://10.10.30.2:9090/api/v1/write`로 보낸다. 모든 지표에 라벨 `cluster`가 붙는다. 수집 대상과 간격은 orbit-gitops `docs/monitoring.md`에서 관리한다.
+
+| agent job | 내용 |
+| --- | --- |
+| `kube-state-metrics` | 파드 상태·재시작, Deployment·HPA replica, HPA가 보는 CPU 사용률 |
+| `kubelet-cadvisor` | 파드별 CPU, 메모리, CPU 제한(throttling), 네트워크 |
+| `orbit-server` | API별 요청 수·응답 시간, JVM, DB 커넥션 풀 (OTA 클러스터) |
+| `traefik` | 클러스터 입구 요청 수·상태 코드 |
+
+- 받는 쪽은 방화벽(아래)에서 클러스터 VM 12대의 9090만 연다. 파드가 클러스터 밖으로 나갈 때 출발지는 노드 주소다.
+- 클러스터 VM에서 관측 구역으로는 fw 쌍을 거치지 않는다([네트워크 문서](network.md)).
+- 이 지표는 수집 대상(`/targets`)에 나오지 않는다. 들어오는지는 `count by (cluster) (kube_pod_info)`로 본다.
+
+### 부하 시험 때 5초로 보기
+
+metric이 긁는 것(node-exporter, Argo CD 등)과 Grafana 데이터 소스 간격은 `lgtm_scrape_interval` 하나가 정한다. 시험 전에 5초로 적용하고 끝나면 다시 적용해 30초로 되돌린다. 클러스터 안 지표의 간격은 orbit-gitops `docs/monitoring.md`의 부하 시험 절차를 함께 따른다.
+
+```bash
+cd ~/orbit-infrastructure/ansible
+../scripts/orbit-ssh-cert.sh
+export VAULT_TOKEN=$(cat ~/.orbit/vault-token)
+ansible-playbook playbooks/lgtm.yml -K --limit metric -e lgtm_scrape_interval=5s   # 시험 전
+ansible-playbook playbooks/lgtm.yml -K --limit metric                              # 시험 뒤 (30초)
+unset VAULT_TOKEN
+```
+
+- 상시 5초는 쓰지 않는다. 쌓이는 양이 6배라 보관 상한 30GB에 먼저 닿아 60일 보관이 짧아진다.
+- 되돌린 뒤 그 구간을 5초 단위로 다시 보려면 패널의 Min interval을 `5s`로 바꾼다.
+
 ## 데이터 소스와 대시보드
 
 화면에서 고치지 않고 `roles/lgtm`에서 고친다 (provisioning).
@@ -55,6 +86,8 @@ ORBIT 인프라 현황 대시보드는 물리 호스트와 네트워크·서비�
 
 대시보드 정의는 `ansible/roles/lgtm/files/orbit-overview.json`에서 관리한다. `lgtm` 역할이 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/orbit-overview.json`에 배치하고, Grafana의 `orbit` provider가 해당 디렉터리에서 읽는다. 기존 UID `orbit-overview`를 유지한다. [ORBIT 인프라 현황](https://grafana.orbit-labs.space/d/orbit-overview/orbit-ed959c-eb8888-ec9790)
 
+ORBIT 클러스터 파드 대시보드는 클러스터 4개의 수집 상태, 준비 안 된 파드, 재시작, orbit-server 파드 수와 HPA CPU 사용률, 파드별 CPU·메모리·CPU 제한·네트워크 상위 10개(9개 패널)를 본다. ORBIT orbit-server 대시보드는 OTA 클러스터의 수집 상태, 5xx 비율, API별 요청 수·평균·최대 응답 시간(대시보드 스트림 제외), JVM 힙, GC, DB 커넥션 풀, 입구(Traefik) 요청(10개 패널)을 본다. 둘 다 기본 조회 범위 최근 3시간, 새로고침 30초(5초까지 고를 수 있음)이고, 범례의 `cluster`로 클러스터를 나눈다. 정의는 `ansible/roles/lgtm/files/k8s-pods.json`(UID `orbit-k8s-pods`), `orbit-server.json`(UID `orbit-server`). [ORBIT 클러스터 파드](https://grafana.orbit-labs.space/d/orbit-k8s-pods), [ORBIT orbit-server](https://grafana.orbit-labs.space/d/orbit-server)
+
 ORBIT Argo CD 배포 상태 대시보드는 클러스터 4개의 Argo CD Application을 한 화면에서 본다. 클러스터별 수집 상태, Synced·Healthy가 아닌 Application 수, Application별 Sync·Health 표, 선택한 기간의 Sync 결과(5개 패널)로 구성된다. 기본 조회 범위는 최근 24시간, 새로고침 30초다. 정의는 `ansible/roles/lgtm/files/argocd-overview.json`, UID `orbit-argocd`. [ORBIT Argo CD 배포 상태](https://grafana.orbit-labs.space/d/orbit-argocd)
 
 ## 방화벽
@@ -64,7 +97,8 @@ ORBIT Argo CD 배포 상태 대시보드는 클러스터 4개의 Argo CD Applica
 | 호스트 | 포트 | 허용 |
 | --- | --- | --- |
 | metric | 3000 | astra, rp-core 두 대, 자기 자신 |
-| metric | 9090, 9093 | astra, 자기 자신 |
+| metric | 9090 | astra, 클러스터 VM 12대(Prometheus agent의 remote write), 자기 자신 |
+| metric | 9093 | astra, 자기 자신 |
 | 물리 호스트, fw를 뺀 클러스터 밖 VM | 9100 | metric, 자기 자신 |
 
 - 팀원은 Tailscale 정책에서 443이 astra 하나만 열려 있어 이 포트들에 직접 닿지 않는다.
