@@ -14,8 +14,8 @@
 | Grafana | Grafana apt 저장소 `grafana` (버전은 `roles/lgtm/defaults/main.yml`의 `lgtm_grafana_version`). 3000 |
 | node-exporter | Ubuntu 패키지 `prometheus-node-exporter`. 물리 호스트 6대와 클러스터 밖 VM의 `lan_ip` 9100. astra는 `prometheus-node-exporter-collectors`도 둠 (아래 수집 대상) |
 | 버전 고정 | 네 패키지 모두 `apt-mark hold`. Ubuntu 패키지는 설치된 버전에서 멈춤 |
-| 보관 | 60일 또는 30GB 중 먼저 닿는 쪽 (`lgtm_metrics_retention`, `lgtm_metrics_retention_size`). 로그(7일)와 따로 둠 |
-| 수집 간격 | 30초 |
+| 보관 | 60일 또는 30GB 중 먼저 닿는 쪽(5초 수집이라 실제로는 30GB, 약 15일) (`lgtm_metrics_retention`, `lgtm_metrics_retention_size`). 로그(7일)와 따로 둠 |
+| 수집 간격 | 5초 (클러스터 안 agent도 5초) |
 
 ## 접속
 
@@ -50,21 +50,12 @@ astra의 추가 지표는 `prometheus-node-exporter-collectors` 패키지의 타
 - 클러스터 VM에서 관측 구역으로는 fw 쌍을 거치지 않는다([네트워크 문서](network.md)).
 - 이 지표는 수집 대상(`/targets`)에 나오지 않는다. 들어오는지는 `count by (cluster) (kube_pod_info)`로 본다.
 
-### 부하 시험 때 5초로 보기
+### 수집 간격 5초
 
-metric이 긁는 것(node-exporter, Argo CD 등)과 Grafana 데이터 소스 간격은 `lgtm_scrape_interval` 하나가 정한다. 시험 전에 5초로 적용하고 끝나면 다시 적용해 30초로 되돌린다. 클러스터 안 지표의 간격은 orbit-gitops `docs/monitoring.md`의 부하 시험 절차를 함께 따른다.
+metric이 긁는 것(node-exporter, Argo CD 등)과 Grafana 데이터 소스 간격은 `lgtm_scrape_interval`(기본 5초) 하나가 정한다. 클러스터 안 지표의 간격은 orbit-gitops `addons/monitoring/base/prometheus.yml`의 `scrape_interval`(5초)이다.
 
-```bash
-cd ~/orbit-infrastructure/ansible
-../scripts/orbit-ssh-cert.sh
-export VAULT_TOKEN=$(cat ~/.orbit/vault-token)
-ansible-playbook playbooks/lgtm.yml -K --limit metric -e lgtm_scrape_interval=5s   # 시험 전
-ansible-playbook playbooks/lgtm.yml -K --limit metric                              # 시험 뒤 (30초)
-unset VAULT_TOKEN
-```
-
-- 상시 5초는 쓰지 않는다. 쌓이는 양이 6배라 보관 상한 30GB에 먼저 닿아 60일 보관이 짧아진다.
-- 되돌린 뒤 그 구간을 5초 단위로 다시 보려면 패널의 Min interval을 `5s`로 바꾼다.
+- 30초일 때보다 쌓이는 양이 6배다. 60일 기준 약 117GB라 보관 상한 30GB에 약 15일 만에 닿고, 그보다 오래된 것부터 지워진다 (2026-12-01 실측: 30초 기준 60일 약 19.5GB).
+- 쌓이는 양은 Grafana Explore에서 `30e9 / (rate(prometheus_tsdb_head_samples_appended_total[1h]) * 1.5 * 86400)`(30GB에 남는 일수, 샘플당 약 1.5바이트)로 본다.
 
 ## 데이터 소스와 대시보드
 
@@ -82,13 +73,13 @@ ORBIT 네트워크 부하테스트 대시보드는 OTA·CDN 부하테스트에�
 
 대시보드 정의는 `ansible/roles/lgtm/files/network-loadtest.json`에서 관리한다. `lgtm` 역할은 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/network-loadtest.json`에 복사하고, Grafana의 기존 `orbit` provider가 해당 디렉터리에서 JSON을 읽는다. 최종 배포는 기존 대시보드 UID `adwc4tx`를 유지한다. [ORBIT 네트워크 부하테스트 대시보드](https://grafana.orbit-labs.space/d/adwc4tx/74dbfda)
 
-ORBIT 인프라 현황 대시보드는 물리 호스트와 네트워크·서비스 VM의 상태 및 자원 사용량을 확인하는 데 사용한다. 14개 패널로 구성되며, 데이터 소스 변수 `ds`의 기본값은 Prometheus다. 기본 조회 범위는 최근 3시간이고 새로고침 간격은 30초다.
+ORBIT 인프라 현황 대시보드는 물리 호스트와 네트워크·서비스 VM의 상태 및 자원 사용량을 확인하는 데 사용한다. 14개 패널로 구성되며, 데이터 소스 변수 `ds`의 기본값은 Prometheus다. 기본 조회 범위는 최근 3시간이고 새로고침 간격은 5초다.
 
 대시보드 정의는 `ansible/roles/lgtm/files/orbit-overview.json`에서 관리한다. `lgtm` 역할이 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/orbit-overview.json`에 배치하고, Grafana의 `orbit` provider가 해당 디렉터리에서 읽는다. 기존 UID `orbit-overview`를 유지한다. [ORBIT 인프라 현황](https://grafana.orbit-labs.space/d/orbit-overview/orbit-ed959c-eb8888-ec9790)
 
-ORBIT 클러스터 파드 대시보드는 클러스터 4개(ota-main, ota-sub, cdn-main, cdn-sub 순서)의 수집 상태, Pending·Failed·Unknown 파드 수, 재시작, 준비 안 된 노드·워크로드, CPU·메모리 요청 비율, OOMKilled, 문제 파드·시작 못 하는 컨테이너·준비 안 된 워크로드 목록, orbit-server 파드 수와 HPA CPU 사용률, 클러스터 CPU·메모리 사용률, 파드별 CPU·메모리·메모리 limit 대비·CPU 제한·네트워크·재시작 상위 10개, namespace별 Running 파드 수(25개 패널)를 본다. ORBIT orbit-server 대시보드는 OTA 클러스터의 수집 상태, 5xx 비율, API별 요청 수·평균·최대 응답 시간(대시보드 스트림 제외), JVM 힙, GC, DB 커넥션 풀, 입구(Traefik) 요청(10개 패널)을 본다. 둘 다 기본 조회 범위 최근 3시간, 새로고침 30초(5초까지 고를 수 있음)이고, 범례의 `cluster`로 클러스터를 나눈다. 정의는 `ansible/roles/lgtm/files/k8s-pods.json`(UID `orbit-k8s-pods`), `orbit-server.json`(UID `orbit-server`). [ORBIT 클러스터 파드](https://grafana.orbit-labs.space/d/orbit-k8s-pods), [ORBIT orbit-server](https://grafana.orbit-labs.space/d/orbit-server)
+ORBIT 클러스터 파드 대시보드는 클러스터 4개(ota-main, ota-sub, cdn-main, cdn-sub 순서)의 수집 상태, Pending·Failed·Unknown 파드 수, 재시작, 준비 안 된 노드·워크로드, CPU·메모리 요청 비율, OOMKilled, 문제 파드·시작 못 하는 컨테이너·준비 안 된 워크로드 목록, orbit-server 파드 수와 HPA CPU 사용률, 클러스터 CPU·메모리 사용률, 파드별 CPU·메모리·메모리 limit 대비·CPU 제한·네트워크·재시작 상위 10개, namespace별 Running 파드 수(25개 패널)를 본다. ORBIT orbit-server 대시보드는 OTA 클러스터의 수집 상태, 5xx 비율, API별 요청 수·평균·최대 응답 시간(대시보드 스트림 제외), JVM 힙, GC, DB 커넥션 풀, 입구(Traefik) 요청(10개 패널)을 본다. 둘 다 기본 조회 범위 최근 3시간, 새로고침 5초이고, 범례의 `cluster`로 클러스터를 나눈다. 정의는 `ansible/roles/lgtm/files/k8s-pods.json`(UID `orbit-k8s-pods`), `orbit-server.json`(UID `orbit-server`). [ORBIT 클러스터 파드](https://grafana.orbit-labs.space/d/orbit-k8s-pods), [ORBIT orbit-server](https://grafana.orbit-labs.space/d/orbit-server)
 
-ORBIT Argo CD 배포 상태 대시보드는 클러스터 4개의 Argo CD Application을 한 화면에서 본다. 클러스터별 수집 상태, Synced·Healthy가 아닌 Application 수, Application별 Sync·Health 표, 선택한 기간의 Sync 결과(5개 패널)로 구성된다. 기본 조회 범위는 최근 24시간, 새로고침 30초다. 정의는 `ansible/roles/lgtm/files/argocd-overview.json`, UID `orbit-argocd`. [ORBIT Argo CD 배포 상태](https://grafana.orbit-labs.space/d/orbit-argocd)
+ORBIT Argo CD 배포 상태 대시보드는 클러스터 4개의 Argo CD Application을 한 화면에서 본다. 클러스터별 수집 상태, Synced·Healthy가 아닌 Application 수, Application별 Sync·Health 표, 선택한 기간의 Sync 결과(5개 패널)로 구성된다. 기본 조회 범위는 최근 24시간, 새로고침 5초다. 정의는 `ansible/roles/lgtm/files/argocd-overview.json`, UID `orbit-argocd`. [ORBIT Argo CD 배포 상태](https://grafana.orbit-labs.space/d/orbit-argocd)
 
 ## 방화벽
 

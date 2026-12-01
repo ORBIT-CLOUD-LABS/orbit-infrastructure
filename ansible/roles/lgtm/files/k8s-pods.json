@@ -3853,8 +3853,8 @@
             "spec": {
               "x": 0,
               "y": 10,
-              "width": 8,
-              "height": 8,
+              "width": 24,
+              "height": 9,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-18"
@@ -3864,23 +3864,10 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 8,
-              "y": 10,
-              "width": 8,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-19"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 16,
-              "y": 10,
-              "width": 8,
-              "height": 8,
+              "x": 0,
+              "y": 19,
+              "width": 24,
+              "height": 7,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-20"
@@ -3891,7 +3878,20 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 18,
+              "y": 26,
+              "width": 24,
+              "height": 7,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-19"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 33,
               "width": 12,
               "height": 8,
               "element": {
@@ -3904,7 +3904,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 18,
+              "y": 33,
               "width": 12,
               "height": 8,
               "element": {
@@ -3917,7 +3917,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 26,
+              "y": 41,
               "width": 12,
               "height": 9,
               "element": {
@@ -3930,7 +3930,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 26,
+              "y": 41,
               "width": 12,
               "height": 9,
               "element": {
@@ -3943,7 +3943,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 35,
+              "y": 50,
               "width": 12,
               "height": 9,
               "element": {
@@ -3956,7 +3956,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 35,
+              "y": 50,
               "width": 12,
               "height": 9,
               "element": {
@@ -3969,7 +3969,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 44,
+              "y": 59,
               "width": 12,
               "height": 9,
               "element": {
@@ -3982,7 +3982,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 44,
+              "y": 59,
               "width": 12,
               "height": 9,
               "element": {
@@ -3995,7 +3995,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 53,
+              "y": 68,
               "width": 12,
               "height": 9,
               "element": {
@@ -4008,7 +4008,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 53,
+              "y": 68,
               "width": 12,
               "height": 9,
               "element": {
@@ -4021,7 +4021,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 62,
+              "y": 77,
               "width": 24,
               "height": 9,
               "element": {
@@ -4043,7 +4043,7 @@
       "timezone": "browser",
       "from": "now-3h",
       "to": "now",
-      "autoRefresh": "30s",
+      "autoRefresh": "5s",
       "autoRefreshIntervals": [
         "5s",
         "10s",
