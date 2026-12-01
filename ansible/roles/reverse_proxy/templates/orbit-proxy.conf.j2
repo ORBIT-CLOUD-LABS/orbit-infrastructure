@@ -35,6 +35,9 @@ server {
     ssl_certificate     {{ rproxy_cert }};
     ssl_certificate_key {{ rproxy_cert_key }};
 {% endif %}
+{% if site.body_max is defined %}
+    client_max_body_size {{ site.body_max }};
+{% endif %}
 
     location / {
         proxy_pass {{ ('http://' ~ site.name) if site.main is defined else site.upstream }};
@@ -45,6 +48,13 @@ server {
         proxy_set_header X-Forwarded-Proto {{ 'https' if rproxy_tls else '$http_x_forwarded_proto' }};
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
+{% if site.stream | default(false) %}
+        proxy_request_buffering off;   # 큰 업로드를 rp 디스크에 쌓지 않고 받는 대로 넘김
+        proxy_buffering off;           # SSE 이벤트를 모으지 않고 바로 보냄
+{% endif %}
+{% if site.read_timeout is defined %}
+        proxy_read_timeout {{ site.read_timeout }};
+{% endif %}
 {% if site.main is defined %}
         proxy_connect_timeout {{ rproxy_connect_timeout }};
         proxy_next_upstream error timeout http_502 http_503 http_504;

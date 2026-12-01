@@ -9,6 +9,9 @@ rproxy_sites:
   - name: ota
     listen: 10.10.20.100
     upstream: "http://10.10.20.102:80"   # vip-rp-ota
+    body_max: "{{ rproxy_ota_body_max }}"         # 펌웨어 업로드 (docs/reverse-proxy.md)
+    stream: true                                  # 업로드를 바로 넘기고, 대시보드 SSE를 바로 보냄
+    read_timeout: "{{ rproxy_ota_read_timeout }}"
   - name: cdn
     listen: 10.10.20.100
     upstream: "http://10.10.20.103:80"   # vip-rp-cdn

@@ -48,6 +48,21 @@ io 10.10.10.206, 팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:44
 
 nginx upstream의 `backup`이다. Main에 3초 안에 연결되지 않거나 502·503·504를 받으면 그 요청을 Sub로 다시 보내고, Main을 10초 동안 빼 둔다. Main이 돌아오면 다시 Main으로 보낸다.
 
+## 펌웨어 업로드와 대시보드 스트림 (ota)
+
+orbit-server는 관리자 펌웨어 등록에서 최대 1GB 파일을 받고(요청 상한 1025MB), 대시보드 차량 상태는 SSE(`/api/v1/dashboard/vehicles/stream`)로 1초마다 보낸다. 요청이 rp-core와 rp-ota를 모두 지나므로 두 쌍의 `ota` 사이트에 같은 값을 둔다. 값은 `roles/reverse_proxy/defaults/main.yml`의 `rproxy_ota_*`이다.
+
+| 사이트 항목 | nginx | 값 | 이유 |
+| --- | --- | --- | --- |
+| `body_max` | `client_max_body_size` | `1025m` | 기본 1MB를 넘는 업로드가 413으로 막힘. 서버 요청 상한과 같게 |
+| `stream: true` | `proxy_request_buffering off`, `proxy_buffering off` | | 업로드를 rp 디스크에 쌓지 않고 받는 대로 넘김. SSE 이벤트를 모으지 않고 바로 보냄 |
+| `read_timeout` | `proxy_read_timeout` | `600s` | 서버는 업로드를 다 받은 뒤 S3에 올리고 응답함. 그동안 끊기지 않게 |
+
+- `ota` 응답은 모두 작은 JSON과 SSE라 사이트 전체의 응답 버퍼링을 끈다. 펌웨어 내려받기는 `cdn`으로 간다.
+- SSE는 서버가 15초마다 keep-alive를 보내므로 `read_timeout`과 상관없이 이어진다.
+- 업로드 본문을 받는 대로 넘기므로, 업로드 도중 Main이 끊기면 그 요청은 Sub로 다시 보내지 않고 실패한다. 다시 올리면 된다.
+- 클러스터 입구 Traefik도 요청 읽기 상한(`k3s_ingress_read_timeout`, `600s`)을 같게 둔다 ([k3s 문서](k3s.md)). 1GB를 10분 안에 올리려면 약 14Mbps 이상이 필요하다.
+
 ## 플레이북
 
 astra 개인 계정으로 실행한다 ([개인 계정 문서](personal-accounts.md#ansible-실행)).
@@ -101,6 +116,12 @@ sudo ss -lntp | grep nginx                # rp VM: VIP의 443 또는 80
 sudo iptables -S ORBIT-PROXY
 journalctl -u keepalived -n 20 --no-pager # MASTER, BACKUP 전환 기록
 curl -sI https://kibana.orbit-labs.space/ | head -1   # 팀원 Mac (Tailscale): HTTP/1.1 302
+```
+
+`ota` 업로드 상한 (팀원 Mac, Tailscale). 2MB 본문이 rp에서 413으로 막히지 않고 클러스터까지 가는지 본다. 413이 아니면 통과다 (서버가 떠 있으면 인증 실패 `401`, 서버가 뜨기 전이면 Traefik의 `404`·`503`):
+
+```bash
+head -c 2097152 /dev/zero | curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: application/octet-stream' --data-binary @- https://ota.orbit-labs.space/api/v1/admin/artifacts
 ```
 
 ## 기록
