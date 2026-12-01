@@ -41,7 +41,7 @@ astra의 추가 지표는 `prometheus-node-exporter-collectors` 패키지의 타
 
 | agent job | 내용 |
 | --- | --- |
-| `kube-state-metrics` | 파드 상태·재시작, Deployment·HPA replica, HPA가 보는 CPU 사용률 |
+| `kube-state-metrics` | 파드 상태·재시작·대기 이유, 노드 Ready·할당 가능 자원, 컨테이너 requests·limits, Deployment·StatefulSet·DaemonSet·HPA replica, HPA가 보는 CPU 사용률 |
 | `kubelet-cadvisor` | 파드별 CPU, 메모리, CPU 제한(throttling), 네트워크 |
 | `orbit-server` | API별 요청 수·응답 시간, JVM, DB 커넥션 풀 (OTA 클러스터) |
 | `traefik` | 클러스터 입구 요청 수·상태 코드 |
@@ -86,7 +86,7 @@ ORBIT 인프라 현황 대시보드는 물리 호스트와 네트워크·서비�
 
 대시보드 정의는 `ansible/roles/lgtm/files/orbit-overview.json`에서 관리한다. `lgtm` 역할이 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/orbit-overview.json`에 배치하고, Grafana의 `orbit` provider가 해당 디렉터리에서 읽는다. 기존 UID `orbit-overview`를 유지한다. [ORBIT 인프라 현황](https://grafana.orbit-labs.space/d/orbit-overview/orbit-ed959c-eb8888-ec9790)
 
-ORBIT 클러스터 파드 대시보드는 클러스터 4개의 수집 상태, 준비 안 된 파드, 재시작, orbit-server 파드 수와 HPA CPU 사용률, 파드별 CPU·메모리·CPU 제한·네트워크 상위 10개(9개 패널)를 본다. ORBIT orbit-server 대시보드는 OTA 클러스터의 수집 상태, 5xx 비율, API별 요청 수·평균·최대 응답 시간(대시보드 스트림 제외), JVM 힙, GC, DB 커넥션 풀, 입구(Traefik) 요청(10개 패널)을 본다. 둘 다 기본 조회 범위 최근 3시간, 새로고침 30초(5초까지 고를 수 있음)이고, 범례의 `cluster`로 클러스터를 나눈다. 정의는 `ansible/roles/lgtm/files/k8s-pods.json`(UID `orbit-k8s-pods`), `orbit-server.json`(UID `orbit-server`). [ORBIT 클러스터 파드](https://grafana.orbit-labs.space/d/orbit-k8s-pods), [ORBIT orbit-server](https://grafana.orbit-labs.space/d/orbit-server)
+ORBIT 클러스터 파드 대시보드는 클러스터 4개(ota-main, ota-sub, cdn-main, cdn-sub 순서)의 수집 상태, Pending·Failed·Unknown 파드 수, 재시작, 준비 안 된 노드·워크로드, CPU·메모리 요청 비율, OOMKilled, 문제 파드·시작 못 하는 컨테이너·준비 안 된 워크로드 목록, orbit-server 파드 수와 HPA CPU 사용률, 클러스터 CPU·메모리 사용률, 파드별 CPU·메모리·메모리 limit 대비·CPU 제한·네트워크·재시작 상위 10개, namespace별 Running 파드 수(25개 패널)를 본다. ORBIT orbit-server 대시보드는 OTA 클러스터의 수집 상태, 5xx 비율, API별 요청 수·평균·최대 응답 시간(대시보드 스트림 제외), JVM 힙, GC, DB 커넥션 풀, 입구(Traefik) 요청(10개 패널)을 본다. 둘 다 기본 조회 범위 최근 3시간, 새로고침 30초(5초까지 고를 수 있음)이고, 범례의 `cluster`로 클러스터를 나눈다. 정의는 `ansible/roles/lgtm/files/k8s-pods.json`(UID `orbit-k8s-pods`), `orbit-server.json`(UID `orbit-server`). [ORBIT 클러스터 파드](https://grafana.orbit-labs.space/d/orbit-k8s-pods), [ORBIT orbit-server](https://grafana.orbit-labs.space/d/orbit-server)
 
 ORBIT Argo CD 배포 상태 대시보드는 클러스터 4개의 Argo CD Application을 한 화면에서 본다. 클러스터별 수집 상태, Synced·Healthy가 아닌 Application 수, Application별 Sync·Health 표, 선택한 기간의 Sync 결과(5개 패널)로 구성된다. 기본 조회 범위는 최근 24시간, 새로고침 30초다. 정의는 `ansible/roles/lgtm/files/argocd-overview.json`, UID `orbit-argocd`. [ORBIT Argo CD 배포 상태](https://grafana.orbit-labs.space/d/orbit-argocd)
 
