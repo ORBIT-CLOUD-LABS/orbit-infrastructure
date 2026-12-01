@@ -55,6 +55,7 @@ lgtm_fw_allow_exporter:
   - { port: "{{ lgtm_node_exporter_port }}", hosts: [metric] }    # Prometheus가 긁어 감
 lgtm_fw_allow_stack:
   - { port: "{{ lgtm_grafana_port }}", hosts: "{{ ['astra'] + groups['rp_core'] }}" }   # rp-core nginx, astra(Tailscale로 직접 확인)
-  - { port: "{{ lgtm_prometheus_port }}", hosts: [astra] }        # 관리자 확인용
+  # 관리자 확인용(astra), 클러스터 VM 12대의 Prometheus agent가 보내는 지표(remote write). 파드가 나갈 때 출발지는 노드 주소
+  - { port: "{{ lgtm_prometheus_port }}", hosts: "{{ ['astra'] + groups['k3s'] }}" }
   - { port: "{{ lgtm_alertmanager_port }}", hosts: [astra] }
 lgtm_fw_allow: "{{ lgtm_fw_allow_exporter + (lgtm_fw_allow_stack if inventory_hostname == 'metric' else []) }}"
