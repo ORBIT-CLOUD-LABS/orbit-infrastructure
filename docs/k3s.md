@@ -21,7 +21,7 @@
 | 데이터 저장소 | 내장 etcd. `-1`이 `cluster-init`, `-2`·`-3`이 붙음. 한 대가 멈춰도 두 대로 정족수 유지 |
 | taint | 없음. 3대 모두 일반 파드를 받음 |
 | 입구·API VIP | keepalived. 3대가 VRRP(unicast)로 `10.10.<구역>.100`을 나눠 가짐. 평소 `-1`, 자기 API 서버(`/readyz`)가 두 번 연속 응답하지 않으면 내려놓음 |
-| 클러스터 입구 | k3s 기본 Traefik을 NodePort로: HTTP `30080`, HTTPS `30443`. servicelb(klipper)는 끔. rp-ota·rp-cdn이 VIP의 이 포트로 보냄 |
+| 클러스터 입구 | k3s 기본 Traefik을 NodePort로: HTTP `30080`, HTTPS `30443`. servicelb(klipper)는 끔. rp-ota·rp-cdn이 VIP의 이 포트로 보냄. HTTP 요청 읽기 상한 `600s`(`k3s_ingress_read_timeout`, Traefik v3 기본 60s는 큰 펌웨어 업로드를 끊음, [리버스 프록시 문서](reverse-proxy.md#펌웨어-업로드와-대시보드-스트림-ota)) |
 | 네트워크 | flannel·k3s NetworkPolicy 끄고 Cilium. Cilium은 각 노드의 자기 API 서버(`127.0.0.1:6443`)로 붙음 |
 | Cluster Mesh | 4개 클러스터를 Cilium Cluster Mesh로 묶음. clustermesh-apiserver NodePort `32379`, 다른 클러스터는 VIP의 이 포트로 붙음. 4개가 같은 Cilium CA를 씀 |
 | Hubble | 클러스터마다 Hubble Relay. Hubble UI는 `ota-main`에만 두고 NodePort `31235` (`10.10.41.100:31235`). Cluster Mesh로 4개 클러스터 흐름을 함께 봄. rp-core의 `hubble` 도메인이 이 주소로 |
