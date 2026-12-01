@@ -117,7 +117,7 @@
         "spec": {
           "id": 2,
           "title": "5xx 비율 (최근 5분)",
-          "description": "전체 API 요청 중 5xx 응답 비율",
+          "description": "전체 API 요청 중 5xx 응답 비율. 요청이 없으면 값이 없음",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -134,7 +134,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"}[5m])) / sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"}[5m]))",
+                        "expr": "(sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"}[5m])) or sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"}[5m])) * 0) / sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"}[5m]))",
                         "legendFormat": "{{cluster}}",
                         "instant": true
                       }
