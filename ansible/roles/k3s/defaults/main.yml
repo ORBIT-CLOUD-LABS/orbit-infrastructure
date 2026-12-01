@@ -35,3 +35,6 @@ k3s_hubble_ui_port: 31235                # NodePort
 # 클러스터 입구: k3s 기본 Traefik을 NodePort로 열고 servicelb(klipper)는 끔. rp-ota·rp-cdn이 VIP의 이 포트로
 k3s_ingress_http_port: 30080
 k3s_ingress_https_port: 30443
+# Traefik이 요청 하나(본문 포함)를 다 읽기까지의 상한. Traefik v3 기본 60s는 큰 펌웨어 업로드를 중간에 끊음
+# rp_ota의 응답 대기(rproxy_ota_read_timeout)와 같게. 1GB를 10분 안에 올리려면 약 14Mbps 이상
+k3s_ingress_read_timeout: 600s

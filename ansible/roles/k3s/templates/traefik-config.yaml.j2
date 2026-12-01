@@ -12,5 +12,8 @@ spec:
     ports:
       web:
         nodePort: {{ k3s_ingress_http_port }}
+        transport:
+          respondingTimeouts:
+            readTimeout: {{ k3s_ingress_read_timeout }}   # 큰 업로드 (docs/k3s.md)
       websecure:
         nodePort: {{ k3s_ingress_https_port }}
