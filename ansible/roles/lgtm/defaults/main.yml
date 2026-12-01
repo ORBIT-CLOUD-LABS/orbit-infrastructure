@@ -13,7 +13,7 @@ lgtm_node_exporter_port: 9100
 # 지표 보관. 로그(efk 7일)와 따로 길게 둠. 기간과 크기 중 먼저 닿는 쪽에서 오래된 것부터 지움
 lgtm_metrics_retention: 60d
 lgtm_metrics_retention_size: 30GB                 # VM 디스크 60GB의 절반
-lgtm_scrape_interval: 30s
+lgtm_scrape_interval: 5s                          # 30GB 상한에 약 15일치가 남는다 (docs/lgtm.md)
 
 # Argo CD 지표를 수집할 클러스터 그룹. 대상은 그 클러스터 VIP의 argocd_metrics_nodeport, 라벨 cluster는 k3s_cluster_name
 lgtm_argocd_cluster_groups: [ota_main, ota_sub, cdn_main, cdn_sub]
