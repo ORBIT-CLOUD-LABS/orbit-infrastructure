@@ -6,6 +6,13 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
+OPERATION_STYLES = {
+    "create": ("🆕 [VAULT] 시크릿 생성", 0x2ECC71),
+    "update": ("🔄 [VAULT] 시크릿 값 교체", 0x3498DB),
+    "patch": ("✏️ [VAULT] 시크릿 필드 수정", 0xF39C12),
+}
+
+
 def main():
     with open(sys.argv[1], encoding="utf-8") as source:
         alert = json.load(source)
@@ -20,29 +27,28 @@ def main():
     operation = request["operation"]
     version = ((event.get("response") or {}).get("data") or {}).get("version")
     if (event.get("type") != "response" or event.get("error")
-            or operation not in {"create", "update", "patch"}
+            or operation not in OPERATION_STYLES
             or not path.startswith("secret/data/orbit/")
             or type(version) is not int or version < 1):
         return
 
     auth = event.get("auth") or {}
     actor = auth.get("display_name") or auth.get("entity_id") or "확인 불가"
-    details = [
-        ("시각", event["time"]),
-        ("경로", path),
-        ("주체", actor),
-        ("결과", f"{operation} · 성공"),
-        ("요청 ID", request["id"]),
-    ]
+    display_path = " ".join(path.splitlines()).replace(chr(96), "ˋ")[:1024]
+    description = "\n".join([
+        f"`{display_path}`",
+        "",
+        f"**주체** {actor} · **결과** `{operation}` 성공",
+        f"**시각** {event['time']}",
+        f"**요청 ID** `{request['id']}`",
+    ])
+    title, color = OPERATION_STYLES[operation]
     payload = {
         "allowed_mentions": {"parse": []},
         "embeds": [{
-            "title": "[VAULT] 시크릿 생성" if operation == "create" else "[VAULT] 시크릿 변경",
-            "color": 3447003,
-            "fields": [
-                {"name": label, "value": str(value)[:1024], "inline": False}
-                for label, value in details
-            ],
+            "title": title,
+            "color": color,
+            "description": description,
         }],
     }
 
