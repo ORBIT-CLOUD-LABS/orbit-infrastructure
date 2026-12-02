@@ -2030,7 +2030,7 @@
           "description": "바깥 NIC(enp2s0)는 인터넷 쪽, 안쪽 NIC(enp1s0)는 내부 구역 쪽. 게이트웨이 VIP는 평소 fw-1이 가짐",
           "id": 19,
           "links": [],
-          "title": "fw-1 (Main) 지금 처리량",
+          "title": "fw(M) 처리량",
           "vizConfig": {
             "group": "gauge",
             "kind": "VizConfig",
@@ -2196,7 +2196,7 @@
           "description": "바깥 NIC(enp2s0)는 인터넷 쪽, 안쪽 NIC(enp1s0)는 내부 구역 쪽. 게이트웨이 VIP는 평소 fw-1이 가짐",
           "id": 20,
           "links": [],
-          "title": "fw-1 (Main) 처리량",
+          "title": "fw(M) 처리량",
           "vizConfig": {
             "group": "timeseries",
             "kind": "VizConfig",
@@ -2383,7 +2383,7 @@
           "description": "바깥 NIC(enp2s0)는 인터넷 쪽, 안쪽 NIC(enp1s0)는 내부 구역 쪽. fw-1이 멈추면 VIP를 넘겨받음",
           "id": 21,
           "links": [],
-          "title": "fw-2 (Sub) 지금 처리량",
+          "title": "fw(S) 처리량",
           "vizConfig": {
             "group": "gauge",
             "kind": "VizConfig",
@@ -2549,7 +2549,7 @@
           "description": "바깥 NIC(enp2s0)는 인터넷 쪽, 안쪽 NIC(enp1s0)는 내부 구역 쪽. fw-1이 멈추면 VIP를 넘겨받음",
           "id": 22,
           "links": [],
-          "title": "fw-2 (Sub) 처리량",
+          "title": "fw(S) 처리량",
           "vizConfig": {
             "group": "timeseries",
             "kind": "VizConfig",
@@ -2694,7 +2694,7 @@
           "description": "rp-core VIP는 평소 rp-core-1이 가짐",
           "id": 23,
           "links": [],
-          "title": "rp-core-1 (Main) 지금 처리량",
+          "title": "rp(M) 처리량",
           "vizConfig": {
             "group": "gauge",
             "kind": "VizConfig",
@@ -2818,7 +2818,7 @@
           "description": "rp-core VIP는 평소 rp-core-1이 가짐",
           "id": 24,
           "links": [],
-          "title": "rp-core-1 (Main) 처리량",
+          "title": "rp(M) 처리량",
           "vizConfig": {
             "group": "timeseries",
             "kind": "VizConfig",
@@ -2963,7 +2963,7 @@
           "description": "rp-core-1이 멈추면 VIP를 넘겨받음",
           "id": 25,
           "links": [],
-          "title": "rp-core-2 (Sub) 지금 처리량",
+          "title": "rp(S) 처리량",
           "vizConfig": {
             "group": "gauge",
             "kind": "VizConfig",
@@ -3087,7 +3087,7 @@
           "description": "rp-core-1이 멈추면 VIP를 넘겨받음",
           "id": 26,
           "links": [],
-          "title": "rp-core-2 (Sub) 처리량",
+          "title": "rp(S) 처리량",
           "vizConfig": {
             "group": "timeseries",
             "kind": "VizConfig",
@@ -3187,7 +3187,7 @@
                 "kind": "ElementReference",
                 "name": "panel-18"
               },
-              "height": 4,
+              "height": 3,
               "width": 22,
               "x": 0,
               "y": 0
@@ -3200,10 +3200,10 @@
                 "kind": "ElementReference",
                 "name": "panel-2"
               },
-              "height": 7,
-              "width": 9,
+              "height": 6,
+              "width": 7,
               "x": 0,
-              "y": 4
+              "y": 3
             }
           },
           {
@@ -3213,10 +3213,10 @@
                 "kind": "ElementReference",
                 "name": "panel-12"
               },
-              "height": 7,
-              "width": 13,
-              "x": 9,
-              "y": 4
+              "height": 6,
+              "width": 15,
+              "x": 7,
+              "y": 3
             }
           },
           {
@@ -3226,10 +3226,10 @@
                 "kind": "ElementReference",
                 "name": "panel-19"
               },
-              "height": 8,
-              "width": 10,
+              "height": 14,
+              "width": 3,
               "x": 0,
-              "y": 11
+              "y": 9
             }
           },
           {
@@ -3239,10 +3239,10 @@
                 "kind": "ElementReference",
                 "name": "panel-20"
               },
-              "height": 8,
-              "width": 12,
-              "x": 10,
-              "y": 11
+              "height": 14,
+              "width": 7,
+              "x": 3,
+              "y": 9
             }
           },
           {
@@ -3252,10 +3252,10 @@
                 "kind": "ElementReference",
                 "name": "panel-21"
               },
-              "height": 8,
-              "width": 10,
-              "x": 0,
-              "y": 19
+              "height": 14,
+              "width": 3,
+              "x": 10,
+              "y": 9
             }
           },
           {
@@ -3265,10 +3265,10 @@
                 "kind": "ElementReference",
                 "name": "panel-22"
               },
-              "height": 8,
-              "width": 12,
-              "x": 10,
-              "y": 19
+              "height": 14,
+              "width": 9,
+              "x": 13,
+              "y": 9
             }
           },
           {
@@ -3281,7 +3281,7 @@
               "height": 7,
               "width": 22,
               "x": 0,
-              "y": 27
+              "y": 23
             }
           },
           {
@@ -3291,10 +3291,10 @@
                 "kind": "ElementReference",
                 "name": "panel-23"
               },
-              "height": 8,
-              "width": 8,
+              "height": 10,
+              "width": 3,
               "x": 0,
-              "y": 34
+              "y": 30
             }
           },
           {
@@ -3304,10 +3304,10 @@
                 "kind": "ElementReference",
                 "name": "panel-24"
               },
-              "height": 8,
-              "width": 14,
-              "x": 8,
-              "y": 34
+              "height": 10,
+              "width": 7,
+              "x": 3,
+              "y": 30
             }
           },
           {
@@ -3317,10 +3317,10 @@
                 "kind": "ElementReference",
                 "name": "panel-25"
               },
-              "height": 8,
-              "width": 8,
-              "x": 0,
-              "y": 42
+              "height": 10,
+              "width": 3,
+              "x": 10,
+              "y": 30
             }
           },
           {
@@ -3330,10 +3330,10 @@
                 "kind": "ElementReference",
                 "name": "panel-26"
               },
-              "height": 8,
-              "width": 14,
-              "x": 8,
-              "y": 42
+              "height": 10,
+              "width": 9,
+              "x": 13,
+              "y": 30
             }
           },
           {
@@ -3346,7 +3346,7 @@
               "height": 7,
               "width": 11,
               "x": 0,
-              "y": 50
+              "y": 40
             }
           },
           {
@@ -3359,7 +3359,7 @@
               "height": 7,
               "width": 11,
               "x": 11,
-              "y": 50
+              "y": 40
             }
           },
           {
@@ -3372,7 +3372,7 @@
               "height": 10,
               "width": 5,
               "x": 0,
-              "y": 57
+              "y": 47
             }
           },
           {
@@ -3385,7 +3385,7 @@
               "height": 10,
               "width": 6,
               "x": 5,
-              "y": 57
+              "y": 47
             }
           },
           {
@@ -3398,7 +3398,7 @@
               "height": 10,
               "width": 5,
               "x": 11,
-              "y": 57
+              "y": 47
             }
           },
           {
@@ -3411,7 +3411,7 @@
               "height": 10,
               "width": 6,
               "x": 16,
-              "y": 57
+              "y": 47
             }
           },
           {
@@ -3424,7 +3424,7 @@
               "height": 10,
               "width": 5,
               "x": 0,
-              "y": 67
+              "y": 57
             }
           },
           {
@@ -3437,7 +3437,7 @@
               "height": 10,
               "width": 6,
               "x": 5,
-              "y": 67
+              "y": 57
             }
           },
           {
@@ -3450,7 +3450,7 @@
               "height": 10,
               "width": 5,
               "x": 11,
-              "y": 67
+              "y": 57
             }
           },
           {
@@ -3463,7 +3463,7 @@
               "height": 10,
               "width": 6,
               "x": 16,
-              "y": 67
+              "y": 57
             }
           }
         ]
