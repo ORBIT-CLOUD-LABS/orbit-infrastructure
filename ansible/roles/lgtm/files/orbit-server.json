@@ -116,8 +116,8 @@
         "kind": "Panel",
         "spec": {
           "id": 2,
-          "title": "5xx 비율 (최근 5분)",
-          "description": "최근 5분 동안의 전체 API 요청 중 5xx 응답 비율. 요청이 없으면 비율을 계산할 수 없어 '요청 없음'으로 표시. 처음 생긴 경로·상태 코드 조합(배포·재시작 직후 첫 요청 등)도 세도록, 5분 전에 없던 지표는 지금 값을 그대로 더함",
+          "title": "5xx (현재 버전)",
+          "description": "지금 떠 있는 orbit-server 파드(현재 배포 버전)가 시작된 뒤 받은 전체 API 요청 중 5xx 비율(왼쪽)과 5xx 건수(오른쪽). 칸 이름의 버전은 이미지 태그(kube-state-metrics). 배포 중에는 옛 버전과 새 버전 칸이 함께 보인다. 파드가 재시작되거나 HPA로 줄어들면 그 파드가 센 수는 빠진다. 요청이 없으면 '요청 없음'",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -134,12 +134,32 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "(sum by (cluster) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"} unless http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"} offset 5m or increase(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"}[5m])) or sum by (cluster) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} unless http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} offset 5m or increase(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"}[5m])) * 0) / (sum by (cluster) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} unless http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} offset 5m or increase(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"}[5m])) > 0)",
-                        "legendFormat": "{{cluster}}",
+                        "expr": "(sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) or sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) * 0) / (sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) > 0)",
+                        "legendFormat": "{{version}} 비율",
                         "instant": true
                       }
                     },
                     "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) or sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) * 0",
+                        "legendFormat": "{{version}} 건수",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
                     "hidden": false
                   }
                 }
@@ -193,7 +213,40 @@
                     "mode": "thresholds"
                   }
                 },
-                "overrides": []
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byFrameRefID",
+                      "options": "B"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "value": null,
+                              "color": "green"
+                            },
+                            {
+                              "value": 1,
+                              "color": "red"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -203,8 +256,8 @@
         "kind": "Panel",
         "spec": {
           "id": 3,
-          "title": "입구 요청 (Traefik, 최근 5분)",
-          "description": "클러스터 입구가 받은 초당 요청 수",
+          "title": "입구 요청 수 (Traefik, 최근 5분)",
+          "description": "클러스터 입구(Traefik)가 최근 5분 동안 받은 요청 건수. 시험처럼 요청이 적으면 초당 값은 0으로 보여 건수로 센다. 처음 생긴 상태 코드 조합도 세도록, 5분 전에 없던 지표는 지금 값을 그대로 더함",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -221,7 +274,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by (cluster) (rate(traefik_entrypoint_requests_total{entrypoint=\"web\"}[5m]))",
+                        "expr": "round(sum by (cluster) (traefik_entrypoint_requests_total{entrypoint=\"web\"} unless traefik_entrypoint_requests_total{entrypoint=\"web\"} offset 5m or increase(traefik_entrypoint_requests_total{entrypoint=\"web\"}[5m])))",
                         "legendFormat": "{{cluster}}",
                         "instant": true
                       }
@@ -259,7 +312,7 @@
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "reqps",
+                  "unit": "suffix: 건",
                   "decimals": 0,
                   "mappings": [],
                   "thresholds": {
