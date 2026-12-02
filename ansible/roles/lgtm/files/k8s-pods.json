@@ -30,8 +30,8 @@
         "kind": "Panel",
         "spec": {
           "id": 1,
-          "title": "클러스터 상태 요약",
-          "description": "클러스터마다 한 줄. 수집 상태: agent가 kube-state-metrics를 읽어 보내고 있는지. 준비 안 된 노드: Ready가 아닌 노드. 준비 안 된 워크로드: 준비된 파드가 원하는 수보다 적은 Deployment·StatefulSet·DaemonSet. Pending: 스케줄·이미지 받기 대기. Failed: 실패로 끝나 다시 시작 안 함(Evicted 포함). Unknown: 노드와 연락 끊김. OOMKilled: 마지막 종료 이유가 메모리 부족인 컨테이너(다른 이유로 다시 끝날 때까지 남음). 개수 칸은 0이면 그대로, 1 이상이면 빨강. 요청 비율은 실행·대기 중 파드 requests 합 / 노드 할당 가능량(70% 주황, 90% 빨강, 100%에 가까우면 새 파드가 Pending)",
+          "title": "클러스터 상태",
+          "description": "항목마다 클러스터 4개의 개수. 0이면 색 없음, 1 이상이면 빨강. 수집 끊김: agent가 kube-state-metrics를 보내지 않음(1). 준비 안 된 노드: Ready가 아닌 노드. 준비 안 된 워크로드: 준비된 파드가 원하는 수보다 적은 Deployment·StatefulSet·DaemonSet. Pending: 스케줄·이미지 받기 대기. Failed: 실패로 끝나 다시 시작 안 함(Evicted 포함). Unknown: 노드와 연락 끊김. 재시작: 최근 1시간 컨테이너 재시작 합. OOMKilled: 마지막 종료 이유가 메모리 부족인 컨테이너(다른 이유로 다시 끝날 때까지 남음)",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -48,7 +48,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(max by (cluster) (up{job=\"kube-state-metrics\"}), \"n\", \"1\", \"cluster\", \"ota-main\"), \"n\", \"2\", \"cluster\", \"ota-sub\"), \"n\", \"3\", \"cluster\", \"cdn-main\"), \"n\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(1 - max by (cluster) (up{job=\"kube-state-metrics\"}), \"item\", \"수집 끊김\", \"\", \"\") or label_replace(sum by (cluster) (kube_node_status_condition{condition=\"Ready\",status!=\"true\"}), \"item\", \"준비 안 된 노드\", \"\", \"\") or label_replace((count by (cluster) (kube_deployment_status_replicas_unavailable > 0) or max by (cluster) (up{job=\"kube-state-metrics\"}) * 0) + (count by (cluster) ((kube_statefulset_replicas - kube_statefulset_status_replicas_ready) > 0) or max by (cluster) (up{job=\"kube-state-metrics\"}) * 0) + (count by (cluster) (kube_daemonset_status_number_unavailable > 0) or max by (cluster) (up{job=\"kube-state-metrics\"}) * 0), \"item\", \"준비 안 된 워크로드\", \"\", \"\") or label_replace(sum by (cluster) (kube_pod_status_phase{phase=\"Pending\"}), \"item\", \"Pending 파드\", \"\", \"\") or label_replace(sum by (cluster) (kube_pod_status_phase{phase=\"Failed\"}), \"item\", \"Failed 파드\", \"\", \"\") or label_replace(sum by (cluster) (kube_pod_status_phase{phase=\"Unknown\"}), \"item\", \"Unknown 파드\", \"\", \"\") or label_replace(round(sum by (cluster) (increase(kube_pod_container_status_restarts_total[1h]))), \"item\", \"재시작 (1시간)\", \"\", \"\") or label_replace(sum by (cluster) (kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"}) or max by (cluster) (up{job=\"kube-state-metrics\"}) * 0, \"item\", \"OOMKilled\", \"\", \"\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -57,216 +57,18 @@
                     "refId": "A",
                     "hidden": false
                   }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "${ds}"
-                      },
-                      "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (kube_node_status_condition{condition=\"Ready\",status!=\"true\"}), \"n\", \"1\", \"cluster\", \"ota-main\"), \"n\", \"2\", \"cluster\", \"ota-sub\"), \"n\", \"3\", \"cluster\", \"cdn-main\"), \"n\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "instant": true,
-                        "legendFormat": "",
-                        "format": "table"
-                      }
-                    },
-                    "refId": "B",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "${ds}"
-                      },
-                      "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace((count by (cluster) (kube_deployment_status_replicas_unavailable > 0) or max by (cluster) (up{job=\"kube-state-metrics\"}) * 0) + (count by (cluster) ((kube_statefulset_replicas - kube_statefulset_status_replicas_ready) > 0) or max by (cluster) (up{job=\"kube-state-metrics\"}) * 0) + (count by (cluster) (kube_daemonset_status_number_unavailable > 0) or max by (cluster) (up{job=\"kube-state-metrics\"}) * 0), \"n\", \"1\", \"cluster\", \"ota-main\"), \"n\", \"2\", \"cluster\", \"ota-sub\"), \"n\", \"3\", \"cluster\", \"cdn-main\"), \"n\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "instant": true,
-                        "legendFormat": "",
-                        "format": "table"
-                      }
-                    },
-                    "refId": "C",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "${ds}"
-                      },
-                      "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (kube_pod_status_phase{phase=\"Pending\"}), \"n\", \"1\", \"cluster\", \"ota-main\"), \"n\", \"2\", \"cluster\", \"ota-sub\"), \"n\", \"3\", \"cluster\", \"cdn-main\"), \"n\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "instant": true,
-                        "legendFormat": "",
-                        "format": "table"
-                      }
-                    },
-                    "refId": "D",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "${ds}"
-                      },
-                      "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (kube_pod_status_phase{phase=\"Failed\"}), \"n\", \"1\", \"cluster\", \"ota-main\"), \"n\", \"2\", \"cluster\", \"ota-sub\"), \"n\", \"3\", \"cluster\", \"cdn-main\"), \"n\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "instant": true,
-                        "legendFormat": "",
-                        "format": "table"
-                      }
-                    },
-                    "refId": "E",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "${ds}"
-                      },
-                      "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (kube_pod_status_phase{phase=\"Unknown\"}), \"n\", \"1\", \"cluster\", \"ota-main\"), \"n\", \"2\", \"cluster\", \"ota-sub\"), \"n\", \"3\", \"cluster\", \"cdn-main\"), \"n\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "instant": true,
-                        "legendFormat": "",
-                        "format": "table"
-                      }
-                    },
-                    "refId": "F",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "${ds}"
-                      },
-                      "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(round(sum by (cluster) (increase(kube_pod_container_status_restarts_total[1h]))), \"n\", \"1\", \"cluster\", \"ota-main\"), \"n\", \"2\", \"cluster\", \"ota-sub\"), \"n\", \"3\", \"cluster\", \"cdn-main\"), \"n\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "instant": true,
-                        "legendFormat": "",
-                        "format": "table"
-                      }
-                    },
-                    "refId": "G",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "${ds}"
-                      },
-                      "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\"}) or max by (cluster) (up{job=\"kube-state-metrics\"}) * 0, \"n\", \"1\", \"cluster\", \"ota-main\"), \"n\", \"2\", \"cluster\", \"ota-sub\"), \"n\", \"3\", \"cluster\", \"cdn-main\"), \"n\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "instant": true,
-                        "legendFormat": "",
-                        "format": "table"
-                      }
-                    },
-                    "refId": "H",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "${ds}"
-                      },
-                      "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (kube_pod_container_resource_requests{resource=\"cpu\"} * on(cluster, namespace, pod) group_left() (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1)) / sum by (cluster) (kube_node_status_allocatable{resource=\"cpu\"}), \"n\", \"1\", \"cluster\", \"ota-main\"), \"n\", \"2\", \"cluster\", \"ota-sub\"), \"n\", \"3\", \"cluster\", \"cdn-main\"), \"n\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "instant": true,
-                        "legendFormat": "",
-                        "format": "table"
-                      }
-                    },
-                    "refId": "I",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "${ds}"
-                      },
-                      "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (kube_pod_container_resource_requests{resource=\"memory\"} * on(cluster, namespace, pod) group_left() (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1)) / sum by (cluster) (kube_node_status_allocatable{resource=\"memory\"}), \"n\", \"1\", \"cluster\", \"ota-main\"), \"n\", \"2\", \"cluster\", \"ota-sub\"), \"n\", \"3\", \"cluster\", \"cdn-main\"), \"n\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "instant": true,
-                        "legendFormat": "",
-                        "format": "table"
-                      }
-                    },
-                    "refId": "J",
-                    "hidden": false
-                  }
                 }
               ],
               "transformations": [
                 {
                   "kind": "Transformation",
-                  "group": "merge",
-                  "spec": {
-                    "options": {}
-                  }
-                },
-                {
-                  "kind": "Transformation",
-                  "group": "sortBy",
+                  "group": "groupingToMatrix",
                   "spec": {
                     "options": {
-                      "fields": {},
-                      "sort": [
-                        {
-                          "field": "n"
-                        }
-                      ]
+                      "columnField": "cluster",
+                      "rowField": "item",
+                      "valueField": "Value",
+                      "emptyValue": "empty"
                     }
                   }
                 },
@@ -275,36 +77,16 @@
                   "group": "organize",
                   "spec": {
                     "options": {
-                      "excludeByName": {
-                        "Time": true,
-                        "n": true
-                      },
                       "includeByName": {},
                       "indexByName": {
-                        "cluster": 0,
-                        "Value #A": 1,
-                        "Value #B": 2,
-                        "Value #C": 3,
-                        "Value #D": 4,
-                        "Value #E": 5,
-                        "Value #F": 6,
-                        "Value #G": 7,
-                        "Value #H": 8,
-                        "Value #I": 9,
-                        "Value #J": 10
+                        "item\\cluster": 0,
+                        "OTA(M)": 1,
+                        "OTA(S)": 2,
+                        "CDN(M)": 3,
+                        "CDN(S)": 4
                       },
                       "renameByName": {
-                        "cluster": "클러스터",
-                        "Value #A": "수집 상태",
-                        "Value #B": "준비 안 된 노드",
-                        "Value #C": "준비 안 된 워크로드",
-                        "Value #D": "Pending 파드",
-                        "Value #E": "Failed 파드",
-                        "Value #F": "Unknown 파드",
-                        "Value #G": "재시작 (1시간)",
-                        "Value #H": "OOMKilled",
-                        "Value #I": "CPU 요청 비율",
-                        "Value #J": "메모리 요청 비율"
+                        "item\\cluster": "항목"
                       }
                     }
                   }
@@ -320,7 +102,7 @@
             "spec": {
               "options": {
                 "showHeader": true,
-                "cellHeight": "md",
+                "cellHeight": "sm",
                 "footer": {
                   "show": false,
                   "reducer": [
@@ -350,76 +132,23 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "클러스터"
+                      "options": "항목"
                     },
                     "properties": [
+                      {
+                        "id": "custom.align",
+                        "value": "left"
+                      },
                       {
                         "id": "custom.width",
-                        "value": 110
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": {
-                      "id": "byName",
-                      "options": "수집 상태"
-                    },
-                    "properties": [
-                      {
-                        "id": "mappings",
-                        "value": [
-                          {
-                            "type": "value",
-                            "options": {
-                              "0": {
-                                "text": "끊김",
-                                "color": "red",
-                                "index": 0
-                              },
-                              "1": {
-                                "text": "수집 중",
-                                "color": "dark-green",
-                                "index": 1
-                              }
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "id": "custom.cellOptions",
-                        "value": {
-                          "type": "color-background",
-                          "mode": "basic"
-                        }
-                      },
-                      {
-                        "id": "color",
-                        "value": {
-                          "mode": "thresholds"
-                        }
-                      },
-                      {
-                        "id": "thresholds",
-                        "value": {
-                          "mode": "absolute",
-                          "steps": [
-                            {
-                              "color": "red",
-                              "value": 0
-                            },
-                            {
-                              "color": "dark-green",
-                              "value": 1
-                            }
-                          ]
-                        }
+                        "value": 150
                       }
                     ]
                   },
                   {
                     "matcher": {
                       "id": "byRegexp",
-                      "options": "^(준비 안 된 노드|준비 안 된 워크로드|Pending 파드|Failed 파드|Unknown 파드|재시작 \\(1시간\\)|OOMKilled)$"
+                      "options": "^(OTA|CDN)\\((M|S)\\)$"
                     },
                     "properties": [
                       {
@@ -450,64 +179,6 @@
                             }
                           ]
                         }
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": {
-                      "id": "byRegexp",
-                      "options": "^(CPU|메모리) 요청 비율$"
-                    },
-                    "properties": [
-                      {
-                        "id": "unit",
-                        "value": "percentunit"
-                      },
-                      {
-                        "id": "min",
-                        "value": 0
-                      },
-                      {
-                        "id": "max",
-                        "value": 1
-                      },
-                      {
-                        "id": "color",
-                        "value": {
-                          "mode": "thresholds"
-                        }
-                      },
-                      {
-                        "id": "thresholds",
-                        "value": {
-                          "mode": "absolute",
-                          "steps": [
-                            {
-                              "color": "green",
-                              "value": 0
-                            },
-                            {
-                              "color": "orange",
-                              "value": 0.7
-                            },
-                            {
-                              "color": "red",
-                              "value": 0.9
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "id": "custom.cellOptions",
-                        "value": {
-                          "type": "gauge",
-                          "mode": "basic",
-                          "valueDisplayMode": "text"
-                        }
-                      },
-                      {
-                        "id": "custom.width",
-                        "value": 200
                       }
                     ]
                   }
@@ -1858,7 +1529,7 @@
                       },
                       "spec": {
                         "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\",pod!=\"\"}[$__rate_interval]))), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "legendFormat": "{{cluster}} {{workload}} {{pod_id}}",
+                        "legendFormat": "{{workload}} · {{cluster}} · {{pod_id}}",
                         "range": true
                       }
                     },
@@ -1972,7 +1643,7 @@
                       },
                       "spec": {
                         "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (container_memory_working_set_bytes{container!=\"\",pod!=\"\"})), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "legendFormat": "{{cluster}} {{workload}} {{pod_id}}",
+                        "legendFormat": "{{workload}} · {{cluster}} · {{pod_id}}",
                         "range": true
                       }
                     },
@@ -2068,7 +1739,7 @@
                       },
                       "spec": {
                         "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, max by (cluster, namespace, pod, container) (container_memory_working_set_bytes{container!=\"\",pod!=\"\"}) / on(cluster, namespace, pod, container) max by (cluster, namespace, pod, container) (kube_pod_container_resource_limits{resource=\"memory\"})), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "legendFormat": "{{cluster}} {{workload}} {{pod_id}} · {{container}}",
+                        "legendFormat": "{{workload}}/{{container}} · {{cluster}} · {{pod_id}}",
                         "range": true
                       }
                     },
@@ -2165,7 +1836,7 @@
                       },
                       "spec": {
                         "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (rate(container_cpu_cfs_throttled_periods_total{container!=\"\",pod!=\"\"}[$__rate_interval])) / sum by (cluster, namespace, pod) (rate(container_cpu_cfs_periods_total{container!=\"\",pod!=\"\"}[$__rate_interval]))), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "legendFormat": "{{cluster}} {{workload}} {{pod_id}}",
+                        "legendFormat": "{{workload}} · {{cluster}} · {{pod_id}}",
                         "range": true
                       }
                     },
@@ -2262,7 +1933,7 @@
                       },
                       "spec": {
                         "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (rate(container_network_receive_bytes_total{pod!=\"\"}[$__rate_interval]))), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "legendFormat": "{{cluster}} {{workload}} {{pod_id}} 받기",
+                        "legendFormat": "{{workload}} · {{cluster}} · {{pod_id}} 받기",
                         "range": true
                       }
                     },
@@ -2282,7 +1953,7 @@
                       },
                       "spec": {
                         "expr": "label_replace(label_replace(label_replace(label_replace(- label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (rate(container_network_transmit_bytes_total{pod!=\"\"}[$__rate_interval]))), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "legendFormat": "{{cluster}} {{workload}} {{pod_id}} 보내기",
+                        "legendFormat": "{{workload}} · {{cluster}} · {{pod_id}} 보내기",
                         "range": true
                       }
                     },
@@ -2395,7 +2066,7 @@
                       },
                       "spec": {
                         "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total[1h])) > 0), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "legendFormat": "{{cluster}} {{workload}} {{pod_id}}",
+                        "legendFormat": "{{workload}} · {{cluster}} · {{pod_id}}",
                         "range": true
                       }
                     },
@@ -2488,10 +2159,6 @@
       "panel-25": {
         "kind": "Panel",
         "spec": {
-          "id": 25,
-          "title": "namespace별 Running 파드 수",
-          "description": "namespace마다 클러스터 4개에 Running인 파드 수. -는 그 클러스터에 없음",
-          "links": [],
           "data": {
             "kind": "QueryGroup",
             "spec": {
@@ -2499,181 +2166,134 @@
                 {
                   "kind": "PanelQuery",
                   "spec": {
+                    "hidden": false,
                     "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
                       "datasource": {
                         "name": "${ds}"
                       },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, namespace) (kube_pod_status_phase{phase=\"Running\"}), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "instant": true,
-                        "legendFormat": "",
-                        "format": "table"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [
-                {
-                  "kind": "Transformation",
-                  "group": "groupingToMatrix",
-                  "spec": {
-                    "options": {
-                      "columnField": "cluster",
-                      "rowField": "namespace",
-                      "valueField": "Value",
-                      "emptyValue": "zero"
-                    }
-                  }
-                },
-                {
-                  "kind": "Transformation",
-                  "group": "sortBy",
-                  "spec": {
-                    "options": {
-                      "fields": {},
-                      "sort": [
-                        {
-                          "field": "namespace\\cluster"
-                        }
-                      ]
-                    }
-                  }
-                },
-                {
-                  "kind": "Transformation",
-                  "group": "organize",
-                  "spec": {
-                    "options": {
-                      "includeByName": {},
-                      "indexByName": {
-                        "namespace\\cluster": 0,
-                        "OTA(M)": 1,
-                        "OTA(S)": 2,
-                        "CDN(M)": 3,
-                        "CDN(S)": 4
+                        "expr": "sum by (cluster, namespace) (kube_pod_status_phase{phase=\"Running\",cluster=\"ota-main\"})",
+                        "legendFormat": "OTA(M) · {{namespace}}",
+                        "range": true
                       },
-                      "renameByName": {
-                        "namespace\\cluster": "namespace"
-                      }
-                    }
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "expr": "sum by (cluster, namespace) (kube_pod_status_phase{phase=\"Running\",cluster=\"ota-sub\"})",
+                        "legendFormat": "OTA(S) · {{namespace}}",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "expr": "sum by (cluster, namespace) (kube_pod_status_phase{phase=\"Running\",cluster=\"cdn-main\"})",
+                        "legendFormat": "CDN(M) · {{namespace}}",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "C"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "expr": "sum by (cluster, namespace) (kube_pod_status_phase{phase=\"Running\",cluster=\"cdn-sub\"})",
+                        "legendFormat": "CDN(S) · {{namespace}}",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "D"
                   }
                 }
               ],
-              "queryOptions": {}
+              "queryOptions": {},
+              "transformations": []
             }
           },
+          "description": "클러스터·namespace별 Running 파드 수. 칸 이름은 '클러스터 · namespace', 아래 작은 그래프는 조회 기간의 변화",
+          "id": 25,
+          "links": [],
+          "title": "namespace별 Running 파드 수",
           "vizConfig": {
+            "group": "stat",
             "kind": "VizConfig",
-            "group": "table",
-            "version": "13.2.6",
             "spec": {
-              "options": {
-                "showHeader": true,
-                "cellHeight": "sm",
-                "footer": {
-                  "show": false,
-                  "reducer": [
-                    "sum"
-                  ],
-                  "countRows": false,
-                  "fields": ""
-                }
-              },
               "fieldConfig": {
                 "defaults": {
-                  "custom": {
-                    "align": "auto",
-                    "cellOptions": {
-                      "type": "auto"
-                    },
-                    "inspect": false,
-                    "filterable": true,
-                    "footer": {
-                      "reducers": []
-                    }
-                  },
-                  "decimals": 0,
                   "color": {
-                    "mode": "fixed",
-                    "fixedColor": "text"
+                    "mode": "thresholds"
                   },
-                  "noValue": "없음",
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
                       {
-                        "color": "text",
+                        "color": "blue",
                         "value": 0
                       }
                     ]
-                  }
+                  },
+                  "unit": "none",
+                  "decimals": 0
                 },
-                "overrides": [
-                  {
-                    "matcher": {
-                      "id": "byRegexp",
-                      "options": "^(OTA|CDN)\\((M|S)\\)$"
-                    },
-                    "properties": [
-                      {
-                        "id": "mappings",
-                        "value": [
-                          {
-                            "type": "value",
-                            "options": {
-                              "0": {
-                                "text": "-",
-                                "color": "text",
-                                "index": 0
-                              }
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "id": "thresholds",
-                        "value": {
-                          "mode": "absolute",
-                          "steps": [
-                            {
-                              "color": "transparent",
-                              "value": 0
-                            },
-                            {
-                              "color": "dark-green",
-                              "value": 1
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "id": "color",
-                        "value": {
-                          "mode": "thresholds"
-                        }
-                      },
-                      {
-                        "id": "custom.cellOptions",
-                        "value": {
-                          "type": "color-background",
-                          "mode": "basic"
-                        }
-                      },
-                      {
-                        "id": "custom.width",
-                        "value": 110
-                      }
-                    ]
-                  }
-                ]
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
               }
-            }
+            },
+            "version": "13.2.6"
           }
         }
       },
@@ -3480,6 +3100,123 @@
             }
           }
         }
+      },
+      "panel-29": {
+        "kind": "Panel",
+        "spec": {
+          "id": 29,
+          "title": "CPU·메모리 요청 비율",
+          "description": "실행 중·대기 중 파드의 requests 합 / 노드 할당 가능량. 100%에 가까우면 새 파드가 Pending에 걸린다. 70% 주황, 90% 빨강",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster) (kube_pod_container_resource_requests{resource=\"cpu\"} * on(cluster, namespace, pod) group_left() (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1)) / sum by (cluster) (kube_node_status_allocatable{resource=\"cpu\"}), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "instant": true,
+                        "legendFormat": "{{cluster}} CPU"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster) (kube_pod_container_resource_requests{resource=\"memory\"} * on(cluster, namespace, pod) group_left() (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1)) / sum by (cluster) (kube_node_status_allocatable{resource=\"memory\"}), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "instant": true,
+                        "legendFormat": "{{cluster}} 메모리"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "bargauge",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "displayMode": "basic",
+                "maxVizHeight": 300,
+                "minVizHeight": 16,
+                "minVizWidth": 8,
+                "namePlacement": "auto",
+                "orientation": "horizontal",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showUnfilled": true,
+                "sizing": "auto",
+                "valueMode": "color"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "orange",
+                        "value": 0.7
+                      },
+                      {
+                        "color": "red",
+                        "value": 0.9
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "min": 0,
+                  "max": 1
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -3491,8 +3228,8 @@
             "spec": {
               "x": 0,
               "y": 0,
-              "width": 24,
-              "height": 7,
+              "width": 10,
+              "height": 12,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-1"
@@ -3502,36 +3239,10 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 0,
-              "y": 7,
-              "width": 24,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-25"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 15,
+              "x": 10,
+              "y": 0,
               "width": 8,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-21"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 8,
-              "y": 15,
-              "width": 16,
-              "height": 12,
+              "height": 5,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-22"
@@ -3541,10 +3252,36 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 0,
-              "y": 23,
+              "x": 18,
+              "y": 0,
+              "width": 6,
+              "height": 25,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-25"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 10,
+              "y": 5,
               "width": 8,
-              "height": 18,
+              "height": 6,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-21"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 10,
+              "y": 11,
+              "width": 8,
+              "height": 9,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-23"
@@ -3554,22 +3291,22 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 8,
-              "y": 27,
-              "width": 16,
-              "height": 14,
+              "x": 0,
+              "y": 12,
+              "width": 10,
+              "height": 13,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-4"
+                "name": "panel-29"
               }
             }
           },
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 0,
-              "y": 41,
-              "width": 16,
+              "x": 10,
+              "y": 20,
+              "width": 8,
               "height": 5,
               "element": {
                 "kind": "ElementReference",
@@ -3581,113 +3318,22 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 46,
-              "width": 24,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-7"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 54,
-              "width": 24,
-              "height": 9,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-8"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 63,
-              "width": 24,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-24"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 71,
-              "width": 24,
-              "height": 9,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-6"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 80,
-              "width": 24,
-              "height": 9,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-9"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 89,
-              "width": 24,
-              "height": 9,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-18"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 98,
-              "width": 24,
-              "height": 7,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-20"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 105,
-              "width": 24,
-              "height": 7,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-19"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 112,
-              "width": 24,
+              "y": 25,
+              "width": 10,
               "height": 14,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-4"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 10,
+              "y": 25,
+              "width": 14,
+              "height": 26,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-26"
@@ -3698,12 +3344,12 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 126,
-              "width": 24,
-              "height": 16,
+              "y": 39,
+              "width": 10,
+              "height": 4,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-27"
+                "name": "panel-19"
               }
             }
           },
@@ -3711,12 +3357,116 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 142,
+              "y": 43,
+              "width": 10,
+              "height": 4,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-18"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 47,
+              "width": 10,
+              "height": 4,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-20"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 51,
+              "width": 8,
+              "height": 10,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-7"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 8,
+              "y": 51,
+              "width": 8,
+              "height": 10,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-8"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 16,
+              "y": 51,
+              "width": 8,
+              "height": 10,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-24"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 61,
               "width": 24,
-              "height": 16,
+              "height": 14,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-28"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 75,
+              "width": 12,
+              "height": 19,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-9"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 12,
+              "y": 75,
+              "width": 12,
+              "height": 19,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-6"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 94,
+              "width": 24,
+              "height": 92,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-27"
               }
             }
           }
