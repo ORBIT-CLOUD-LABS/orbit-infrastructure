@@ -61,6 +61,10 @@ metric이 긁는 것(node-exporter, Argo CD 등)과 Grafana 데이터 소스 간
 
 화면에서 고치지 않고 `roles/lgtm`에서 고친다 (provisioning).
 
+- 화면에서 만든 대시보드를 파일로 옮길 때는 내보낸 JSON의 UID를 그대로 쓰고, 적용 전에 화면의 원본을 JSON으로 백업한 뒤 지운다. 같은 UID의 화면용 대시보드가 남아 있으면 Grafana가 파일 저장을 거부해(`failed to save dashboard ... A dashboard with the same uid already exists`) 화면에는 옛 버전이 그대로 보인다.
+- 검증용 UID로 따로 프로비전하지 않는다. 같은 파일 경로에 다른 UID를 올렸다가 바꾸면 앞의 대시보드가 프로비전된 채 남아 화면에서 지울 수 없다. 배포 확인은 `--check --diff`, metric의 파일, Grafana 로그로 한다.
+- 적용 뒤에는 Grafana 로그에 대시보드 저장 오류가 없는지 확인한다 ([확인](#확인)).
+
 | 이름 | 종류 | 내용 |
 | --- | --- | --- |
 | Prometheus | prometheus | 기본 데이터 소스 |
@@ -127,6 +131,7 @@ systemctl is-active prometheus prometheus-alertmanager grafana-server prometheus
 curl -s 'http://127.0.0.1:9090/api/v1/targets?state=active' | grep -o '"health":"[a-z]*"' | sort | uniq -c   # 전부 up이어야 함
 sudo iptables -S ORBIT-METRICS
 df -h /var/lib/prometheus          # 지표 디스크 사용량
+sudo journalctl -u grafana-server --since '-10 min' --no-pager | grep -i 'failed to save dashboard'   # 출력이 없어야 함
 ```
 
 ### 네트워크 부하테스트 대시보드 배포 확인
@@ -148,6 +153,7 @@ Grafana에서 기존 대시보드를 열어 11개 패널이 표시되고, 수집
 - 최종 적용 후 `metric` VM에 배치된 JSON에서 기존 UID `adwc4tx`와 패널 정의 11개를 확인했다. 최종 적용 후 기존 대시보드 화면의 패널 표시 확인은 남아 있다.
 - `sol`이 꺼져 있던 동안 Prometheus 수집 대상 4개(`10.10.0.201:9100`, `10.10.41.1~3:9100`)에 연결할 수 없어 플레이북의 `수집 대상이 모두 up인지` 단계가 실패했다.
 - 이번 작업은 부하테스트를 위한 사전 준비이며, 실제 OTA·CDN 부하테스트는 아직 실행하지 않았다.
+- 2026-12-02 #115에서 확인: 화면에서 만든 원본(UID `adwc4tx`)이 남아 있어 파일 버전이 화면에 반영되지 않았고, 검증용 대시보드는 프로비전된 채 남아 있었다. 정리 내용은 [기록](#기록) 2026-12-02.
 
 ### 인프라 현황 대시보드 배포 확인
 
@@ -169,6 +175,7 @@ Grafana에서 기존 대시보드를 열어 14개 패널이 표시되고, 수집
 - Ansible 문법 검사와 `--check --diff` 미리보기를 통과했다. 미리보기에서는 대시보드 JSON 배치 1건이 변경 예정으로 표시됐다.
 - 검증용 UID `orbit-overview-verify`로 배포한 대시보드가 기존 대시보드와 함께 Grafana 목록에 표시됐다. 검증용 배포 실행의 `수집 대상이 모두 up인지` 단계는 실패했다.
 - 최종 적용 후 `metric` VM에서 UID `orbit-overview`, 제목 `ORBIT 인프라 현황`, 패널 정의 14개를 확인했다. 기존 Grafana 링크에서 패널 표시와 Prometheus 데이터 조회를 확인했다.
+- 2026-12-02 #115에서 확인: 위 링크에서 본 것은 화면에서 만든 원본(UID `orbit-overview`)이었고, 파일 버전은 같은 UID 때문에 반영되지 않았다. 검증용 대시보드는 프로비전된 채 남아 있었다. 정리 내용은 [기록](#기록) 2026-12-02.
 
 ## 기록
 
@@ -179,3 +186,4 @@ Grafana에서 기존 대시보드를 열어 14개 패널이 표시되고, 수집
 | 2026-11-13 | 재부팅 확인 | lgtm 재부팅 뒤 Prometheus, Alertmanager, Grafana, node-exporter, Fluent Bit 자동 시작. 9100 `10.0.0.206`, `ORBIT-METRICS` 유지. 재실행 `changed=0` |
 | 2026-11-29 | [#90 네트워크 부하테스트 대시보드 배포](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/90) | 검증용 대시보드 등록을 확인했다. 최종 배포 파일에서 기존 UID `adwc4tx`와 패널 정의 11개를 확인했다. |
 | 2026-11-29 | [#92 인프라 현황 대시보드 배포](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/92) | 검증용 대시보드 등록을 확인하고 기존 UID `orbit-overview`로 최종 적용했다. 기존 Grafana 링크에서 14개 패널과 Prometheus 데이터 조회를 확인했다. |
+| 2026-12-02 | [#115 대시보드 No data 수정](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/115) | 네트워크 부하테스트 5개 패널의 노드 이름 조인 대상과 rp-ota 주소를 고치고, orbit-server 5xx 비율은 요청이 없으면 '요청 없음'으로 표시. Grafana가 `same uid already exists`로 파일 저장을 거부하던 것을 정리: 검증용 대시보드 2개(`orbit-network-loadtest`, `orbit-overview-verify`) 삭제, 화면 원본 2개는 JSON 백업 뒤 지우고 파일 버전으로 다시 프로비전(UID 유지). 적용 뒤 Grafana 저장 오류 없음 |
