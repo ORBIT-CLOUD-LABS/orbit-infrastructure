@@ -55,8 +55,7 @@
                     },
                     "refId": "A",
                     "hidden": false
-                  },
-                  "refId": "A"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -74,10 +73,9 @@
                         "legendFormat": "OTA(S)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "B",
                     "hidden": false
-                  },
-                  "refId": "B"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -95,10 +93,9 @@
                         "legendFormat": "CDN(M)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "C",
                     "hidden": false
-                  },
-                  "refId": "C"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -116,10 +113,9 @@
                         "legendFormat": "CDN(S)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "D",
                     "hidden": false
-                  },
-                  "refId": "D"
+                  }
                 }
               ],
               "transformations": [],
@@ -221,8 +217,7 @@
                     },
                     "refId": "A",
                     "hidden": false
-                  },
-                  "refId": "A"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -240,10 +235,9 @@
                         "legendFormat": "OTA(S)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "B",
                     "hidden": false
-                  },
-                  "refId": "B"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -261,10 +255,9 @@
                         "legendFormat": "CDN(M)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "C",
                     "hidden": false
-                  },
-                  "refId": "C"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -282,10 +275,9 @@
                         "legendFormat": "CDN(S)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "D",
                     "hidden": false
-                  },
-                  "refId": "D"
+                  }
                 }
               ],
               "transformations": [],
@@ -370,8 +362,7 @@
                     },
                     "refId": "A",
                     "hidden": false
-                  },
-                  "refId": "A"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -389,10 +380,9 @@
                         "legendFormat": "OTA(S)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "B",
                     "hidden": false
-                  },
-                  "refId": "B"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -410,10 +400,9 @@
                         "legendFormat": "CDN(M)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "C",
                     "hidden": false
-                  },
-                  "refId": "C"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -431,10 +420,9 @@
                         "legendFormat": "CDN(S)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "D",
                     "hidden": false
-                  },
-                  "refId": "D"
+                  }
                 }
               ],
               "transformations": [],
@@ -938,8 +926,7 @@
                     },
                     "refId": "A",
                     "hidden": false
-                  },
-                  "refId": "A"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -957,10 +944,9 @@
                         "legendFormat": "OTA(S)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "B",
                     "hidden": false
-                  },
-                  "refId": "B"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -978,10 +964,9 @@
                         "legendFormat": "CDN(M)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "C",
                     "hidden": false
-                  },
-                  "refId": "C"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -999,10 +984,9 @@
                         "legendFormat": "CDN(S)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "D",
                     "hidden": false
-                  },
-                  "refId": "D"
+                  }
                 }
               ],
               "transformations": [],
@@ -1098,8 +1082,7 @@
                     },
                     "refId": "A",
                     "hidden": false
-                  },
-                  "refId": "A"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -1117,10 +1100,9 @@
                         "legendFormat": "OTA(S)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "B",
                     "hidden": false
-                  },
-                  "refId": "B"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -1138,10 +1120,9 @@
                         "legendFormat": "CDN(M)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "C",
                     "hidden": false
-                  },
-                  "refId": "C"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -1159,10 +1140,9 @@
                         "legendFormat": "CDN(S)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "D",
                     "hidden": false
-                  },
-                  "refId": "D"
+                  }
                 }
               ],
               "transformations": [],
@@ -1253,8 +1233,7 @@
                     },
                     "refId": "A",
                     "hidden": false
-                  },
-                  "refId": "A"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -1272,10 +1251,9 @@
                         "legendFormat": "OTA(S)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "B",
                     "hidden": false
-                  },
-                  "refId": "B"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -1293,10 +1271,9 @@
                         "legendFormat": "CDN(M)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "C",
                     "hidden": false
-                  },
-                  "refId": "C"
+                  }
                 },
                 {
                   "kind": "PanelQuery",
@@ -1314,10 +1291,9 @@
                         "legendFormat": "CDN(S)"
                       }
                     },
-                    "refId": "A",
+                    "refId": "D",
                     "hidden": false
-                  },
-                  "refId": "D"
+                  }
                 }
               ],
               "transformations": [],
