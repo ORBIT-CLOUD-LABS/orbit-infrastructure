@@ -1,6 +1,6 @@
 # {{ ansible_managed }}
-# Argo CD application controller 지표(8082)를 고정 NodePort로 내놓음. metric VM의 Prometheus가 VIP로 수집 (docs/argocd.md)
-# 관측 구역(metric)은 방화벽을 거치지 않고 직접 닿고, 다른 구역은 방화벽이 막음. 지표에는 Application 이름·상태·저장소 주소만 있음
+# Argo CD application controller 지표(8082)와 repo-server 지표(8084)를 고정 NodePort로 내놓음. metric VM의 Prometheus가 VIP로 수집 (docs/argocd.md)
+# 관측 구역(metric)은 방화벽을 거치지 않고 직접 닿고, 다른 구역은 방화벽이 막음. 지표에는 Application 이름·상태·저장소 주소, Git 요청 수·시간만 있음
 apiVersion: v1
 kind: Service
 metadata:
@@ -37,4 +37,41 @@ spec:
       toPorts:
         - ports:
             - port: "8082"
+              protocol: TCP
+---
+# repo-server 지표. Git 저장소 확인(ls-remote)·내려받기(fetch) 요청 수와 걸린 시간으로 마지막 Git 확인 시각을 봄
+apiVersion: v1
+kind: Service
+metadata:
+  name: argocd-repo-server-metrics-nodeport
+  namespace: {{ argocd_namespace }}
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: argocd-repo-server
+    app.kubernetes.io/instance: argocd
+  ports:
+    - name: http-metrics
+      protocol: TCP
+      port: 8084
+      targetPort: metrics
+      nodePort: {{ argocd_repo_metrics_nodeport }}
+---
+# chart의 NetworkPolicy는 repo-server 지표도 클러스터 안 pod에게만 엶. controller와 같은 이유로 world의 8084를 허용함
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: argocd-repo-server-metrics-from-outside
+  namespace: {{ argocd_namespace }}
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-repo-server
+      app.kubernetes.io/instance: argocd
+  ingress:
+    - fromEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "8084"
               protocol: TCP
