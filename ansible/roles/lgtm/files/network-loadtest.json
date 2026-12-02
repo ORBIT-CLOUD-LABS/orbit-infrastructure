@@ -2296,13 +2296,76 @@
                       "kind": "DataQuery",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by (cluster) (rate(traefik_entrypoint_requests_total{entrypoint=\"web\"}[1m]))\nor\nmax by (cluster) (kube_node_info) * 0",
-                        "legendFormat": "{{cluster}}",
+                        "expr": "(max(up{job=\"traefik\", cluster=\"ota-main\"}) or vector(0)) * 2",
+                        "legendFormat": "ota-main",
                         "range": true
                       },
                       "version": "v0"
                     },
-                    "refId": "A"
+                    "refId": "A1"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "(max(up{job=\"traefik\", cluster=\"ota-sub\"}) or vector(0)) * (2 - (max(up{job=\"traefik\", cluster=\"ota-main\"}) or vector(0)))",
+                        "legendFormat": "ota-sub",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A2"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "(max(up{job=\"traefik\", cluster=\"cdn-main\"}) or vector(0)) * 2",
+                        "legendFormat": "cdn-main",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B1"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "(max(up{job=\"traefik\", cluster=\"cdn-sub\"}) or vector(0)) * (2 - (max(up{job=\"traefik\", cluster=\"cdn-main\"}) or vector(0)))",
+                        "legendFormat": "cdn-sub",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B2"
                   }
                 }
               ],
@@ -2310,10 +2373,10 @@
               "transformations": []
             }
           },
-          "description": "rp-ota·rp-cdn은 평소 Main으로 보내고 Main이 응답하지 않을 때만 Sub로 보낸다. 클러스터 입구(Traefik web)의 초당 요청 수 (최근 1분)",
+          "description": "rp-ota·rp-cdn은 Main 입구가 살아 있으면 Main으로 보내고, Main이 응답하지 않을 때만 Sub로 보낸다. 클러스터 안 Prometheus agent가 Traefik을 긁은 결과(up)로 판단한다. 활성: 지금 요청을 받을 쪽, 대기: 살아 있지만 Main이 받는 중, 중단: Traefik이 응답하지 않거나 클러스터 지표가 끊김",
           "id": 18,
           "links": [],
-          "title": "지금 요청 받는 클러스터",
+          "title": "클러스터 입구 상태 (Main 우선)",
           "vizConfig": {
             "group": "stat",
             "kind": "VizConfig",
@@ -2323,19 +2386,26 @@
                   "color": {
                     "mode": "thresholds"
                   },
-                  "decimals": 1,
-                  "unit": "reqps",
+                  "unit": "none",
                   "noValue": "수집 안 됨",
                   "mappings": [
                     {
-                      "type": "range",
+                      "type": "value",
                       "options": {
-                        "from": 0,
-                        "to": 0.0001,
-                        "result": {
-                          "text": "대기",
-                          "color": "text",
+                        "2": {
+                          "text": "활성",
+                          "color": "green",
                           "index": 0
+                        },
+                        "1": {
+                          "text": "대기",
+                          "color": "blue",
+                          "index": 1
+                        },
+                        "0": {
+                          "text": "중단",
+                          "color": "red",
+                          "index": 2
                         }
                       }
                     }
@@ -2344,12 +2414,16 @@
                     "mode": "absolute",
                     "steps": [
                       {
-                        "color": "text",
+                        "color": "red",
                         "value": 0
                       },
                       {
+                        "color": "blue",
+                        "value": 1
+                      },
+                      {
                         "color": "green",
-                        "value": 0.0001
+                        "value": 2
                       }
                     ]
                   }
