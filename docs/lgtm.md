@@ -61,8 +61,8 @@ metric이 긁는 것(node-exporter, Argo CD 등)과 Grafana 데이터 소스 간
 
 화면에서 고치지 않고 `roles/lgtm`에서 고친다 (provisioning).
 
-- 화면에서 만든 대시보드를 파일로 옮길 때는 내보낸 JSON의 UID를 그대로 쓰고, 적용 전에 화면의 원본을 JSON으로 백업한 뒤 지운다. 같은 UID의 화면용 대시보드가 남아 있으면 Grafana가 파일 저장을 거부해(`failed to save dashboard ... A dashboard with the same uid already exists`) 화면에는 옛 버전이 그대로 보인다.
-- 검증용 UID로 따로 프로비전하지 않는다. 같은 파일 경로에 다른 UID를 올렸다가 바꾸면 앞의 대시보드가 프로비전된 채 남아 화면에서 지울 수 없다. 배포 확인은 `--check --diff`, metric의 파일, Grafana 로그로 한다.
+- 화면에서 만든 대시보드를 파일로 옮길 때는 내보낸 JSON의 UID를 그대로 쓴다. 그 경로가 다른 대시보드에 묶여 있지 않으면 Grafana가 같은 UID의 화면 대시보드를 파일 버전으로 가져간다.
+- 검증용 UID로 따로 프로비전하지 않는다. 같은 파일 경로에 다른 UID를 올렸다가 바꾸면 그 경로가 앞의 대시보드에 묶인 채 남아, 새 UID 저장이 거부되고(`failed to save dashboard ... A dashboard with the same uid already exists`) 앞의 대시보드는 화면에서 지울 수 없다. 이렇게 됐으면 metric에서 그 파일을 지워 Grafana가 묶음을 풀게 한 뒤(약 10초) lgtm을 다시 적용하고, 남은 검증용 대시보드를 화면에서 지운다. 배포 확인은 `--check --diff`, metric의 파일, Grafana 로그로 한다.
 - 적용 뒤에는 Grafana 로그에 대시보드 저장 오류가 없는지 확인한다 ([확인](#확인)).
 
 | 이름 | 종류 | 내용 |
@@ -186,4 +186,4 @@ Grafana에서 기존 대시보드를 열어 14개 패널이 표시되고, 수집
 | 2026-11-13 | 재부팅 확인 | lgtm 재부팅 뒤 Prometheus, Alertmanager, Grafana, node-exporter, Fluent Bit 자동 시작. 9100 `10.0.0.206`, `ORBIT-METRICS` 유지. 재실행 `changed=0` |
 | 2026-11-29 | [#90 네트워크 부하테스트 대시보드 배포](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/90) | 검증용 대시보드 등록을 확인했다. 최종 배포 파일에서 기존 UID `adwc4tx`와 패널 정의 11개를 확인했다. |
 | 2026-11-29 | [#92 인프라 현황 대시보드 배포](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/92) | 검증용 대시보드 등록을 확인하고 기존 UID `orbit-overview`로 최종 적용했다. 기존 Grafana 링크에서 14개 패널과 Prometheus 데이터 조회를 확인했다. |
-| 2026-12-02 | [#115 대시보드 No data 수정](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/115) | 네트워크 부하테스트 5개 패널의 노드 이름 조인 대상과 rp-ota 주소를 고치고, orbit-server 5xx 비율은 요청이 없으면 '요청 없음'으로 표시. Grafana가 `same uid already exists`로 파일 저장을 거부하던 것을 정리: 검증용 대시보드 2개(`orbit-network-loadtest`, `orbit-overview-verify`) 삭제, 화면 원본 2개는 JSON 백업 뒤 지우고 파일 버전으로 다시 프로비전(UID 유지). 적용 뒤 Grafana 저장 오류 없음 |
+| 2026-12-02 | [#115 대시보드 No data 수정](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/115) | 네트워크 부하테스트 5개 패널의 노드 이름 조인 대상과 rp-ota 주소를 고치고, orbit-server 5xx 비율은 요청이 없으면 '요청 없음'으로 표시. 11/29 검증용 프로비전 때문에 파일 경로가 검증용 대시보드에 묶여 `same uid already exists`로 저장이 거부되던 것을 정리: metric에서 두 파일을 지워 묶음을 풀고, 검증용 2개(`orbit-network-loadtest`, `orbit-overview-verify`)와 화면 원본 2개를 화면에서 영구 삭제한 뒤 lgtm으로 파일을 다시 놓아 원래 UID(`adwc4tx`, `orbit-overview`)로 파일 버전을 다시 만듦(원본은 JSON 백업, 내용은 파일과 같음). 적용 뒤 Grafana 저장 오류 없음 |
