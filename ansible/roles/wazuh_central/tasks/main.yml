@@ -107,6 +107,17 @@
   loop: "{{ wazuh_central_packages.keys() | list }}"
   when: not ansible_check_mode
 
+- name: Vault 시크릿 변경 탐지 규칙 배치
+  ansible.builtin.copy:
+    src: vault-kv-write_rules.xml
+    dest: /var/ossec/etc/rules/vault-kv-write_rules.xml
+    owner: root
+    group: wazuh
+    mode: '0640'
+  when: inventory_hostname == 'secure'
+  tags:
+    - vault_discord
+
 - name: Wazuh 조회 계정과 Vault 자격 증명 초기 구성
   ansible.builtin.include_tasks: accounts.yml
   vars:
