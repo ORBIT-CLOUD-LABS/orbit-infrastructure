@@ -32,6 +32,8 @@
 
 ### 배포
 
+Discord 통합 태스크에는 `never` 태그가 지정되어 있으므로 배포 시 `--tags vault_discord`를 명시한다.
+
 Discord 웹훅 URL은 Vault KV의 `secret/orbit/infra/wazuh-vault-discord` 경로에 `webhook_url` 키로 저장한다. 배포에 사용하는 Vault 토큰에는 API 경로 `secret/data/orbit/infra/wazuh-vault-discord`에 대한 `read` 권한이 필요하다. Ansible은 조회한 URL을 `secure`의 `/var/ossec/etc/vault-discord-webhook`에 `0640 root:wazuh`로 배치한다. [Ansible 통합 태스크](../ansible/roles/wazuh_central/tasks/vault-discord.yml)
 
 `astra` SSH 세션에서 `secure`와 `vault`에 접속할 수 있는 SSH 인증서와 `VAULT_TOKEN`을 준비한다. `~/orbit-infrastructure/ansible`에서 다음 명령으로 배포 범위를 확인한다.
