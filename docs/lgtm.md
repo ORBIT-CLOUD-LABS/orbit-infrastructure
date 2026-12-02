@@ -73,7 +73,7 @@ metric이 긁는 것(node-exporter, Argo CD 등)과 Grafana 데이터 소스 간
 
 Node Exporter Full(grafana.com 1860)은 `lgtm_dashboards`에 지정한 URL과 checksum으로 배포한다.
 
-ORBIT 네트워크 부하테스트 대시보드는 OTA·CDN 부하테스트에서 astra 브리지, 방화벽, 리버스 프록시, k3s 노드의 네트워크 처리량을 구간별로 확인하는 데 사용한다. 대시보드는 Prometheus 데이터 소스를 사용하며 처리량과 방화벽 NIC 오류·드롭을 포함한 11개 패널로 구성된다.
+ORBIT 네트워크 부하테스트 대시보드는 OTA·CDN 부하테스트에서 astra 브리지, 방화벽, 리버스 프록시, k3s 노드의 네트워크 처리량을 구간별로 확인하는 데 사용한다. 대시보드는 Prometheus 데이터 소스를 사용하며, 구간마다 지금 처리량(게이지·막대)과 시간별 처리량 그래프를 짝으로 두고 방화벽 NIC 오류·드롭을 더해 17개 패널로 구성된다. 범례는 `VM 이름 받기`·`VM 이름 보내기`이고 방화벽 오류·드롭은 NIC를 `바깥`(enp2s0)·`안쪽`(enp1s0)으로 적는다. 게이지·막대는 0~1000 Mbps 기준이고 60%에서 노랑, 80%에서 빨강이다.
 
 대시보드 정의는 `ansible/roles/lgtm/files/network-loadtest.json`에서 관리한다. `lgtm` 역할은 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/network-loadtest.json`에 복사하고, Grafana의 기존 `orbit` provider가 해당 디렉터리에서 JSON을 읽는다. 최종 배포는 기존 대시보드 UID `adwc4tx`를 유지한다. [ORBIT 네트워크 부하테스트 대시보드](https://grafana.orbit-labs.space/d/adwc4tx/74dbfda)
 
@@ -81,7 +81,7 @@ ORBIT 인프라 현황 대시보드는 물리 호스트와 네트워크·서비�
 
 대시보드 정의는 `ansible/roles/lgtm/files/orbit-overview.json`에서 관리한다. `lgtm` 역할이 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/orbit-overview.json`에 배치하고, Grafana의 `orbit` provider가 해당 디렉터리에서 읽는다. 기존 UID `orbit-overview`를 유지한다. [ORBIT 인프라 현황](https://grafana.orbit-labs.space/d/orbit-overview/orbit-ed959c-eb8888-ec9790)
 
-ORBIT 클러스터 파드 대시보드는 클러스터 4개(ota-main, ota-sub, cdn-main, cdn-sub 순서)의 수집 상태, Pending·Failed·Unknown 파드 수, 재시작, 준비 안 된 노드·워크로드, CPU·메모리 요청 비율, OOMKilled, 문제 파드·시작 못 하는 컨테이너·준비 안 된 워크로드 목록, orbit-server 파드 수와 HPA CPU 사용률, 클러스터 CPU·메모리 사용률, 파드별 CPU·메모리·메모리 limit 대비·CPU 제한·네트워크·재시작 상위 10개, namespace별 Running 파드 수(25개 패널)를 본다. ORBIT orbit-server 대시보드는 OTA 클러스터의 수집 상태, 5xx 비율, API별 요청 수·평균·최대 응답 시간(대시보드 스트림 제외), JVM 힙, GC, DB 커넥션 풀, 입구(Traefik) 요청(10개 패널)을 본다. 둘 다 기본 조회 범위 최근 3시간, 새로고침 5초이고, 범례의 `cluster`로 클러스터를 나눈다. 정의는 `ansible/roles/lgtm/files/k8s-pods.json`(UID `orbit-k8s-pods`), `orbit-server.json`(UID `orbit-server`). [ORBIT 클러스터 파드](https://grafana.orbit-labs.space/d/orbit-k8s-pods), [ORBIT orbit-server](https://grafana.orbit-labs.space/d/orbit-server)
+ORBIT 클러스터 파드 대시보드는 클러스터 4개(ota-main, ota-sub, cdn-main, cdn-sub 순서)의 수집 상태, Pending·Failed·Unknown 파드 수, 재시작, 준비 안 된 노드·워크로드, CPU·메모리 요청 비율, OOMKilled, 문제 파드·시작 못 하는 컨테이너·준비 안 된 워크로드 목록, orbit-server 파드 수와 HPA CPU 사용률, 클러스터 CPU·메모리 사용률, 파드별 CPU·메모리·메모리 limit 대비·CPU 제한·네트워크·재시작 상위 10개, namespace별 Running 파드 수(24개 패널)를 본다. 파드 범례는 `클러스터 워크로드 파드 끝 5자리`로 적고, 퍼센트 막대·게이지는 0~100% 기준이다. ORBIT orbit-server 대시보드는 OTA 클러스터의 수집 상태, 5xx 비율, API별 요청 수·평균·최대 응답 시간(대시보드 스트림 제외), JVM 힙, GC, DB 커넥션 풀, 입구(Traefik) 요청(10개 패널)을 본다. 둘 다 기본 조회 범위 최근 3시간, 새로고침 5초이고, 범례의 `cluster`로 클러스터를 나눈다. 정의는 `ansible/roles/lgtm/files/k8s-pods.json`(UID `orbit-k8s-pods`), `orbit-server.json`(UID `orbit-server`). [ORBIT 클러스터 파드](https://grafana.orbit-labs.space/d/orbit-k8s-pods), [ORBIT orbit-server](https://grafana.orbit-labs.space/d/orbit-server)
 
 ORBIT Argo CD 배포 상태 대시보드는 클러스터 4개의 Argo CD Application을 한 화면에서 본다. 클러스터별 수집 상태, Synced·Healthy가 아닌 Application 수, Application별 Sync·Health 표, 선택한 기간의 Sync 결과(5개 패널)로 구성된다. 기본 조회 범위는 최근 24시간, 새로고침 5초다. 정의는 `ansible/roles/lgtm/files/argocd-overview.json`, UID `orbit-argocd`. [ORBIT Argo CD 배포 상태](https://grafana.orbit-labs.space/d/orbit-argocd)
 
@@ -141,11 +141,11 @@ astra의 `ansible/`에서 이 문서의 플레이북 실행 절차에 따라 SSH
 `metric` VM의 SSH 세션에서 아래 명령으로 최종 파일의 UID와 패널 수를 확인한다. 두 조건이 맞으면 `true`가 출력된다.
 
 ```sh
-jq -e '.metadata.name == "adwc4tx" and (.spec.elements | length == 11)' \
+jq -e '.metadata.name == "adwc4tx" and (.spec.elements | length == 17)' \
   /var/lib/grafana/dashboards/network-loadtest.json
 ```
 
-Grafana에서 기존 대시보드를 열어 11개 패널이 표시되고, 수집 중인 대상의 평상시 데이터가 조회되는지 확인한다.
+Grafana에서 기존 대시보드를 열어 17개 패널이 표시되고, 수집 중인 대상의 평상시 데이터가 조회되는지 확인한다.
 
 #### 이슈 #90 검증 결과
 
@@ -186,4 +186,4 @@ Grafana에서 기존 대시보드를 열어 14개 패널이 표시되고, 수집
 | 2026-11-13 | 재부팅 확인 | lgtm 재부팅 뒤 Prometheus, Alertmanager, Grafana, node-exporter, Fluent Bit 자동 시작. 9100 `10.0.0.206`, `ORBIT-METRICS` 유지. 재실행 `changed=0` |
 | 2026-11-29 | [#90 네트워크 부하테스트 대시보드 배포](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/90) | 검증용 대시보드 등록을 확인했다. 최종 배포 파일에서 기존 UID `adwc4tx`와 패널 정의 11개를 확인했다. |
 | 2026-11-29 | [#92 인프라 현황 대시보드 배포](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/92) | 검증용 대시보드 등록을 확인하고 기존 UID `orbit-overview`로 최종 적용했다. 기존 Grafana 링크에서 14개 패널과 Prometheus 데이터 조회를 확인했다. |
-| 2026-12-02 | [#115 대시보드 No data 수정](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/115) | 네트워크 부하테스트 5개 패널의 노드 이름 조인 대상과 rp-ota 주소를 고치고, orbit-server 5xx 비율은 요청이 없으면 '요청 없음'으로 표시. 11/29 검증용 프로비전 때문에 파일 경로가 검증용 대시보드에 묶여 `same uid already exists`로 저장이 거부되던 것을 정리: metric에서 두 파일을 지워 묶음을 풀고, 검증용 2개(`orbit-network-loadtest`, `orbit-overview-verify`)와 화면 원본 2개를 화면에서 영구 삭제한 뒤 lgtm으로 파일을 다시 놓아 원래 UID(`adwc4tx`, `orbit-overview`)로 파일 버전을 다시 만듦(원본은 JSON 백업, 내용은 파일과 같음). 적용 뒤 Grafana 저장 오류 없음 |
+| 2026-12-02 | [#115 대시보드 No data 수정·표시 정리](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/115) | 네트워크 부하테스트 5개 패널의 노드 이름 조인 대상과 rp-ota 주소를 고치고, orbit-server 5xx 비율은 요청이 없으면 '요청 없음'으로 표시. 11/29 검증용 프로비전 때문에 파일 경로가 검증용 대시보드에 묶여 `same uid already exists`로 저장이 거부되던 것을 정리: metric에서 두 파일을 지워 묶음을 풀고, 검증용 2개(`orbit-network-loadtest`, `orbit-overview-verify`)와 화면 원본 2개를 화면에서 영구 삭제한 뒤 lgtm으로 파일을 다시 놓아 원래 UID(`adwc4tx`, `orbit-overview`)로 파일 버전을 다시 만듦(원본은 JSON 백업, 내용은 파일과 같음). 적용 뒤 Grafana 저장 오류 없음. 같은 이슈에서 화면에서 고친 네트워크 부하테스트(17개 패널, 범례 받기·보내기, 게이지·막대 0~1000 Mbps)와 클러스터 파드(워크로드 범례, 퍼센트 0~100%)를 파일에 반영 |
