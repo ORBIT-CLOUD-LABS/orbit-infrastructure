@@ -117,7 +117,7 @@
         "spec": {
           "id": 2,
           "title": "5xx 비율 (최근 5분)",
-          "description": "전체 API 요청 중 5xx 응답 비율. 최근 5분 동안 요청이 없으면 비율을 계산할 수 없어 '요청 없음'으로 표시",
+          "description": "최근 5분 동안의 전체 API 요청 중 5xx 응답 비율. 요청이 없으면 비율을 계산할 수 없어 '요청 없음'으로 표시. 처음 생긴 경로·상태 코드 조합(배포·재시작 직후 첫 요청 등)도 세도록, 5분 전에 없던 지표는 지금 값을 그대로 더함",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -134,7 +134,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "(sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"}[5m])) or sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"}[5m])) * 0) / (sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"}[5m])) > 0)",
+                        "expr": "(sum by (cluster) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"} unless http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"} offset 5m or increase(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"}[5m])) or sum by (cluster) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} unless http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} offset 5m or increase(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"}[5m])) * 0) / (sum by (cluster) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} unless http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} offset 5m or increase(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"}[5m])) > 0)",
                         "legendFormat": "{{cluster}}",
                         "instant": true
                       }
