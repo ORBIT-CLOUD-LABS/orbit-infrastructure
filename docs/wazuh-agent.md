@@ -126,3 +126,42 @@ cd ~/orbit-infrastructure/ansible &&
 | `astra` | 기존 설치를 재사용했고 등록 ID `001`이 유지됐다. |
 | `sol` | Dashboard에서 sudo 시험 이벤트를 확인했다. |
 | `polaris` | ARM64 Agent가 ID `007`로 등록됐다. 설치 후 k3s `/readyz`가 `ok`를 반환했고 노드 4대가 모두 `Ready`였다. 1분 평균 부하는 설치 전 `0.55`, 설치 직후 `2.08`, 재측정 시 `0.22`였다. 재측정 시 가용 메모리는 `5.1 GiB`, 디스크 여유는 `52G`였다. |
+
+## Vault 감사 로그 수집
+
+[#108](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/108)에서 Vault 감사 로그를 Wazuh Manager로 전달하도록 구성했다.
+
+### 작업 내용
+
+| 설정 | 적용 내용 |
+| --- | --- |
+| 대상과 로그 경로 | [Ansible 역할](../ansible/roles/wazuh_agent/tasks/main.yml)이 인벤토리의 `vault` VM에서만 `/var/log/vault/audit.log`를 JSON으로 수집하도록 설정한다. |
+| 파일 권한 | Logcollector가 `root`로 실행되는 것을 확인했다. 감사 로그의 권한은 `0600 vault:vault`로 유지했다. |
+| 설정 적용 | 기존 `journald` 설정을 유지한다. 감사 로그 설정이 바뀌면 Logcollector 설정을 검사하고 Agent를 재시작한다. |
+| 전송과 조회 | Vault VM의 Agent가 새 감사 이벤트를 `secure` VM의 Manager로 전송한다. 경보가 생성된 이벤트는 Dashboard에서 조회할 수 있다. 경보 없이 수신된 이벤트는 검증 중 Manager의 JSON archive에서 확인했다. |
+
+### 실행
+
+`astra` SSH 세션의 `~/orbit-infrastructure/ansible`에서 실행한다. 위 **Ansible 배포 및 검증** 절과 같은 방식으로 SSH 인증서와 `VAULT_TOKEN`을 준비하고, `--limit vault`로 Vault VM 한 대만 선택한다.
+
+```bash
+ansible-playbook playbooks/wazuh-agent.yml --limit vault -K --check
+```
+
+미리보기에서 감사 로그 수집 설정만 변경 예정이고 실패가 없으면 `--check`를 빼고 실행한다. 실제 적용에서 Logcollector 설정 검사, Agent 재시작, `Active` 복귀, 기존 등록 ID 유지 여부를 확인한다. 적용 뒤 `--check`를 다시 실행해 추가 변경이 없는지 확인한다.
+
+감사 이벤트 수신을 검증할 때는 `secure`의 JSON archive를 임시로 켠 뒤 Vault 시험 시크릿을 수정한다. Vault의 `audit.log`와 Manager의 `/var/ossec/logs/archives/archives.json`에서 요청 경로와 `request_id`를 대조한다. 로그 회전 후 새 파일의 inode를 확인한 뒤 같은 시험을 반복한다. [Wazuh 이벤트 보관](https://documentation.wazuh.com/current/user-manual/manager/event-logging.html)
+
+### 검증 결과
+
+| 항목               | 확인 결과                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Agent 설정 적용      | Logcollector 설정 검사와 Agent 재시작이 성공했다. Manager에서 기존 등록 ID로 `Active` 상태에 복귀했다.                                                    |
+| 적용 후 미리보기        | `changed=0`, `failed=0`, `unreachable=0`이었다.                                                                                   |
+| 기존 `journald` 수집 | 적용 후 Vault VM의 sudo/PAM 이벤트를 Dashboard에서 `location: journald`로 확인했다.                                                           |
+| Vault 로컬 감사 기록   | 시험 시크릿의 생성·수정 요청과 응답이 `audit.log`에 기록됐다. 각 요청과 응답의 `request_id`가 일치했다.                                                         |
+| 회전 전 Manager 수신  | 시험 시크릿의 수정 요청과 응답을 `archives.json`에서 확인했다. 작업 주체 식별 필드가 있었고 응답에 오류가 기록되지 않았다.                                                  |
+| 회전 후 Manager 수신  | 강제 회전 후 `audit.log`의 inode가 `524307`에서 `524298`로 바뀌었다. 새 수정 요청의 `request_id`가 Vault의 새 감사 파일과 Manager의 `archives.json`에서 일치했다. |
+| 검증 환경 정리         | `secure`의 `logall_json`을 `no`로 원복하고 Manager 재시작 후 `active`를 확인했다. 시험 시크릿의 최신 버전은 논리 삭제했다.                                      |
+
+Vault 시크릿 변경 탐지 규칙과 Discord 알림은 후속 이슈에서 다룬다.
