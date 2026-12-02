@@ -8,7 +8,7 @@
   until: lgtm_prom_ready.status == 200
 
 # 첫 수집까지 기다림 (수집 간격 {{ lgtm_scrape_interval }})
-# 대상 수: prometheus·alertmanager·grafana 3개 + node-exporter + Argo CD(클러스터마다 1개)
+# 대상 수: prometheus·alertmanager·grafana 3개 + node-exporter + Argo CD(클러스터마다 controller·repo-server 2개)
 - name: 수집 대상이 모두 up인지
   ansible.builtin.uri:
     url: "http://127.0.0.1:{{ lgtm_prometheus_port }}/api/v1/targets?state=active"
@@ -17,7 +17,7 @@
   delay: 10
   until: >-
     lgtm_targets.status == 200 and
-    (lgtm_targets.json.data.activeTargets | length) == (3 + lgtm_node_exporter_hosts | length + lgtm_argocd_cluster_groups | length) and
+    (lgtm_targets.json.data.activeTargets | length) == (3 + lgtm_node_exporter_hosts | length + (lgtm_argocd_cluster_groups | length) * 2) and
     (lgtm_targets.json.data.activeTargets | rejectattr('health', 'equalto', 'up') | list | length) == 0
 
 - name: 보관 기간과 Alertmanager 연결
