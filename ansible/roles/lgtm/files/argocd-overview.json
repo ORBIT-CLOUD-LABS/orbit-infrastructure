@@ -345,8 +345,7 @@
                         "job": true,
                         "namespace": true,
                         "repo": true,
-                        "dest_server": true,
-                        "operation": true
+                        "dest_server": true
                       },
                       "indexByName": {
                         "cluster": 0,
@@ -355,7 +354,8 @@
                         "dest_namespace": 3,
                         "sync_status": 4,
                         "health_status": 5,
-                        "autosync_enabled": 6
+                        "operation": 6,
+                        "autosync_enabled": 7
                       },
                       "renameByName": {
                         "cluster": "클러스터",
@@ -364,7 +364,8 @@
                         "dest_namespace": "namespace",
                         "sync_status": "Sync",
                         "health_status": "Health",
-                        "autosync_enabled": "자동 Sync"
+                        "autosync_enabled": "자동 Sync",
+                        "operation": "진행 중 작업"
                       }
                     }
                   }
@@ -493,6 +494,50 @@
                         "value": {
                           "type": "color-background",
                           "mode": "basic"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "진행 중 작업"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "special",
+                            "options": {
+                              "match": "empty",
+                              "result": {
+                                "text": "-",
+                                "index": 0
+                              }
+                            }
+                          },
+                          {
+                            "type": "value",
+                            "options": {
+                              "sync": {
+                                "text": "배포 중",
+                                "color": "blue",
+                                "index": 1
+                              },
+                              "delete": {
+                                "text": "삭제 중",
+                                "color": "orange",
+                                "index": 2
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
                         }
                       }
                     ]
@@ -653,6 +698,102 @@
             }
           }
         }
+      },
+      "panel-6": {
+        "kind": "Panel",
+        "spec": {
+          "id": 6,
+          "title": "지금 배포 중 (Sync 진행)",
+          "description": "Sync 작업이 진행 중인 Application 수. 0이면 대기, 1 이상이면 지금 Git 내용을 클러스터에 적용하는 중",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "count by (cluster) (argocd_app_info{job=\"argocd\", operation!=\"\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\"}) * 0",
+                        "instant": true,
+                        "legendFormat": "{{cluster}}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value_and_name",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "dark-green",
+                        "value": 0
+                      },
+                      {
+                        "color": "blue",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  "mappings": [
+                    {
+                      "type": "value",
+                      "options": {
+                        "0": {
+                          "text": "대기",
+                          "index": 0
+                        }
+                      }
+                    }
+                  ]
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -664,7 +805,7 @@
             "spec": {
               "x": 0,
               "y": 0,
-              "width": 8,
+              "width": 6,
               "height": 5,
               "element": {
                 "kind": "ElementReference",
@@ -675,9 +816,9 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 8,
+              "x": 6,
               "y": 0,
-              "width": 8,
+              "width": 6,
               "height": 5,
               "element": {
                 "kind": "ElementReference",
@@ -688,13 +829,26 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 16,
+              "x": 12,
               "y": 0,
-              "width": 8,
+              "width": 6,
               "height": 5,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-3"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 18,
+              "y": 0,
+              "width": 6,
+              "height": 5,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-6"
               }
             }
           },
