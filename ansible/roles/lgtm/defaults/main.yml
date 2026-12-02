@@ -15,7 +15,7 @@ lgtm_metrics_retention: 60d
 lgtm_metrics_retention_size: 30GB                 # VM 디스크 60GB의 절반
 lgtm_scrape_interval: 5s                          # 30GB 상한에 약 15일치가 남는다 (docs/lgtm.md)
 
-# Argo CD 지표를 수집할 클러스터 그룹. 대상은 그 클러스터 VIP의 argocd_metrics_nodeport, 라벨 cluster는 k3s_cluster_name
+# Argo CD 지표를 수집할 클러스터 그룹. 대상은 그 클러스터 VIP의 argocd_metrics_nodeport·argocd_repo_metrics_nodeport, 라벨 cluster는 k3s_cluster_name
 lgtm_argocd_cluster_groups: [ota_main, ota_sub, cdn_main, cdn_sub]
 
 # node-exporter를 두는 호스트 (물리 호스트, 클러스터 VM 12대를 포함한 VM 전부)
