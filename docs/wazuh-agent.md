@@ -164,4 +164,4 @@ ansible-playbook playbooks/wazuh-agent.yml --limit vault -K --check
 | 회전 후 Manager 수신  | 강제 회전 후 `audit.log`의 inode가 `524307`에서 `524298`로 바뀌었다. 새 수정 요청의 `request_id`가 Vault의 새 감사 파일과 Manager의 `archives.json`에서 일치했다. |
 | 검증 환경 정리         | `secure`의 `logall_json`을 `no`로 원복하고 Manager 재시작 후 `active`를 확인했다. 시험 시크릿의 최신 버전은 논리 삭제했다.                                      |
 
-Vault 시크릿 변경 탐지 규칙과 Discord 알림은 후속 이슈에서 다룬다.
+Vault 시크릿 변경 탐지와 Discord 알림은 [Wazuh 규칙 100117](wazuh-rules.md#100117-vault-시크릿-생성변경)에서 다룬다.

@@ -1,0 +1,70 @@
+# Wazuh 커스텀 탐지 규칙
+
+## 규칙 목록
+
+| 규칙 ID | 로그 소스 | 탐지 대상 | 알림 |
+| --- | --- | --- | --- |
+| [100117](#100117-vault-시크릿-생성변경) | Vault 감사 로그 | `secret/data/orbit/` 하위 시크릿의 생성·변경 성공 | Discord |
+
+## 규칙 추가 및 검증
+
+1. `secure`의 `/var/ossec/etc/rules/`와 `/var/ossec/ruleset/rules/`에서 사용할 규칙 ID가 이미 있는지 확인한다.
+2. 규칙 XML을 [`wazuh_central` 역할의 `files/`](../ansible/roles/wazuh_central/files/)에 추가하고, 대상 VM으로 배포하는 태스크를 Ansible 역할에 추가한다.
+3. Ansible 문법 검사와 `--check`를 수행한 뒤 적용한다. Manager에서 설정 검사 결과와 서비스 상태를 확인한다.
+4. 탐지 조건을 만족하는 이벤트와 제외 조건에 해당하는 이벤트를 각각 발생시킨다. Wazuh Dashboard 또는 Manager의 `/var/ossec/logs/alerts/alerts.json`에서 규칙 ID를 기준으로 경보를 확인한다. 외부 알림을 연동했다면 수신 결과도 확인한다.
+5. 규칙 목록과 상세 절에 탐지 범위, 적용 방법, 검증 결과를 추가한다.
+
+## 100117 Vault 시크릿 생성·변경
+
+[#117](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/117)에서 Vault KV 시크릿 쓰기 성공 이벤트를 Discord로 전송하도록 구성했다. [Vault 감사 로그 수집](wazuh-agent.md#vault-감사-로그-수집)으로 `vault` VM의 감사 이벤트가 `secure` VM의 Wazuh Manager에 전달되어야 한다.
+
+### 탐지 조건
+
+| 항목 | 조건 |
+| --- | --- |
+| 로그 파일 | `/var/log/vault/audit.log` |
+| 이벤트 유형 | `response` |
+| Vault API 경로 | `secret/data/orbit/` 하위 |
+| 작업 | `create`, `update`, `patch` |
+| 성공 판별 | `response.data.version`이 양의 정수 |
+
+요청과 응답 중 응답을 기준으로 경보를 생성한다. 조회, 삭제, 쓰기 실패는 탐지 조건에서 제외한다. [규칙 XML](../ansible/roles/wazuh_central/files/vault-kv-write_rules.xml)
+
+### 배포
+
+Discord 웹훅 URL은 Vault KV의 `secret/orbit/infra/wazuh-vault-discord` 경로에 `webhook_url` 키로 저장한다. 배포에 사용하는 Vault 토큰에는 API 경로 `secret/data/orbit/infra/wazuh-vault-discord`에 대한 `read` 권한이 필요하다. Ansible은 조회한 URL을 `secure`의 `/var/ossec/etc/vault-discord-webhook`에 `0640 root:wazuh`로 배치한다. [Ansible 통합 태스크](../ansible/roles/wazuh_central/tasks/vault-discord.yml)
+
+`astra` SSH 세션에서 `secure`와 `vault`에 접속할 수 있는 SSH 인증서와 `VAULT_TOKEN`을 준비한다. `~/orbit-infrastructure/ansible`에서 다음 명령으로 배포 범위를 확인한다.
+
+```bash
+cd ~/orbit-infrastructure/ansible &&
+  ansible-playbook playbooks/wazuh-central.yml \
+    --limit secure --tags vault_discord -K --check
+```
+
+`failed=0`, `unreachable=0`이고 예정된 변경 사항을 확인했으면 `--check`를 빼고 적용한다. Manager 통합 블록이 변경되면 Ansible이 설정 검사와 서비스 재시작을 수행한다. 탐지 규칙 XML만 변경한 경우에는 설정 검사와 재시작을 별도로 수행한다.
+
+`secure` SSH 세션의 홈 디렉터리에서 Manager 상태를 확인한다. 정상 상태는 `active`다.
+
+```bash
+systemctl is-active wazuh-manager
+```
+
+### Discord 알림
+
+| 작업 | 카드 제목 | 색상 |
+| --- | --- | --- |
+| `create` | 🆕 [VAULT] 시크릿 생성 | 초록 |
+| `update` | 🔄 [VAULT] 시크릿 값 교체 | 파랑 |
+| `patch` | ✏️ [VAULT] 시크릿 필드 수정 | 주황 |
+
+카드 상단에 시크릿 경로를 인라인 코드로 표시한다. 그 아래에 주체와 작업 결과, UTC 시각, 요청 ID를 표시한다. 요청 ID로 Vault 감사 로그와 Wazuh 경보를 대조할 수 있다.
+
+### 검증 결과
+
+| 날짜 (KST) | 항목 | 확인 결과 |
+| --- | --- | --- |
+| 2026-12-03 | Ansible 배포 미리보기 | 카드 디자인 변경에서 전송 스크립트만 변경 예정으로 표시됐으며 `failed=0`, `unreachable=0`이었다. |
+| 2026-12-02 | Wazuh 탐지 | 테스트 경로의 `create`, `update`, `patch` 성공 응답마다 규칙 `100117`의 경보가 한 건씩 생성됐다. 요청 ID는 Vault 감사 로그와 일치했다. |
+| 2026-12-02 | 제외 조건 | 같은 테스트 경로의 조회와 CAS 불일치로 실패한 쓰기는 규칙 `100117`의 경보 조회 결과에 나타나지 않았다. |
+| 2026-12-03 | Discord 수신 | 세 작업의 카드가 각각 한 장씩 수신됐다. 제목·이모지·색상과 인라인 코드 경로, 주체, 작업 결과, UTC 시각, 요청 ID를 확인했다. |
