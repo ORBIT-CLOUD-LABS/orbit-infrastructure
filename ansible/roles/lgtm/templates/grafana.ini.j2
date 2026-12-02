@@ -15,6 +15,10 @@ admin_password = $__file{% raw %}{{% endraw %}{{ lgtm_grafana_admin_password_fil
 [users]
 allow_sign_up = false
 
+[dashboards]
+# Argo CD 대시보드의 Git 확인 초를 1초마다 갱신 (기본 최소 5s)
+min_refresh_interval = 1s
+
 [auth.anonymous]
 enabled = false
 
