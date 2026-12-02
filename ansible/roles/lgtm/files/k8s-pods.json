@@ -50,7 +50,7 @@
                       "spec": {
                         "expr": "up{job=\"kube-state-metrics\",cluster=\"ota-main\"}",
                         "instant": true,
-                        "legendFormat": "ota-main"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
@@ -70,7 +70,7 @@
                       "spec": {
                         "expr": "up{job=\"kube-state-metrics\",cluster=\"ota-sub\"}",
                         "instant": true,
-                        "legendFormat": "ota-sub"
+                        "legendFormat": "OTA(S)"
                       }
                     },
                     "refId": "B",
@@ -90,7 +90,7 @@
                       "spec": {
                         "expr": "up{job=\"kube-state-metrics\",cluster=\"cdn-main\"}",
                         "instant": true,
-                        "legendFormat": "cdn-main"
+                        "legendFormat": "CDN(M)"
                       }
                     },
                     "refId": "C",
@@ -110,7 +110,7 @@
                       "spec": {
                         "expr": "up{job=\"kube-state-metrics\",cluster=\"cdn-sub\"}",
                         "instant": true,
-                        "legendFormat": "cdn-sub"
+                        "legendFormat": "CDN(S)"
                       }
                     },
                     "refId": "D",
@@ -212,7 +212,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_status_phase{phase=\"Pending\",cluster=\"ota-main\"})",
                         "instant": true,
-                        "legendFormat": "ota-main"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
@@ -232,7 +232,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_status_phase{phase=\"Pending\",cluster=\"ota-sub\"})",
                         "instant": true,
-                        "legendFormat": "ota-sub"
+                        "legendFormat": "OTA(S)"
                       }
                     },
                     "refId": "B",
@@ -252,7 +252,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_status_phase{phase=\"Pending\",cluster=\"cdn-main\"})",
                         "instant": true,
-                        "legendFormat": "cdn-main"
+                        "legendFormat": "CDN(M)"
                       }
                     },
                     "refId": "C",
@@ -272,7 +272,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_status_phase{phase=\"Pending\",cluster=\"cdn-sub\"})",
                         "instant": true,
-                        "legendFormat": "cdn-sub"
+                        "legendFormat": "CDN(S)"
                       }
                     },
                     "refId": "D",
@@ -357,7 +357,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_status_phase{phase=\"Failed\",cluster=\"ota-main\"})",
                         "instant": true,
-                        "legendFormat": "ota-main"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
@@ -377,7 +377,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_status_phase{phase=\"Failed\",cluster=\"ota-sub\"})",
                         "instant": true,
-                        "legendFormat": "ota-sub"
+                        "legendFormat": "OTA(S)"
                       }
                     },
                     "refId": "B",
@@ -397,7 +397,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_status_phase{phase=\"Failed\",cluster=\"cdn-main\"})",
                         "instant": true,
-                        "legendFormat": "cdn-main"
+                        "legendFormat": "CDN(M)"
                       }
                     },
                     "refId": "C",
@@ -417,7 +417,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_status_phase{phase=\"Failed\",cluster=\"cdn-sub\"})",
                         "instant": true,
-                        "legendFormat": "cdn-sub"
+                        "legendFormat": "CDN(S)"
                       }
                     },
                     "refId": "D",
@@ -502,7 +502,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_status_phase{phase=\"Unknown\",cluster=\"ota-main\"})",
                         "instant": true,
-                        "legendFormat": "ota-main"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
@@ -522,7 +522,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_status_phase{phase=\"Unknown\",cluster=\"ota-sub\"})",
                         "instant": true,
-                        "legendFormat": "ota-sub"
+                        "legendFormat": "OTA(S)"
                       }
                     },
                     "refId": "B",
@@ -542,7 +542,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_status_phase{phase=\"Unknown\",cluster=\"cdn-main\"})",
                         "instant": true,
-                        "legendFormat": "cdn-main"
+                        "legendFormat": "CDN(M)"
                       }
                     },
                     "refId": "C",
@@ -562,7 +562,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_status_phase{phase=\"Unknown\",cluster=\"cdn-sub\"})",
                         "instant": true,
-                        "legendFormat": "cdn-sub"
+                        "legendFormat": "CDN(S)"
                       }
                     },
                     "refId": "D",
@@ -647,7 +647,7 @@
                       "spec": {
                         "expr": "sum(increase(kube_pod_container_status_restarts_total{cluster=\"ota-main\"}[1h]))",
                         "instant": true,
-                        "legendFormat": "ota-main"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
@@ -667,7 +667,7 @@
                       "spec": {
                         "expr": "sum(increase(kube_pod_container_status_restarts_total{cluster=\"ota-sub\"}[1h]))",
                         "instant": true,
-                        "legendFormat": "ota-sub"
+                        "legendFormat": "OTA(S)"
                       }
                     },
                     "refId": "B",
@@ -687,7 +687,7 @@
                       "spec": {
                         "expr": "sum(increase(kube_pod_container_status_restarts_total{cluster=\"cdn-main\"}[1h]))",
                         "instant": true,
-                        "legendFormat": "cdn-main"
+                        "legendFormat": "CDN(M)"
                       }
                     },
                     "refId": "C",
@@ -707,7 +707,7 @@
                       "spec": {
                         "expr": "sum(increase(kube_pod_container_status_restarts_total{cluster=\"cdn-sub\"}[1h]))",
                         "instant": true,
-                        "legendFormat": "cdn-sub"
+                        "legendFormat": "CDN(S)"
                       }
                     },
                     "refId": "D",
@@ -792,7 +792,7 @@
                       "spec": {
                         "expr": "sum(kube_node_status_condition{condition=\"Ready\",status!=\"true\",cluster=\"ota-main\"})",
                         "instant": true,
-                        "legendFormat": "ota-main"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
@@ -812,7 +812,7 @@
                       "spec": {
                         "expr": "sum(kube_node_status_condition{condition=\"Ready\",status!=\"true\",cluster=\"ota-sub\"})",
                         "instant": true,
-                        "legendFormat": "ota-sub"
+                        "legendFormat": "OTA(S)"
                       }
                     },
                     "refId": "B",
@@ -832,7 +832,7 @@
                       "spec": {
                         "expr": "sum(kube_node_status_condition{condition=\"Ready\",status!=\"true\",cluster=\"cdn-main\"})",
                         "instant": true,
-                        "legendFormat": "cdn-main"
+                        "legendFormat": "CDN(M)"
                       }
                     },
                     "refId": "C",
@@ -852,7 +852,7 @@
                       "spec": {
                         "expr": "sum(kube_node_status_condition{condition=\"Ready\",status!=\"true\",cluster=\"cdn-sub\"})",
                         "instant": true,
-                        "legendFormat": "cdn-sub"
+                        "legendFormat": "CDN(S)"
                       }
                     },
                     "refId": "D",
@@ -937,7 +937,7 @@
                       "spec": {
                         "expr": "((count(kube_deployment_status_replicas_unavailable{cluster=\"ota-main\"} > 0) or vector(0)) + (count((kube_statefulset_replicas{cluster=\"ota-main\"} - kube_statefulset_status_replicas_ready{cluster=\"ota-main\"}) > 0) or vector(0)) + (count(kube_daemonset_status_number_unavailable{cluster=\"ota-main\"} > 0) or vector(0))) and on() (up{job=\"kube-state-metrics\",cluster=\"ota-main\"} == 1)",
                         "instant": true,
-                        "legendFormat": "ota-main"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
@@ -957,7 +957,7 @@
                       "spec": {
                         "expr": "((count(kube_deployment_status_replicas_unavailable{cluster=\"ota-sub\"} > 0) or vector(0)) + (count((kube_statefulset_replicas{cluster=\"ota-sub\"} - kube_statefulset_status_replicas_ready{cluster=\"ota-sub\"}) > 0) or vector(0)) + (count(kube_daemonset_status_number_unavailable{cluster=\"ota-sub\"} > 0) or vector(0))) and on() (up{job=\"kube-state-metrics\",cluster=\"ota-sub\"} == 1)",
                         "instant": true,
-                        "legendFormat": "ota-sub"
+                        "legendFormat": "OTA(S)"
                       }
                     },
                     "refId": "B",
@@ -977,7 +977,7 @@
                       "spec": {
                         "expr": "((count(kube_deployment_status_replicas_unavailable{cluster=\"cdn-main\"} > 0) or vector(0)) + (count((kube_statefulset_replicas{cluster=\"cdn-main\"} - kube_statefulset_status_replicas_ready{cluster=\"cdn-main\"}) > 0) or vector(0)) + (count(kube_daemonset_status_number_unavailable{cluster=\"cdn-main\"} > 0) or vector(0))) and on() (up{job=\"kube-state-metrics\",cluster=\"cdn-main\"} == 1)",
                         "instant": true,
-                        "legendFormat": "cdn-main"
+                        "legendFormat": "CDN(M)"
                       }
                     },
                     "refId": "C",
@@ -997,7 +997,7 @@
                       "spec": {
                         "expr": "((count(kube_deployment_status_replicas_unavailable{cluster=\"cdn-sub\"} > 0) or vector(0)) + (count((kube_statefulset_replicas{cluster=\"cdn-sub\"} - kube_statefulset_status_replicas_ready{cluster=\"cdn-sub\"}) > 0) or vector(0)) + (count(kube_daemonset_status_number_unavailable{cluster=\"cdn-sub\"} > 0) or vector(0))) and on() (up{job=\"kube-state-metrics\",cluster=\"cdn-sub\"} == 1)",
                         "instant": true,
-                        "legendFormat": "cdn-sub"
+                        "legendFormat": "CDN(S)"
                       }
                     },
                     "refId": "D",
@@ -1082,7 +1082,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\",cluster=\"ota-main\"} * on(namespace, pod) group_left() (kube_pod_status_phase{phase=~\"Pending|Running\",cluster=\"ota-main\"} == 1)) / sum(kube_node_status_allocatable{resource=\"cpu\",cluster=\"ota-main\"})",
                         "instant": true,
-                        "legendFormat": "ota-main"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
@@ -1102,7 +1102,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\",cluster=\"ota-sub\"} * on(namespace, pod) group_left() (kube_pod_status_phase{phase=~\"Pending|Running\",cluster=\"ota-sub\"} == 1)) / sum(kube_node_status_allocatable{resource=\"cpu\",cluster=\"ota-sub\"})",
                         "instant": true,
-                        "legendFormat": "ota-sub"
+                        "legendFormat": "OTA(S)"
                       }
                     },
                     "refId": "B",
@@ -1122,7 +1122,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\",cluster=\"cdn-main\"} * on(namespace, pod) group_left() (kube_pod_status_phase{phase=~\"Pending|Running\",cluster=\"cdn-main\"} == 1)) / sum(kube_node_status_allocatable{resource=\"cpu\",cluster=\"cdn-main\"})",
                         "instant": true,
-                        "legendFormat": "cdn-main"
+                        "legendFormat": "CDN(M)"
                       }
                     },
                     "refId": "C",
@@ -1142,7 +1142,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_container_resource_requests{resource=\"cpu\",cluster=\"cdn-sub\"} * on(namespace, pod) group_left() (kube_pod_status_phase{phase=~\"Pending|Running\",cluster=\"cdn-sub\"} == 1)) / sum(kube_node_status_allocatable{resource=\"cpu\",cluster=\"cdn-sub\"})",
                         "instant": true,
-                        "legendFormat": "cdn-sub"
+                        "legendFormat": "CDN(S)"
                       }
                     },
                     "refId": "D",
@@ -1231,7 +1231,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\",cluster=\"ota-main\"} * on(namespace, pod) group_left() (kube_pod_status_phase{phase=~\"Pending|Running\",cluster=\"ota-main\"} == 1)) / sum(kube_node_status_allocatable{resource=\"memory\",cluster=\"ota-main\"})",
                         "instant": true,
-                        "legendFormat": "ota-main"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
@@ -1251,7 +1251,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\",cluster=\"ota-sub\"} * on(namespace, pod) group_left() (kube_pod_status_phase{phase=~\"Pending|Running\",cluster=\"ota-sub\"} == 1)) / sum(kube_node_status_allocatable{resource=\"memory\",cluster=\"ota-sub\"})",
                         "instant": true,
-                        "legendFormat": "ota-sub"
+                        "legendFormat": "OTA(S)"
                       }
                     },
                     "refId": "B",
@@ -1271,7 +1271,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\",cluster=\"cdn-main\"} * on(namespace, pod) group_left() (kube_pod_status_phase{phase=~\"Pending|Running\",cluster=\"cdn-main\"} == 1)) / sum(kube_node_status_allocatable{resource=\"memory\",cluster=\"cdn-main\"})",
                         "instant": true,
-                        "legendFormat": "cdn-main"
+                        "legendFormat": "CDN(M)"
                       }
                     },
                     "refId": "C",
@@ -1291,7 +1291,7 @@
                       "spec": {
                         "expr": "sum(kube_pod_container_resource_requests{resource=\"memory\",cluster=\"cdn-sub\"} * on(namespace, pod) group_left() (kube_pod_status_phase{phase=~\"Pending|Running\",cluster=\"cdn-sub\"} == 1)) / sum(kube_node_status_allocatable{resource=\"memory\",cluster=\"cdn-sub\"})",
                         "instant": true,
-                        "legendFormat": "cdn-sub"
+                        "legendFormat": "CDN(S)"
                       }
                     },
                     "refId": "D",
@@ -1380,7 +1380,7 @@
                       "spec": {
                         "expr": "(sum(kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\",cluster=\"ota-main\"}) or vector(0)) and on() (up{job=\"kube-state-metrics\",cluster=\"ota-main\"} == 1)",
                         "instant": true,
-                        "legendFormat": "ota-main"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
@@ -1400,7 +1400,7 @@
                       "spec": {
                         "expr": "(sum(kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\",cluster=\"ota-sub\"}) or vector(0)) and on() (up{job=\"kube-state-metrics\",cluster=\"ota-sub\"} == 1)",
                         "instant": true,
-                        "legendFormat": "ota-sub"
+                        "legendFormat": "OTA(S)"
                       }
                     },
                     "refId": "B",
@@ -1420,7 +1420,7 @@
                       "spec": {
                         "expr": "(sum(kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\",cluster=\"cdn-main\"}) or vector(0)) and on() (up{job=\"kube-state-metrics\",cluster=\"cdn-main\"} == 1)",
                         "instant": true,
-                        "legendFormat": "cdn-main"
+                        "legendFormat": "CDN(M)"
                       }
                     },
                     "refId": "C",
@@ -1440,7 +1440,7 @@
                       "spec": {
                         "expr": "(sum(kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\",cluster=\"cdn-sub\"}) or vector(0)) and on() (up{job=\"kube-state-metrics\",cluster=\"cdn-sub\"} == 1)",
                         "instant": true,
-                        "legendFormat": "cdn-sub"
+                        "legendFormat": "CDN(S)"
                       }
                     },
                     "refId": "D",
@@ -1523,7 +1523,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(kube_pod_status_phase{phase=~\"Pending|Failed|Unknown\"} == 1, \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(kube_pod_status_phase{phase=~\"Pending|Failed|Unknown\"} == 1, \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -1697,7 +1697,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(kube_pod_container_status_waiting_reason == 1, \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(kube_pod_container_status_waiting_reason == 1, \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -1835,7 +1835,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, namespace, kind, workload) (label_replace(label_replace(kube_deployment_status_replicas_unavailable > 0, \"workload\", \"$1\", \"deployment\", \"(.*)\"), \"kind\", \"Deployment\", \"\", \"\") or label_replace(label_replace((kube_statefulset_replicas - kube_statefulset_status_replicas_ready) > 0, \"workload\", \"$1\", \"statefulset\", \"(.*)\"), \"kind\", \"StatefulSet\", \"\", \"\") or label_replace(label_replace(kube_daemonset_status_number_unavailable > 0, \"workload\", \"$1\", \"daemonset\", \"(.*)\"), \"kind\", \"DaemonSet\", \"\", \"\")), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, namespace, kind, workload) (label_replace(label_replace(kube_deployment_status_replicas_unavailable > 0, \"workload\", \"$1\", \"deployment\", \"(.*)\"), \"kind\", \"Deployment\", \"\", \"\") or label_replace(label_replace((kube_statefulset_replicas - kube_statefulset_status_replicas_ready) > 0, \"workload\", \"$1\", \"statefulset\", \"(.*)\"), \"kind\", \"StatefulSet\", \"\", \"\") or label_replace(label_replace(kube_daemonset_status_number_unavailable > 0, \"workload\", \"$1\", \"daemonset\", \"(.*)\"), \"kind\", \"DaemonSet\", \"\", \"\")), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -1971,7 +1971,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_status_desired_replicas{horizontalpodautoscaler=\"orbit-server\",cluster=\"ota-main\"}",
-                        "legendFormat": "ota-main 원하는 수",
+                        "legendFormat": "OTA(M) 원하는 수",
                         "range": true
                       }
                     },
@@ -1991,7 +1991,7 @@
                       },
                       "spec": {
                         "expr": "kube_deployment_status_replicas_available{deployment=\"orbit-server\",cluster=\"ota-main\"}",
-                        "legendFormat": "ota-main 준비됨",
+                        "legendFormat": "OTA(M) 준비됨",
                         "range": true
                       }
                     },
@@ -2011,7 +2011,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_spec_max_replicas{horizontalpodautoscaler=\"orbit-server\",cluster=\"ota-main\"}",
-                        "legendFormat": "ota-main 최대",
+                        "legendFormat": "OTA(M) 최대",
                         "range": true
                       }
                     },
@@ -2031,7 +2031,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_status_desired_replicas{horizontalpodautoscaler=\"orbit-server\",cluster=\"ota-sub\"}",
-                        "legendFormat": "ota-sub 원하는 수",
+                        "legendFormat": "OTA(S) 원하는 수",
                         "range": true
                       }
                     },
@@ -2051,7 +2051,7 @@
                       },
                       "spec": {
                         "expr": "kube_deployment_status_replicas_available{deployment=\"orbit-server\",cluster=\"ota-sub\"}",
-                        "legendFormat": "ota-sub 준비됨",
+                        "legendFormat": "OTA(S) 준비됨",
                         "range": true
                       }
                     },
@@ -2071,7 +2071,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_spec_max_replicas{horizontalpodautoscaler=\"orbit-server\",cluster=\"ota-sub\"}",
-                        "legendFormat": "ota-sub 최대",
+                        "legendFormat": "OTA(S) 최대",
                         "range": true
                       }
                     },
@@ -2091,7 +2091,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_status_desired_replicas{horizontalpodautoscaler=\"orbit-server\",cluster=\"cdn-main\"}",
-                        "legendFormat": "cdn-main 원하는 수",
+                        "legendFormat": "CDN(M) 원하는 수",
                         "range": true
                       }
                     },
@@ -2111,7 +2111,7 @@
                       },
                       "spec": {
                         "expr": "kube_deployment_status_replicas_available{deployment=\"orbit-server\",cluster=\"cdn-main\"}",
-                        "legendFormat": "cdn-main 준비됨",
+                        "legendFormat": "CDN(M) 준비됨",
                         "range": true
                       }
                     },
@@ -2131,7 +2131,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_spec_max_replicas{horizontalpodautoscaler=\"orbit-server\",cluster=\"cdn-main\"}",
-                        "legendFormat": "cdn-main 최대",
+                        "legendFormat": "CDN(M) 최대",
                         "range": true
                       }
                     },
@@ -2151,7 +2151,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_status_desired_replicas{horizontalpodautoscaler=\"orbit-server\",cluster=\"cdn-sub\"}",
-                        "legendFormat": "cdn-sub 원하는 수",
+                        "legendFormat": "CDN(S) 원하는 수",
                         "range": true
                       }
                     },
@@ -2171,7 +2171,7 @@
                       },
                       "spec": {
                         "expr": "kube_deployment_status_replicas_available{deployment=\"orbit-server\",cluster=\"cdn-sub\"}",
-                        "legendFormat": "cdn-sub 준비됨",
+                        "legendFormat": "CDN(S) 준비됨",
                         "range": true
                       }
                     },
@@ -2191,7 +2191,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_spec_max_replicas{horizontalpodautoscaler=\"orbit-server\",cluster=\"cdn-sub\"}",
-                        "legendFormat": "cdn-sub 최대",
+                        "legendFormat": "CDN(S) 최대",
                         "range": true
                       }
                     },
@@ -2304,7 +2304,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_status_target_metric{horizontalpodautoscaler=\"orbit-server\",metric_name=\"cpu\",metric_target_type=\"utilization\",cluster=\"ota-main\"}",
-                        "legendFormat": "ota-main",
+                        "legendFormat": "OTA(M)",
                         "range": true
                       }
                     },
@@ -2324,7 +2324,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_spec_target_metric{horizontalpodautoscaler=\"orbit-server\",metric_name=\"cpu\",metric_target_type=\"utilization\",cluster=\"ota-main\"}",
-                        "legendFormat": "ota-main 목표",
+                        "legendFormat": "OTA(M) 목표",
                         "range": true
                       }
                     },
@@ -2344,7 +2344,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_status_target_metric{horizontalpodautoscaler=\"orbit-server\",metric_name=\"cpu\",metric_target_type=\"utilization\",cluster=\"ota-sub\"}",
-                        "legendFormat": "ota-sub",
+                        "legendFormat": "OTA(S)",
                         "range": true
                       }
                     },
@@ -2364,7 +2364,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_spec_target_metric{horizontalpodautoscaler=\"orbit-server\",metric_name=\"cpu\",metric_target_type=\"utilization\",cluster=\"ota-sub\"}",
-                        "legendFormat": "ota-sub 목표",
+                        "legendFormat": "OTA(S) 목표",
                         "range": true
                       }
                     },
@@ -2384,7 +2384,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_status_target_metric{horizontalpodautoscaler=\"orbit-server\",metric_name=\"cpu\",metric_target_type=\"utilization\",cluster=\"cdn-main\"}",
-                        "legendFormat": "cdn-main",
+                        "legendFormat": "CDN(M)",
                         "range": true
                       }
                     },
@@ -2404,7 +2404,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_spec_target_metric{horizontalpodautoscaler=\"orbit-server\",metric_name=\"cpu\",metric_target_type=\"utilization\",cluster=\"cdn-main\"}",
-                        "legendFormat": "cdn-main 목표",
+                        "legendFormat": "CDN(M) 목표",
                         "range": true
                       }
                     },
@@ -2424,7 +2424,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_status_target_metric{horizontalpodautoscaler=\"orbit-server\",metric_name=\"cpu\",metric_target_type=\"utilization\",cluster=\"cdn-sub\"}",
-                        "legendFormat": "cdn-sub",
+                        "legendFormat": "CDN(S)",
                         "range": true
                       }
                     },
@@ -2444,7 +2444,7 @@
                       },
                       "spec": {
                         "expr": "kube_horizontalpodautoscaler_spec_target_metric{horizontalpodautoscaler=\"orbit-server\",metric_name=\"cpu\",metric_target_type=\"utilization\",cluster=\"cdn-sub\"}",
-                        "legendFormat": "cdn-sub 목표",
+                        "legendFormat": "CDN(S) 목표",
                         "range": true
                       }
                     },
@@ -2524,7 +2524,7 @@
                       },
                       "spec": {
                         "expr": "sum(rate(container_cpu_usage_seconds_total{container!=\"\",pod!=\"\",cluster=\"ota-main\"}[$__rate_interval])) / sum(kube_node_status_allocatable{resource=\"cpu\",cluster=\"ota-main\"})",
-                        "legendFormat": "ota-main",
+                        "legendFormat": "OTA(M)",
                         "range": true
                       }
                     },
@@ -2544,7 +2544,7 @@
                       },
                       "spec": {
                         "expr": "sum(rate(container_cpu_usage_seconds_total{container!=\"\",pod!=\"\",cluster=\"ota-sub\"}[$__rate_interval])) / sum(kube_node_status_allocatable{resource=\"cpu\",cluster=\"ota-sub\"})",
-                        "legendFormat": "ota-sub",
+                        "legendFormat": "OTA(S)",
                         "range": true
                       }
                     },
@@ -2564,7 +2564,7 @@
                       },
                       "spec": {
                         "expr": "sum(rate(container_cpu_usage_seconds_total{container!=\"\",pod!=\"\",cluster=\"cdn-main\"}[$__rate_interval])) / sum(kube_node_status_allocatable{resource=\"cpu\",cluster=\"cdn-main\"})",
-                        "legendFormat": "cdn-main",
+                        "legendFormat": "CDN(M)",
                         "range": true
                       }
                     },
@@ -2584,7 +2584,7 @@
                       },
                       "spec": {
                         "expr": "sum(rate(container_cpu_usage_seconds_total{container!=\"\",pod!=\"\",cluster=\"cdn-sub\"}[$__rate_interval])) / sum(kube_node_status_allocatable{resource=\"cpu\",cluster=\"cdn-sub\"})",
-                        "legendFormat": "cdn-sub",
+                        "legendFormat": "CDN(S)",
                         "range": true
                       }
                     },
@@ -2681,7 +2681,7 @@
                       },
                       "spec": {
                         "expr": "sum(container_memory_working_set_bytes{container!=\"\",pod!=\"\",cluster=\"ota-main\"}) / sum(kube_node_status_allocatable{resource=\"memory\",cluster=\"ota-main\"})",
-                        "legendFormat": "ota-main",
+                        "legendFormat": "OTA(M)",
                         "range": true
                       }
                     },
@@ -2701,7 +2701,7 @@
                       },
                       "spec": {
                         "expr": "sum(container_memory_working_set_bytes{container!=\"\",pod!=\"\",cluster=\"ota-sub\"}) / sum(kube_node_status_allocatable{resource=\"memory\",cluster=\"ota-sub\"})",
-                        "legendFormat": "ota-sub",
+                        "legendFormat": "OTA(S)",
                         "range": true
                       }
                     },
@@ -2721,7 +2721,7 @@
                       },
                       "spec": {
                         "expr": "sum(container_memory_working_set_bytes{container!=\"\",pod!=\"\",cluster=\"cdn-main\"}) / sum(kube_node_status_allocatable{resource=\"memory\",cluster=\"cdn-main\"})",
-                        "legendFormat": "cdn-main",
+                        "legendFormat": "CDN(M)",
                         "range": true
                       }
                     },
@@ -2741,7 +2741,7 @@
                       },
                       "spec": {
                         "expr": "sum(container_memory_working_set_bytes{container!=\"\",pod!=\"\",cluster=\"cdn-sub\"}) / sum(kube_node_status_allocatable{resource=\"memory\",cluster=\"cdn-sub\"})",
-                        "legendFormat": "cdn-sub",
+                        "legendFormat": "CDN(S)",
                         "range": true
                       }
                     },
@@ -2841,7 +2841,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\",pod!=\"\"}[$__rate_interval]))), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\",pod!=\"\"}[$__rate_interval]))), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}} {{workload}} {{pod_id}}",
                         "range": true
                       }
@@ -2955,7 +2955,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (container_memory_working_set_bytes{container!=\"\",pod!=\"\"})), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (container_memory_working_set_bytes{container!=\"\",pod!=\"\"})), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}} {{workload}} {{pod_id}}",
                         "range": true
                       }
@@ -3051,7 +3051,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(topk(10, max by (cluster, namespace, pod, container) (container_memory_working_set_bytes{container!=\"\",pod!=\"\"}) / on(cluster, namespace, pod, container) max by (cluster, namespace, pod, container) (kube_pod_container_resource_limits{resource=\"memory\"})), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, max by (cluster, namespace, pod, container) (container_memory_working_set_bytes{container!=\"\",pod!=\"\"}) / on(cluster, namespace, pod, container) max by (cluster, namespace, pod, container) (kube_pod_container_resource_limits{resource=\"memory\"})), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}} {{workload}} {{pod_id}} · {{container}}",
                         "range": true
                       }
@@ -3148,7 +3148,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (rate(container_cpu_cfs_throttled_periods_total{container!=\"\",pod!=\"\"}[$__rate_interval])) / sum by (cluster, namespace, pod) (rate(container_cpu_cfs_periods_total{container!=\"\",pod!=\"\"}[$__rate_interval]))), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (rate(container_cpu_cfs_throttled_periods_total{container!=\"\",pod!=\"\"}[$__rate_interval])) / sum by (cluster, namespace, pod) (rate(container_cpu_cfs_periods_total{container!=\"\",pod!=\"\"}[$__rate_interval]))), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}} {{workload}} {{pod_id}}",
                         "range": true
                       }
@@ -3245,7 +3245,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (rate(container_network_receive_bytes_total{pod!=\"\"}[$__rate_interval]))), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (rate(container_network_receive_bytes_total{pod!=\"\"}[$__rate_interval]))), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}} {{workload}} {{pod_id}} 받기",
                         "range": true
                       }
@@ -3265,7 +3265,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "- label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (rate(container_network_transmit_bytes_total{pod!=\"\"}[$__rate_interval]))), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(- label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (rate(container_network_transmit_bytes_total{pod!=\"\"}[$__rate_interval]))), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}} {{workload}} {{pod_id}} 보내기",
                         "range": true
                       }
@@ -3378,7 +3378,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total[1h])) > 0), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk(10, sum by (cluster, namespace, pod) (increase(kube_pod_container_status_restarts_total[1h])) > 0), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}} {{workload}} {{pod_id}}",
                         "range": true
                       }
@@ -3492,7 +3492,7 @@
                       },
                       "spec": {
                         "expr": "sum by (cluster, namespace) (kube_pod_status_phase{phase=\"Running\",cluster=\"ota-main\"})",
-                        "legendFormat": "ota-main {{namespace}}",
+                        "legendFormat": "OTA(M) {{namespace}}",
                         "range": true
                       }
                     },
@@ -3512,7 +3512,7 @@
                       },
                       "spec": {
                         "expr": "sum by (cluster, namespace) (kube_pod_status_phase{phase=\"Running\",cluster=\"ota-sub\"})",
-                        "legendFormat": "ota-sub {{namespace}}",
+                        "legendFormat": "OTA(S) {{namespace}}",
                         "range": true
                       }
                     },
@@ -3532,7 +3532,7 @@
                       },
                       "spec": {
                         "expr": "sum by (cluster, namespace) (kube_pod_status_phase{phase=\"Running\",cluster=\"cdn-main\"})",
-                        "legendFormat": "cdn-main {{namespace}}",
+                        "legendFormat": "CDN(M) {{namespace}}",
                         "range": true
                       }
                     },
@@ -3552,7 +3552,7 @@
                       },
                       "spec": {
                         "expr": "sum by (cluster, namespace) (kube_pod_status_phase{phase=\"Running\",cluster=\"cdn-sub\"})",
-                        "legendFormat": "cdn-sub {{namespace}}",
+                        "legendFormat": "CDN(S) {{namespace}}",
                         "range": true
                       }
                     },
@@ -3643,7 +3643,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_join(count by (cluster, namespace, workload) (label_replace(label_replace(kube_pod_status_phase{phase=\"Running\"} == 1, \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\")), \"svc\", \" / \", \"namespace\", \"workload\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_join(count by (cluster, namespace, workload) (label_replace(label_replace(kube_pod_status_phase{phase=\"Running\"} == 1, \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\")), \"svc\", \" / \", \"namespace\", \"workload\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -3689,10 +3689,10 @@
                       "includeByName": {},
                       "indexByName": {
                         "svc\\cluster": 0,
-                        "ota-main": 1,
-                        "ota-sub": 2,
-                        "cdn-main": 3,
-                        "cdn-sub": 4
+                        "OTA(M)": 1,
+                        "OTA(S)": 2,
+                        "CDN(M)": 3,
+                        "CDN(S)": 4
                       },
                       "renameByName": {
                         "svc\\cluster": "namespace / 워크로드"
@@ -3754,7 +3754,7 @@
                   {
                     "matcher": {
                       "id": "byRegexp",
-                      "options": "^(ota|cdn)-(main|sub)$"
+                      "options": "^(OTA|CDN)\\((M|S)\\)$"
                     },
                     "properties": [
                       {
@@ -3835,7 +3835,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(kube_pod_info * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=\"Running\"} == 1), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(kube_pod_info * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=\"Running\"} == 1), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"workload\", \"$1\", \"pod\", \"(.+)\"), \"workload\", \"$1\", \"pod\", \"(.+?)(-[a-z0-9]{8,10})?-[a-z0-9]{5}\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -3982,7 +3982,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_node_status_allocatable{resource=\"cpu\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_node_status_allocatable{resource=\"cpu\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -4003,7 +4003,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_pod_container_resource_requests{resource=\"cpu\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"cpu\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_pod_container_resource_requests{resource=\"cpu\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"cpu\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -4024,7 +4024,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_pod_container_resource_limits{resource=\"cpu\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"cpu\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_pod_container_resource_limits{resource=\"cpu\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"cpu\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -4045,7 +4045,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (rate(container_cpu_usage_seconds_total{container!=\"\", pod!=\"\"}[2m]))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"cpu\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (rate(container_cpu_usage_seconds_total{container!=\"\", pod!=\"\"}[2m]))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"cpu\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -4066,7 +4066,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_node_status_allocatable{resource=\"memory\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_node_status_allocatable{resource=\"memory\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -4087,7 +4087,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_pod_container_resource_requests{resource=\"memory\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"memory\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_pod_container_resource_requests{resource=\"memory\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"memory\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -4108,7 +4108,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_pod_container_resource_limits{resource=\"memory\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"memory\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_pod_container_resource_limits{resource=\"memory\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"memory\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -4129,7 +4129,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (container_memory_working_set_bytes{container!=\"\", pod!=\"\"})\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"memory\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (container_memory_working_set_bytes{container!=\"\", pod!=\"\"})\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"memory\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
