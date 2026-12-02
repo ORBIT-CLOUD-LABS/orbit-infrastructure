@@ -118,6 +118,13 @@
   tags:
     - vault_discord
 
+- name: Vault Discord 알림 설정
+  ansible.builtin.import_tasks: vault-discord.yml
+  when: inventory_hostname == 'secure'
+  tags:
+    - never
+    - vault_discord
+
 - name: Wazuh 조회 계정과 Vault 자격 증명 초기 구성
   ansible.builtin.include_tasks: accounts.yml
   vars:

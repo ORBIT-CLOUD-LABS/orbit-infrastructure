@@ -1,0 +1,75 @@
+#!/usr/bin/python3
+import http.client
+import json
+import sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+
+def main():
+    with open(sys.argv[1], encoding="utf-8") as source:
+        alert = json.load(source)
+
+    if (str(alert.get("rule", {}).get("id")) != "100117"
+            or alert.get("agent", {}).get("name") != "vault"):
+        return
+
+    event = json.loads(alert["full_log"])
+    request = event["request"]
+    path = request["path"]
+    operation = request["operation"]
+    version = ((event.get("response") or {}).get("data") or {}).get("version")
+    if (event.get("type") != "response" or event.get("error")
+            or operation not in {"create", "update", "patch"}
+            or not path.startswith("secret/data/orbit/")
+            or type(version) is not int or version < 1):
+        return
+
+    auth = event.get("auth") or {}
+    actor = auth.get("display_name") or auth.get("entity_id") or "확인 불가"
+    details = [
+        ("시각", event["time"]),
+        ("경로", path),
+        ("주체", actor),
+        ("결과", f"{operation} · 성공"),
+        ("요청 ID", request["id"]),
+    ]
+    payload = {
+        "allowed_mentions": {"parse": []},
+        "embeds": [{
+            "title": "[VAULT] 시크릿 생성" if operation == "create" else "[VAULT] 시크릿 변경",
+            "color": 3447003,
+            "fields": [
+                {"name": label, "value": str(value)[:1024], "inline": False}
+                for label, value in details
+            ],
+        }],
+    }
+
+    url = urlsplit(Path("/var/ossec/etc/vault-discord-webhook").read_text().strip())
+    if (url.scheme != "https" or url.netloc != "discord.com"
+            or not url.path.startswith("/api/webhooks/") or url.query or url.fragment):
+        raise ValueError("invalid webhook URL")
+
+    connection = http.client.HTTPSConnection("discord.com", timeout=10)
+    try:
+        connection.request(
+            "POST",
+            url.path + "?wait=true",
+            body=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "User-Agent": "ORBIT-Wazuh"},
+        )
+        status = connection.getresponse().status
+    finally:
+        connection.close()
+    if not 200 <= status < 300:
+        print(f"Vault Discord delivery failed: HTTP {status}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, TypeError, IndexError, http.client.HTTPException):
+        print("Vault Discord integration failed", file=sys.stderr)
+        sys.exit(1)
