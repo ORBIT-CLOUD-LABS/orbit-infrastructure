@@ -17,7 +17,7 @@
 | 리소스 | 요청 합계 약 0.5 CPU / 1Gi, 메모리 상한 합계 약 2Gi. CPU 상한 없음 (orbit `docs/infrastructure.md`의 1 CPU / 2Gi 안) |
 | 배치 | 그 클러스터의 server 3대 어디에나. 모든 노드가 server이고 taint가 없음 ([k3s 문서](k3s.md)) |
 | UI | 공개하지 않음. Service ClusterIP, ingress 없음. 기본은 kubectl로 확인하고 UI는 필요할 때만 port-forward ([상태 확인과 UI](#상태-확인과-ui)) |
-| 지표 | application controller 지표(8082)를 NodePort `31082`(`argocd_metrics_nodeport`)로 내놓음. metric VM의 Prometheus가 VIP로 수집하고, Grafana "ORBIT Argo CD 배포 상태"에서 4개 클러스터를 함께 봄 ([지표](#지표)) |
+| 지표 | application controller 지표(8082)를 NodePort `31082`(`argocd_metrics_nodeport`)로, repo-server 지표(8084)를 NodePort `31084`(`argocd_repo_metrics_nodeport`)로 내놓음. metric VM의 Prometheus가 VIP로 수집하고, Grafana "ORBIT Argo CD 배포 상태"에서 4개 클러스터를 함께 봄 ([지표](#지표)) |
 | 저장소 인증 | 없음. orbit-gitops는 공개 저장소라 HTTPS로 읽음. 비공개로 바꾸면 읽기 전용 인증을 추가해야 함 |
 
 ### AppProject
@@ -107,18 +107,20 @@ sudo k3s kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{
 
 ## 지표
 
-chart의 지표 Service는 NodePort 번호를 고정할 수 없어, chart 값은 그대로 두고 Service `argocd-metrics-nodeport`를 따로 둔다. chart의 NetworkPolicy가 controller 지표를 클러스터 안 pod에게만 열어 두므로, 클러스터 밖에서 NodePort로 들어온 요청(Cilium이 `world`로 분류)을 받도록 CiliumNetworkPolicy `argocd-metrics-from-outside`(출발지 `world`, 8082)를 같은 파일에 둔다. 클러스터 밖에서 이 포트에 닿는 곳은 관측 구역뿐이다. `-1` server의 `/var/lib/rancher/k3s/server/manifests/orbit-argocd-metrics.yaml`을 k3s가 적용한다.
+chart의 지표 Service는 NodePort 번호를 고정할 수 없어, chart 값은 그대로 두고 Service `argocd-metrics-nodeport`(controller)와 `argocd-repo-server-metrics-nodeport`(repo-server)를 따로 둔다. chart의 NetworkPolicy가 두 지표를 클러스터 안 pod에게만 열어 두므로, 클러스터 밖에서 NodePort로 들어온 요청(Cilium이 `world`로 분류)을 받도록 CiliumNetworkPolicy `argocd-metrics-from-outside`(출발지 `world`, 8082)와 `argocd-repo-server-metrics-from-outside`(출발지 `world`, 8084)를 같은 파일에 둔다. 클러스터 밖에서 이 포트에 닿는 곳은 관측 구역뿐이다. `-1` server의 `/var/lib/rancher/k3s/server/manifests/orbit-argocd-metrics.yaml`을 k3s가 적용한다.
 
 | 항목 | 값 |
 | --- | --- |
-| 대상 | application controller (`targetPort: metrics`, 8082) |
-| 포트 | NodePort `31082` (`group_vars/all/main.yml`의 `argocd_metrics_nodeport`). 수집은 클러스터 VIP `10.10.<구역>.100:31082` |
+| 대상 | application controller (`targetPort: metrics`, 8082), repo-server (`targetPort: metrics`, 8084) |
+| 포트 | controller NodePort `31082` (`group_vars/all/main.yml`의 `argocd_metrics_nodeport`), repo-server NodePort `31084` (`argocd_repo_metrics_nodeport`). 수집은 클러스터 VIP `10.10.<구역>.100:31082`(job `argocd`), `:31084`(job `argocd-repo-server`) |
 | 접근 | 클러스터 구역 밖에서는 관측 구역 VM(metric 등)만 직접 닿고 다른 구역은 방화벽이 막음 ([네트워크 문서](network.md)). 인증 없음. 지표에는 Application 이름, Sync·Health, 공개 저장소 주소만 있음 |
-| 주요 지표 | `argocd_app_info` (라벨 `name`, `project`, `sync_status`, `health_status`), `argocd_app_sync_total` (라벨 `phase`) |
+| 주요 지표 | `argocd_app_info` (라벨 `name`, `project`, `sync_status`, `health_status`, `operation`: Sync 진행 중이면 `sync`), `argocd_app_sync_total` (라벨 `phase`), `argocd_git_request_total`·`argocd_git_request_duration_seconds` (라벨 `request_type`: 새 커밋 확인 `ls-remote`, 내려받기 `fetch`) |
+| Git 확인 주기 | chart 기본값. controller가 Application마다 120초(`timeout.reconciliation`)에 0~60초 흔들림(`timeout.reconciliation.jitter`)을 더한 간격으로 다시 비교하고, repo-server는 `ls-remote` 결과를 같은 120초 동안 재사용함. 그래서 실제 `ls-remote`는 보통 120~180초마다 한 번이고, 지표에는 실제 요청만 셈. 대시보드의 "다음 Git 확인까지 (예상)"은 180초에서 지난 시간을 뺀 값 |
 
 ```bash
-sudo k3s kubectl -n argocd get svc argocd-metrics-nodeport                # NodePort 31082
-curl -s http://10.10.41.100:31082/metrics | grep -c '^argocd_app_info'    # metric VM에서. Application 수
+sudo k3s kubectl -n argocd get svc argocd-metrics-nodeport argocd-repo-server-metrics-nodeport   # NodePort 31082, 31084
+curl -s http://10.10.41.100:31082/metrics | grep -c '^argocd_app_info'            # metric VM에서. Application 수
+curl -s http://10.10.41.100:31084/metrics | grep -c '^argocd_git_request_total'   # metric VM에서. 1 이상
 ```
 
 ## 허용 범위 넓히기

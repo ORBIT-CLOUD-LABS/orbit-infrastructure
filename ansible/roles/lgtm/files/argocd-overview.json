@@ -31,7 +31,7 @@
         "spec": {
           "id": 1,
           "title": "수집 상태",
-          "description": "Prometheus가 클러스터마다 Argo CD 지표(VIP의 NodePort)를 읽고 있는지",
+          "description": "metric이 클러스터마다 Argo CD 지표를 읽고 있는지. 초록 '수집 중'이면 정상, 빨강 '끊김'이면 지표를 못 읽음(그 클러스터의 Argo CD나 VIP를 확인)",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -48,12 +48,72 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "up{job=\"argocd\"}",
+                        "expr": "up{job=\"argocd\", cluster=\"ota-main\"}",
                         "instant": true,
-                        "legendFormat": "{{cluster}}"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "up{job=\"argocd\", cluster=\"ota-sub\"}",
+                        "instant": true,
+                        "legendFormat": "OTA(S)"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "up{job=\"argocd\", cluster=\"cdn-main\"}",
+                        "instant": true,
+                        "legendFormat": "CDN(M)"
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "up{job=\"argocd\", cluster=\"cdn-sub\"}",
+                        "instant": true,
+                        "legendFormat": "CDN(S)"
+                      }
+                    },
+                    "refId": "D",
                     "hidden": false
                   }
                 }
@@ -93,7 +153,7 @@
                       "type": "value",
                       "options": {
                         "0": {
-                          "text": "수집 안 됨",
+                          "text": "끊김",
                           "color": "red",
                           "index": 0
                         },
@@ -133,7 +193,7 @@
         "spec": {
           "id": 2,
           "title": "Synced 아닌 Application 수",
-          "description": "클러스터별로 Sync 상태가 Synced가 아닌 Application 수",
+          "description": "Git 내용과 클러스터가 다른(OutOfSync) Application 수. 색 없는 0이면 정상, 주황이면 아래 Application 상태 표에서 Sync가 주황인 것을 찾음. push 직후 잠깐 1이 되는 것은 정상(곧 배포됨)",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -150,12 +210,72 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by (cluster) (argocd_app_info{job=\"argocd\", sync_status!=\"Synced\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\"}) * 0",
+                        "expr": "sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-main\", sync_status!=\"Synced\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-main\"}) * 0",
                         "instant": true,
-                        "legendFormat": "{{cluster}}"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-sub\", sync_status!=\"Synced\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-sub\"}) * 0",
+                        "instant": true,
+                        "legendFormat": "OTA(S)"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-main\", sync_status!=\"Synced\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-main\"}) * 0",
+                        "instant": true,
+                        "legendFormat": "CDN(M)"
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-sub\", sync_status!=\"Synced\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-sub\"}) * 0",
+                        "instant": true,
+                        "legendFormat": "CDN(S)"
+                      }
+                    },
+                    "refId": "D",
                     "hidden": false
                   }
                 }
@@ -197,12 +317,12 @@
                     "mode": "absolute",
                     "steps": [
                       {
-                        "value": null,
-                        "color": "green"
+                        "color": "transparent",
+                        "value": 0
                       },
                       {
-                        "value": 1,
-                        "color": "red"
+                        "color": "orange",
+                        "value": 1
                       }
                     ]
                   }
@@ -218,7 +338,7 @@
         "spec": {
           "id": 3,
           "title": "Healthy 아닌 Application 수",
-          "description": "클러스터별로 Health가 Healthy가 아닌 Application 수",
+          "description": "정상 동작하지 않는 Application 수. 색 없는 0이면 정상, 빨강이면 아래 Application 상태 표에서 Health가 Healthy가 아닌 것을 봄",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -235,12 +355,72 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by (cluster) (argocd_app_info{job=\"argocd\", health_status!=\"Healthy\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\"}) * 0",
+                        "expr": "sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-main\", health_status!=\"Healthy\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-main\"}) * 0",
                         "instant": true,
-                        "legendFormat": "{{cluster}}"
+                        "legendFormat": "OTA(M)"
                       }
                     },
                     "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-sub\", health_status!=\"Healthy\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-sub\"}) * 0",
+                        "instant": true,
+                        "legendFormat": "OTA(S)"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-main\", health_status!=\"Healthy\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-main\"}) * 0",
+                        "instant": true,
+                        "legendFormat": "CDN(M)"
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-sub\", health_status!=\"Healthy\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-sub\"}) * 0",
+                        "instant": true,
+                        "legendFormat": "CDN(S)"
+                      }
+                    },
+                    "refId": "D",
                     "hidden": false
                   }
                 }
@@ -282,12 +462,12 @@
                     "mode": "absolute",
                     "steps": [
                       {
-                        "value": null,
-                        "color": "green"
+                        "color": "transparent",
+                        "value": 0
                       },
                       {
-                        "value": 1,
-                        "color": "red"
+                        "color": "red",
+                        "value": 1
                       }
                     ]
                   }
@@ -303,7 +483,7 @@
         "spec": {
           "id": 4,
           "title": "Application 상태",
-          "description": "클러스터별 Application의 Sync·Health. Argo CD application controller의 argocd_app_info 지표",
+          "description": "Application마다 한 줄. Sync는 Git과 클러스터가 같은지: 초록 Synced(같음), 주황 OutOfSync(다름. 곧 배포되거나 확인 필요), 빨강 Unknown(비교 실패). Health는 동작 상태: 초록 Healthy, 파랑 Progressing(시작 중), 보라 Suspended(멈춤), 주황 Missing(리소스 없음), 빨강 Degraded·Unknown(문제). 진행 중 작업: 파랑 '배포 중', 주황 '삭제 중', '-'는 없음",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -320,7 +500,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "argocd_app_info{job=\"argocd\"}",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(argocd_app_info{job=\"argocd\"}, \"n\", \"1\", \"cluster\", \"ota-main\"), \"n\", \"2\", \"cluster\", \"ota-sub\"), \"n\", \"3\", \"cluster\", \"cdn-main\"), \"n\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -332,6 +512,20 @@
                 }
               ],
               "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "sortBy",
+                  "spec": {
+                    "options": {
+                      "fields": {},
+                      "sort": [
+                        {
+                          "field": "n"
+                        }
+                      ]
+                    }
+                  }
+                },
                 {
                   "kind": "Transformation",
                   "group": "organize",
@@ -346,7 +540,7 @@
                         "namespace": true,
                         "repo": true,
                         "dest_server": true,
-                        "operation": true
+                        "n": true
                       },
                       "indexByName": {
                         "cluster": 0,
@@ -355,7 +549,8 @@
                         "dest_namespace": 3,
                         "sync_status": 4,
                         "health_status": 5,
-                        "autosync_enabled": 6
+                        "operation": 6,
+                        "autosync_enabled": 7
                       },
                       "renameByName": {
                         "cluster": "클러스터",
@@ -364,7 +559,8 @@
                         "dest_namespace": "namespace",
                         "sync_status": "Sync",
                         "health_status": "Health",
-                        "autosync_enabled": "자동 Sync"
+                        "autosync_enabled": "자동 Sync",
+                        "operation": "진행 중 작업"
                       }
                     }
                   }
@@ -388,13 +584,7 @@
                   ],
                   "countRows": false,
                   "fields": ""
-                },
-                "sortBy": [
-                  {
-                    "displayName": "클러스터",
-                    "desc": false
-                  }
-                ]
+                }
               },
               "fieldConfig": {
                 "defaults": {
@@ -496,6 +686,50 @@
                         }
                       }
                     ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "진행 중 작업"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "special",
+                            "options": {
+                              "match": "empty",
+                              "result": {
+                                "text": "-",
+                                "index": 0
+                              }
+                            }
+                          },
+                          {
+                            "type": "value",
+                            "options": {
+                              "sync": {
+                                "text": "배포 중",
+                                "color": "blue",
+                                "index": 1
+                              },
+                              "delete": {
+                                "text": "삭제 중",
+                                "color": "orange",
+                                "index": 2
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      }
+                    ]
                   }
                 ]
               }
@@ -508,7 +742,7 @@
         "spec": {
           "id": 5,
           "title": "Sync 결과 (선택한 기간)",
-          "description": "선택한 기간 안에 끝난 Sync를 결과(Succeeded, Failed, Error)별로 셈. 0이 아닌 Failed·Error가 있으면 그 Application을 확인",
+          "description": "선택한 기간 안에 끝난 Sync를 결과별로 셈. 초록 Succeeded(성공), 빨강 Failed·Error(실패, 그 Application을 확인), 주황 Terminating(중단 중), 파랑 Running(진행 중)",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -525,7 +759,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by (cluster, name, phase) (increase(argocd_app_sync_total{job=\"argocd\"}[$__range])) > 0",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, name, phase) (increase(argocd_app_sync_total{job=\"argocd\"}[$__range])) > 0, \"n\", \"1\", \"cluster\", \"ota-main\"), \"n\", \"2\", \"cluster\", \"ota-sub\"), \"n\", \"3\", \"cluster\", \"cdn-main\"), \"n\", \"4\", \"cluster\", \"cdn-sub\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "instant": true,
                         "legendFormat": "",
                         "format": "table"
@@ -539,11 +773,26 @@
               "transformations": [
                 {
                   "kind": "Transformation",
+                  "group": "sortBy",
+                  "spec": {
+                    "options": {
+                      "fields": {},
+                      "sort": [
+                        {
+                          "field": "n"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
                   "group": "organize",
                   "spec": {
                     "options": {
                       "excludeByName": {
-                        "Time": true
+                        "Time": true,
+                        "n": true
                       },
                       "indexByName": {
                         "cluster": 0,
@@ -579,13 +828,7 @@
                   ],
                   "countRows": false,
                   "fields": ""
-                },
-                "sortBy": [
-                  {
-                    "displayName": "phase",
-                    "desc": false
-                  }
-                ]
+                }
               },
               "fieldConfig": {
                 "defaults": {
@@ -653,6 +896,560 @@
             }
           }
         }
+      },
+      "panel-6": {
+        "kind": "Panel",
+        "spec": {
+          "id": 6,
+          "title": "지금 배포 중 (Sync 진행)",
+          "description": "지금 Git 내용을 클러스터에 적용(Sync)하고 있는 Application 수. 색 없는 '대기'면 하는 일 없음, 파랑 숫자면 배포 중(아래 Application 상태 표의 '진행 중 작업'에서 어느 것인지 봄)",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "count by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-main\", operation!=\"\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-main\"}) * 0",
+                        "instant": true,
+                        "legendFormat": "OTA(M)"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "count by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-sub\", operation!=\"\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-sub\"}) * 0",
+                        "instant": true,
+                        "legendFormat": "OTA(S)"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "count by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-main\", operation!=\"\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-main\"}) * 0",
+                        "instant": true,
+                        "legendFormat": "CDN(M)"
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "count by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-sub\", operation!=\"\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-sub\"}) * 0",
+                        "instant": true,
+                        "legendFormat": "CDN(S)"
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value_and_name",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "transparent",
+                        "value": 0
+                      },
+                      {
+                        "color": "blue",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  "mappings": [
+                    {
+                      "type": "value",
+                      "options": {
+                        "0": {
+                          "text": "대기",
+                          "index": 0
+                        }
+                      }
+                    }
+                  ]
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-7": {
+        "kind": "Panel",
+        "spec": {
+          "id": 7,
+          "title": "마지막 Git 확인",
+          "description": "Argo CD가 Git 저장소에 새 커밋이 있는지 마지막으로 물어본 뒤 지난 초. 1초마다 늘다가 보통 120~180초 사이에 0으로 돌아감. 초록이면 정상, 240초를 넘으면 주황, 400초를 넘으면 빨강(확인이 늦어짐, repo-server를 확인). 지표는 5초마다 모아서 몇 초 차이가 날 수 있음",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "time() - max by (cluster) (max_over_time(timestamp(changes(argocd_git_request_total{job=\"argocd-repo-server\", cluster=\"ota-main\", request_type=\"ls-remote\"}[10s]) > 0)[15m:5s]))",
+                        "instant": true,
+                        "legendFormat": "OTA(M)"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "time() - max by (cluster) (max_over_time(timestamp(changes(argocd_git_request_total{job=\"argocd-repo-server\", cluster=\"ota-sub\", request_type=\"ls-remote\"}[10s]) > 0)[15m:5s]))",
+                        "instant": true,
+                        "legendFormat": "OTA(S)"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "time() - max by (cluster) (max_over_time(timestamp(changes(argocd_git_request_total{job=\"argocd-repo-server\", cluster=\"cdn-main\", request_type=\"ls-remote\"}[10s]) > 0)[15m:5s]))",
+                        "instant": true,
+                        "legendFormat": "CDN(M)"
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "time() - max by (cluster) (max_over_time(timestamp(changes(argocd_git_request_total{job=\"argocd-repo-server\", cluster=\"cdn-sub\", request_type=\"ls-remote\"}[10s]) > 0)[15m:5s]))",
+                        "instant": true,
+                        "legendFormat": "CDN(S)"
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value_and_name",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "suffix:초 전",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "orange",
+                        "value": 240
+                      },
+                      {
+                        "color": "red",
+                        "value": 400
+                      }
+                    ]
+                  },
+                  "mappings": [],
+                  "noValue": "15분 넘게 없음"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-8": {
+        "kind": "Panel",
+        "spec": {
+          "id": 8,
+          "title": "다음 Git 확인까지",
+          "description": "늦어도 이 초 안에 다음 Git 확인을 함(180초 = 기본 주기 120초 + 흔들림 최대 60초 기준 예상값). '곧'이면 지금쯤 확인함. push를 바로 반영하려면 Argo CD 화면에서 Refresh",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "clamp_min(180 - (time() - max by (cluster) (max_over_time(timestamp(changes(argocd_git_request_total{job=\"argocd-repo-server\", cluster=\"ota-main\", request_type=\"ls-remote\"}[10s]) > 0)[15m:5s]))), 0)",
+                        "instant": true,
+                        "legendFormat": "OTA(M)"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "clamp_min(180 - (time() - max by (cluster) (max_over_time(timestamp(changes(argocd_git_request_total{job=\"argocd-repo-server\", cluster=\"ota-sub\", request_type=\"ls-remote\"}[10s]) > 0)[15m:5s]))), 0)",
+                        "instant": true,
+                        "legendFormat": "OTA(S)"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "clamp_min(180 - (time() - max by (cluster) (max_over_time(timestamp(changes(argocd_git_request_total{job=\"argocd-repo-server\", cluster=\"cdn-main\", request_type=\"ls-remote\"}[10s]) > 0)[15m:5s]))), 0)",
+                        "instant": true,
+                        "legendFormat": "CDN(M)"
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "clamp_min(180 - (time() - max by (cluster) (max_over_time(timestamp(changes(argocd_git_request_total{job=\"argocd-repo-server\", cluster=\"cdn-sub\", request_type=\"ls-remote\"}[10s]) > 0)[15m:5s]))), 0)",
+                        "instant": true,
+                        "legendFormat": "CDN(S)"
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value_and_name",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "suffix:초 뒤",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "blue",
+                        "value": 0
+                      }
+                    ]
+                  },
+                  "mappings": [
+                    {
+                      "options": {
+                        "0": {
+                          "index": 0,
+                          "text": "곧"
+                        }
+                      },
+                      "type": "value"
+                    }
+                  ],
+                  "noValue": "-"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-9": {
+        "kind": "Panel",
+        "spec": {
+          "id": 9,
+          "title": "Git 요청 (1분마다)",
+          "description": "1분마다 repo-server가 Git 저장소에 보낸 요청 수. 선(ls-remote)은 새 커밋이 있는지 확인한 횟수로 클러스터마다 2~3분에 한 번씩 올라감. 막대(fetch)는 새 커밋을 실제로 내려받은 횟수로, push한 뒤 배포할 변경이 생겼을 때만 나타남",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, request_type) (increase(argocd_git_request_total{job=\"argocd-repo-server\"}[1m])), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "instant": false,
+                        "legendFormat": "{{cluster}} {{request_type}}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true,
+                  "calcs": [
+                    "sum"
+                  ]
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "min": 0,
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineWidth": 1,
+                    "fillOpacity": 10,
+                    "showPoints": "never",
+                    "spanNulls": false
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": ".* fetch$"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.drawStyle",
+                        "value": "bars"
+                      },
+                      {
+                        "id": "custom.fillOpacity",
+                        "value": 80
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -664,7 +1461,7 @@
             "spec": {
               "x": 0,
               "y": 0,
-              "width": 8,
+              "width": 6,
               "height": 5,
               "element": {
                 "kind": "ElementReference",
@@ -675,9 +1472,48 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 8,
+              "x": 6,
               "y": 0,
-              "width": 8,
+              "width": 6,
+              "height": 5,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-6"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 12,
+              "y": 0,
+              "width": 12,
+              "height": 15,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-9"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 5,
+              "width": 6,
+              "height": 5,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-8"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 6,
+              "y": 5,
+              "width": 6,
               "height": 5,
               "element": {
                 "kind": "ElementReference",
@@ -688,9 +1524,22 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 16,
-              "y": 0,
-              "width": 8,
+              "x": 0,
+              "y": 10,
+              "width": 6,
+              "height": 5,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-7"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 6,
+              "y": 10,
+              "width": 6,
               "height": 5,
               "element": {
                 "kind": "ElementReference",
@@ -702,12 +1551,12 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 5,
+              "y": 15,
               "width": 24,
-              "height": 14,
+              "height": 11,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-4"
+                "name": "panel-5"
               }
             }
           },
@@ -715,12 +1564,12 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 19,
+              "y": 26,
               "width": 24,
-              "height": 8,
+              "height": 20,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-5"
+                "name": "panel-4"
               }
             }
           }
@@ -737,8 +1586,10 @@
       "timezone": "browser",
       "from": "now-24h",
       "to": "now",
-      "autoRefresh": "5s",
+      "autoRefresh": "1s",
       "autoRefreshIntervals": [
+        "1s",
+        "5s",
         "30s",
         "1m",
         "5m",

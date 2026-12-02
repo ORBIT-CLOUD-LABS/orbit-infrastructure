@@ -37,3 +37,11 @@ scrape_configs:
       - targets: ["{{ hostvars[groups[group][0]].k3s_vip }}:{{ argocd_metrics_nodeport }}"]
         labels: { cluster: "{{ hostvars[groups[group][0]].k3s_cluster_name }}" }
 {% endfor %}
+
+  # 클러스터마다 Argo CD repo-server 지표 (VIP의 NodePort). Git 확인(ls-remote)·내려받기(fetch) 요청
+  - job_name: argocd-repo-server
+    static_configs:
+{% for group in lgtm_argocd_cluster_groups %}
+      - targets: ["{{ hostvars[groups[group][0]].k3s_vip }}:{{ argocd_repo_metrics_nodeport }}"]
+        labels: { cluster: "{{ hostvars[groups[group][0]].k3s_cluster_name }}" }
+{% endfor %}

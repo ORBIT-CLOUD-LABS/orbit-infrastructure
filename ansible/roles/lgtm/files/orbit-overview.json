@@ -48,7 +48,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "max by (instance, nodename) ((max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0 + on(instance) (max by(instance) (up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}) or on(instance) (max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0))) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[7d])))",
+                        "expr": "label_replace(label_replace(max by (instance, nodename) ((max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0 + on(instance) (max by(instance) (up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}) or on(instance) (max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0))) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[7d]))), \"nodename\", \"$1(M)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-1\"), \"nodename\", \"$1(S)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-2\")",
                         "instant": true,
                         "legendFormat": "{{nodename}}"
                       }
@@ -90,8 +90,8 @@
             "version": "13.2.6",
             "spec": {
               "options": {
-                "colorMode": "background",
-                "graphMode": "none",
+                "colorMode": "value",
+                "graphMode": "area",
                 "justifyMode": "center",
                 "orientation": "auto",
                 "percentChangeColorMode": "standard",
@@ -115,12 +115,12 @@
                       "type": "value",
                       "options": {
                         "0": {
-                          "text": "꺼짐",
+                          "text": "OFF",
                           "color": "red",
                           "index": 0
                         },
                         "1": {
-                          "text": "켜짐",
+                          "text": "ON",
                           "color": "green",
                           "index": 1
                         }
@@ -172,7 +172,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "max by (instance, nodename) ((max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0 - 1 + on(instance) ((((1 - avg by(instance)(rate(node_cpu_seconds_total{mode=\"idle\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[$__rate_interval]))) * 100) + 1) and on(instance) (up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"} == 1) or on(instance) (max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0))) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[7d])))",
+                        "expr": "label_replace(label_replace(max by (instance, nodename) ((max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0 - 1 + on(instance) ((((1 - avg by(instance)(rate(node_cpu_seconds_total{mode=\"idle\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[$__rate_interval]))) * 100) + 1) and on(instance) (up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"} == 1) or on(instance) (max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0))) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[7d]))), \"nodename\", \"$1(M)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-1\"), \"nodename\", \"$1(S)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-2\")",
                         "instant": true,
                         "legendFormat": "{{nodename}}"
                       }
@@ -268,13 +268,16 @@
                       },
                       {
                         "value": 70,
-                        "color": "yellow"
+                        "color": "orange"
                       },
                       {
                         "value": 85,
                         "color": "red"
                       }
                     ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
                   }
                 },
                 "overrides": []
@@ -305,7 +308,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "max by (instance, nodename) ((max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0 - 1 + on(instance) ((((1 - node_memory_MemAvailable_bytes{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"} / node_memory_MemTotal_bytes{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}) * 100) + 1) and on(instance) (up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"} == 1) or on(instance) (max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0))) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[7d])))",
+                        "expr": "label_replace(label_replace(max by (instance, nodename) ((max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0 - 1 + on(instance) ((((1 - node_memory_MemAvailable_bytes{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"} / node_memory_MemTotal_bytes{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}) * 100) + 1) and on(instance) (up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"} == 1) or on(instance) (max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0))) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[7d]))), \"nodename\", \"$1(M)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-1\"), \"nodename\", \"$1(S)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-2\")",
                         "instant": true,
                         "legendFormat": "{{nodename}}"
                       }
@@ -401,13 +404,16 @@
                       },
                       {
                         "value": 70,
-                        "color": "yellow"
+                        "color": "orange"
                       },
                       {
                         "value": 85,
                         "color": "red"
                       }
                     ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
                   }
                 },
                 "overrides": []
@@ -438,7 +444,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "max by (instance, nodename) ((max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0 - 1 + on(instance) ((((1 - node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}) * 100) + 1) and on(instance) (up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"} == 1) or on(instance) (max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0))) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[7d])))",
+                        "expr": "label_replace(label_replace(max by (instance, nodename) ((max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0 - 1 + on(instance) ((((1 - node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}) * 100) + 1) and on(instance) (up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"} == 1) or on(instance) (max by(instance) (max_over_time(up{instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[7d])) * 0))) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[7d]))), \"nodename\", \"$1(M)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-1\"), \"nodename\", \"$1(S)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-2\")",
                         "instant": true,
                         "legendFormat": "{{nodename}}"
                       }
@@ -522,18 +528,18 @@
                     }
                   ],
                   "thresholds": {
-                    "mode": "percentage",
+                    "mode": "absolute",
                     "steps": [
                       {
                         "value": 0,
                         "color": "green"
                       },
                       {
-                        "value": 60,
+                        "value": 70,
                         "color": "orange"
                       },
                       {
-                        "value": 80,
+                        "value": 85,
                         "color": "red"
                       }
                     ]
@@ -570,7 +576,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by(instance)(rate(node_network_receive_bytes_total{device!~\"lo|veth.*|docker.*|br.*|cilium.*|lxc.*\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[$__rate_interval])) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[1d]))",
+                        "expr": "label_replace(label_replace(sum by(instance)(rate(node_network_receive_bytes_total{device!~\"lo|veth.*|docker.*|br.*|cilium.*|lxc.*\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[$__rate_interval])) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[1d])), \"nodename\", \"$1(M)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-1\"), \"nodename\", \"$1(S)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-2\")",
                         "legendFormat": "{{nodename}} 받기",
                         "range": true
                       }
@@ -590,7 +596,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "- sum by(instance)(rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|docker.*|br.*|cilium.*|lxc.*\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[$__rate_interval])) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[1d]))",
+                        "expr": "label_replace(label_replace(- sum by(instance)(rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|docker.*|br.*|cilium.*|lxc.*\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[$__rate_interval])) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[1d])), \"nodename\", \"$1(M)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-1\"), \"nodename\", \"$1(S)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-2\")",
                         "legendFormat": "{{nodename}} 보내기",
                         "range": true
                       }
@@ -704,7 +710,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by(instance)(rate(node_disk_read_bytes_total{device!~\"loop.*|ram.*|dm-.*|sr.*|zram.*\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[$__rate_interval])) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[1d]))",
+                        "expr": "label_replace(label_replace(sum by(instance)(rate(node_disk_read_bytes_total{device!~\"loop.*|ram.*|dm-.*|sr.*|zram.*\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[$__rate_interval])) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[1d])), \"nodename\", \"$1(M)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-1\"), \"nodename\", \"$1(S)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-2\")",
                         "legendFormat": "{{nodename}} 읽기",
                         "range": true
                       }
@@ -724,7 +730,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "- sum by(instance)(rate(node_disk_written_bytes_total{device!~\"loop.*|ram.*|dm-.*|sr.*|zram.*\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[$__rate_interval])) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[1d]))",
+                        "expr": "label_replace(label_replace(- sum by(instance)(rate(node_disk_written_bytes_total{device!~\"loop.*|ram.*|dm-.*|sr.*|zram.*\",instance!~\"10\\\\.10\\\\.0\\\\.20[0-5]:.*\",job=\"node\"}[$__rate_interval])) * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\"}[1d])), \"nodename\", \"$1(M)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-1\"), \"nodename\", \"$1(S)\", \"nodename\", \"(fw|rp-core|rp-ota|rp-cdn)-2\")",
                         "legendFormat": "{{nodename}} 쓰기",
                         "range": true
                       }
@@ -880,8 +886,8 @@
             "version": "13.2.6",
             "spec": {
               "options": {
-                "colorMode": "background",
-                "graphMode": "none",
+                "colorMode": "value",
+                "graphMode": "area",
                 "justifyMode": "center",
                 "orientation": "vertical",
                 "percentChangeColorMode": "standard",
@@ -905,12 +911,12 @@
                       "type": "value",
                       "options": {
                         "0": {
-                          "text": "꺼짐",
+                          "text": "OFF",
                           "color": "red",
                           "index": 0
                         },
                         "1": {
-                          "text": "켜짐",
+                          "text": "ON",
                           "color": "green",
                           "index": 1
                         }
@@ -1058,7 +1064,7 @@
                       },
                       {
                         "value": 70,
-                        "color": "yellow"
+                        "color": "orange"
                       },
                       {
                         "value": 85,
@@ -1067,8 +1073,7 @@
                     ]
                   },
                   "color": {
-                    "mode": "fixed",
-                    "fixedColor": "blue"
+                    "mode": "thresholds"
                   }
                 },
                 "overrides": []
@@ -1195,7 +1200,7 @@
                       },
                       {
                         "value": 75,
-                        "color": "yellow"
+                        "color": "orange"
                       },
                       {
                         "value": 90,
@@ -1204,8 +1209,7 @@
                     ]
                   },
                   "color": {
-                    "mode": "fixed",
-                    "fixedColor": "red"
+                    "mode": "thresholds"
                   }
                 },
                 "overrides": []
@@ -1332,7 +1336,7 @@
                       },
                       {
                         "value": 70,
-                        "color": "yellow"
+                        "color": "orange"
                       },
                       {
                         "value": 85,
@@ -1341,8 +1345,7 @@
                     ]
                   },
                   "color": {
-                    "mode": "fixed",
-                    "fixedColor": "blue"
+                    "mode": "thresholds"
                   }
                 },
                 "overrides": []
@@ -1456,7 +1459,7 @@
                       },
                       {
                         "value": 1,
-                        "color": "yellow"
+                        "color": "orange"
                       },
                       {
                         "value": 100,
@@ -1465,8 +1468,7 @@
                     ]
                   },
                   "color": {
-                    "mode": "thresholds",
-                    "fixedColor": "#ad46ff"
+                    "mode": "thresholds"
                   }
                 },
                 "overrides": []
@@ -1589,13 +1591,16 @@
                       },
                       {
                         "value": 70,
-                        "color": "yellow"
+                        "color": "orange"
                       },
                       {
                         "value": 85,
                         "color": "red"
                       }
                     ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
                   }
                 },
                 "overrides": []
@@ -1872,7 +1877,7 @@
                         "x": 0,
                         "y": 0,
                         "width": 24,
-                        "height": 5,
+                        "height": 6,
                         "element": {
                           "kind": "ElementReference",
                           "name": "panel-17"

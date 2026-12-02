@@ -3,7 +3,7 @@ argocd_chart_repo: https://argoproj.github.io/argo-helm
 argocd_chart_version: 10.11.6              # Argo CD v3.5.6. 버전 고정
 argocd_namespace: argocd
 argocd_manifest: /var/lib/rancher/k3s/server/manifests/orbit-argocd.yaml
-argocd_metrics_manifest: /var/lib/rancher/k3s/server/manifests/orbit-argocd-metrics.yaml   # 지표 NodePort Service (argocd_metrics_nodeport)
+argocd_metrics_manifest: /var/lib/rancher/k3s/server/manifests/orbit-argocd-metrics.yaml   # 지표 NodePort Service (argocd_metrics_nodeport, argocd_repo_metrics_nodeport)
 argocd_ready_retries: 60                   # 설치 대기 (10초 간격, 10분). 처음엔 이미지 받는 시간이 걸림
 
 # 리소스: 합계 요청 약 0.5 CPU / 1Gi, 메모리 상한 약 2Gi (orbit docs/infrastructure.md의 1 CPU / 2Gi 안)
