@@ -175,6 +175,55 @@
         WAZUH_MANAGER: "{{ wazuh_manager_address }}"
         WAZUH_AGENT_NAME: "{{ inventory_hostname }}"
 
+- name: Vault 감사 로그 수집 설정
+  when:
+    - inventory_hostname == 'vault'
+    - not ansible_check_mode or wazuh_agent_package.rc == 0
+  block:
+    - name: Vault 감사 로그를 JSON으로 수집
+      ansible.builtin.blockinfile:
+        path: /var/ossec/etc/ossec.conf
+        insertbefore: '^\s*</ossec_config>\s*$'
+        marker: '  <!-- {mark} ANSIBLE MANAGED Vault audit localfile -->'
+        block: |
+          <localfile>
+            <location>/var/log/vault/audit.log</location>
+            <log_format>json</log_format>
+          </localfile>
+        backup: true
+      register: wazuh_agent_audit_config
+      diff: false
+
+    - name: 설정이 바뀌면 검사 후 Agent 재시작
+      when:
+        - wazuh_agent_audit_config.changed
+        - not ansible_check_mode
+      block:
+        - name: Logcollector 설정 검사
+          ansible.builtin.command: /var/ossec/bin/wazuh-logcollector -t
+          changed_when: false
+
+        - name: Agent 재시작
+          ansible.builtin.systemd_service:
+            name: wazuh-agent
+            state: restarted
+      rescue:
+        - name: 기존 설정 복원
+          ansible.builtin.copy:
+            src: "{{ wazuh_agent_audit_config.backup_file }}"
+            dest: /var/ossec/etc/ossec.conf
+            remote_src: true
+            mode: preserve
+
+        - name: 기존 설정으로 Agent 재시작
+          ansible.builtin.systemd_service:
+            name: wazuh-agent
+            state: restarted
+
+        - name: 검사 또는 재시작 실패 보고
+          ansible.builtin.fail:
+            msg: Vault 감사 로그 설정 적용이 실패해 이전 설정을 복원했습니다.
+
 - name: Agent 서비스 자동 시작 설정 및 실행
   ansible.builtin.systemd_service:
     name: wazuh-agent
