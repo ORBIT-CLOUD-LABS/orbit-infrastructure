@@ -3959,6 +3959,471 @@
             }
           }
         }
+      },
+      "panel-28": {
+        "kind": "Panel",
+        "spec": {
+          "id": 28,
+          "title": "노드별 자원 할당 (요청·제한·사용 / 할당 가능)",
+          "description": "노드마다 할당 가능한 CPU·메모리(allocatable)와, 그 노드에 올라간 Pending·Running 파드의 요청(requests)·제한(limits) 합, 실제 사용량을 할당 가능 대비 비율로 본다. 제한은 100%를 넘을 수 있다(오버커밋)",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_node_status_allocatable{resource=\"cpu\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "instant": true,
+                        "legendFormat": "",
+                        "format": "table"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_pod_container_resource_requests{resource=\"cpu\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"cpu\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "instant": true,
+                        "legendFormat": "",
+                        "format": "table"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_pod_container_resource_limits{resource=\"cpu\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"cpu\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "instant": true,
+                        "legendFormat": "",
+                        "format": "table"
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (rate(container_cpu_usage_seconds_total{container!=\"\", pod!=\"\"}[2m]))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"cpu\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "instant": true,
+                        "legendFormat": "",
+                        "format": "table"
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_node_status_allocatable{resource=\"memory\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "instant": true,
+                        "legendFormat": "",
+                        "format": "table"
+                      }
+                    },
+                    "refId": "E",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_pod_container_resource_requests{resource=\"memory\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"memory\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "instant": true,
+                        "legendFormat": "",
+                        "format": "table"
+                      }
+                    },
+                    "refId": "F",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (kube_pod_container_resource_limits{resource=\"memory\"} * on (cluster, namespace, pod) group_left () (kube_pod_status_phase{phase=~\"Pending|Running\"} == 1))\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"memory\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "instant": true,
+                        "legendFormat": "",
+                        "format": "table"
+                      }
+                    },
+                    "refId": "G",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, node) (container_memory_working_set_bytes{container!=\"\", pod!=\"\"})\n/ on (cluster, node) sum by (cluster, node) (kube_node_status_allocatable{resource=\"memory\"}), \"order\", \"1\", \"cluster\", \"ota-main\"), \"order\", \"2\", \"cluster\", \"ota-sub\"), \"order\", \"3\", \"cluster\", \"cdn-main\"), \"order\", \"4\", \"cluster\", \"cdn-sub\")",
+                        "instant": true,
+                        "legendFormat": "",
+                        "format": "table"
+                      }
+                    },
+                    "refId": "H",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "merge",
+                  "spec": {
+                    "options": {}
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "sortBy",
+                  "spec": {
+                    "options": {
+                      "fields": {},
+                      "sort": [
+                        {
+                          "field": "node"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "sortBy",
+                  "spec": {
+                    "options": {
+                      "fields": {},
+                      "sort": [
+                        {
+                          "field": "order"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "includeByName": {
+                        "cluster": true,
+                        "node": true,
+                        "Value #A": true,
+                        "Value #B": true,
+                        "Value #C": true,
+                        "Value #D": true,
+                        "Value #E": true,
+                        "Value #F": true,
+                        "Value #G": true,
+                        "Value #H": true
+                      },
+                      "indexByName": {
+                        "cluster": 0,
+                        "node": 1,
+                        "Value #A": 2,
+                        "Value #B": 3,
+                        "Value #C": 4,
+                        "Value #D": 5,
+                        "Value #E": 6,
+                        "Value #F": 7,
+                        "Value #G": 8,
+                        "Value #H": 9
+                      },
+                      "renameByName": {
+                        "cluster": "클러스터",
+                        "node": "노드",
+                        "Value #A": "CPU 할당 가능",
+                        "Value #B": "CPU 요청",
+                        "Value #C": "CPU 제한",
+                        "Value #D": "CPU 사용",
+                        "Value #E": "메모리 할당 가능",
+                        "Value #F": "메모리 요청",
+                        "Value #G": "메모리 제한",
+                        "Value #H": "메모리 사용"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "showHeader": true,
+                "cellHeight": "sm",
+                "footer": {
+                  "show": false,
+                  "reducer": [
+                    "sum"
+                  ],
+                  "countRows": false,
+                  "fields": ""
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "inspect": false,
+                    "filterable": true,
+                    "footer": {
+                      "reducers": []
+                    }
+                  },
+                  "decimals": 0,
+                  "color": {
+                    "mode": "fixed",
+                    "fixedColor": "text"
+                  },
+                  "noValue": "-",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "text",
+                        "value": 0
+                      }
+                    ]
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 할당 가능"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "suffix: 코어"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 할당 가능"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "^(CPU|메모리) (요청|사용)$"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "percentunit"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "min",
+                        "value": 0
+                      },
+                      {
+                        "id": "max",
+                        "value": 1
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "thresholds"
+                        }
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "orange",
+                              "value": 0.7
+                            },
+                            {
+                              "color": "red",
+                              "value": 0.9
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "gauge",
+                          "mode": "basic",
+                          "valueDisplayMode": "text"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": "^(CPU|메모리) 제한$"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "percentunit"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "min",
+                        "value": 0
+                      },
+                      {
+                        "id": "max",
+                        "value": 1
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "thresholds"
+                        }
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green",
+                              "value": 0
+                            },
+                            {
+                              "color": "orange",
+                              "value": 1
+                            },
+                            {
+                              "color": "red",
+                              "value": 1.5
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "gauge",
+                          "mode": "basic",
+                          "valueDisplayMode": "text"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -4300,6 +4765,19 @@
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-27"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 152,
+              "width": 24,
+              "height": 16,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-28"
               }
             }
           }
