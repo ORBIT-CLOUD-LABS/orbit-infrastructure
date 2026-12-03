@@ -1,0 +1,131 @@
+# GitHub 팀 로그인 (oauth2-proxy). auth: true 사이트가 있는 쌍(rp_core)에만 (docs/reverse-proxy.md)
+- name: oauth2-proxy 비밀값 읽기 (Vault)
+  ansible.builtin.uri:
+    url: "{{ hvault_addr }}/v1/{{ hvault_kv_mount }}/data/{{ rproxy_oauth2_vault_path }}"
+    headers:
+      X-Vault-Token: "{{ lookup('ansible.builtin.env', 'VAULT_TOKEN') }}"
+    ca_path: "{{ hvault_tls_dir }}/vault-ca.crt"
+    status_code: [200, 403, 404, 503]
+  # Vault 호스트에서 읽음. rp 구역에서 Vault로 가는 통신은 방화벽이 허용하지 않음
+  delegate_to: "{{ hvault_host }}"
+  become: false
+  register: rproxy_oauth2_vault
+  check_mode: false   # 읽기만 함
+  no_log: true
+
+- name: 비밀값이 있어야 함
+  ansible.builtin.assert:
+    that:
+      - rproxy_oauth2_vault.status == 200
+      - (rproxy_oauth2_vault.json.data.data.client_id | default('')) | length > 0
+      - (rproxy_oauth2_vault.json.data.data.client_secret | default('')) | length > 0
+      - (rproxy_oauth2_vault.json.data.data.cookie_secret | default('')) | length in [16, 24, 32, 44]
+    fail_msg: >-
+      {{ 'Vault가 sealed 상태. 먼저 unseal' if rproxy_oauth2_vault.status == 503
+         else ('VAULT_TOKEN이 없거나 만료됨, 또는 ' ~ rproxy_oauth2_vault_path ~ ' 읽기 권한 없음' if rproxy_oauth2_vault.status == 403
+         else (hvault_kv_mount ~ '/' ~ rproxy_oauth2_vault_path ~ '에 client_id, client_secret, cookie_secret이 없거나 cookie_secret 길이가 틀림. '
+               ~ 'docs/reverse-proxy.md GitHub 팀 로그인 절대로 먼저 넣기')) }}
+    quiet: true
+
+- name: oauth2-proxy 사용자
+  ansible.builtin.user:
+    name: oauth2-proxy
+    system: true
+    shell: /usr/sbin/nologin
+    home: /nonexistent
+    create_home: false
+
+# 미리보기 첫 실행에서는 사용자와 폴더가 실제로 만들어지지 않으므로 그 뒤를 건너뜀 (tls.yml과 같은 방식)
+- name: 설정 폴더가 있는지
+  ansible.builtin.stat:
+    path: /etc/oauth2-proxy
+  register: rproxy_oauth2_stat
+
+- name: 미리보기에서 건너뛸지
+  ansible.builtin.set_fact:
+    rproxy_oauth2_skip: "{{ ansible_check_mode and not rproxy_oauth2_stat.stat.exists }}"
+
+- name: 건너뛰는 이유
+  ansible.builtin.debug:
+    msg: 미리보기에서 oauth2-proxy 사용자와 폴더가 아직 없어서 설치를 건너뜀. 실제 실행에서는 만든 뒤 진행함
+  when: rproxy_oauth2_skip
+
+- name: 설치
+  when: not rproxy_oauth2_skip
+  block:
+    - name: 설치 폴더
+      ansible.builtin.file:
+        path: "{{ rproxy_oauth2_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    # 릴리스에 같이 올라온 sha256 파일로 확인한 뒤에만 받음
+    - name: 릴리스 받기
+      ansible.builtin.get_url:
+        url: "{{ rproxy_oauth2_url }}/oauth2-proxy-{{ rproxy_oauth2_version }}.{{ rproxy_oauth2_arch }}.tar.gz"
+        checksum: "sha256:{{ rproxy_oauth2_url }}/oauth2-proxy-{{ rproxy_oauth2_version }}.{{ rproxy_oauth2_arch }}.tar.gz-sha256sum.txt"
+        dest: "{{ rproxy_oauth2_dir }}/oauth2-proxy-{{ rproxy_oauth2_version }}.tar.gz"
+        mode: "0644"
+      register: rproxy_oauth2_download
+
+    # 버전마다 폴더가 따로 생김. 중간에 멈춰도 다음 실행에서 다시 풂
+    - name: 실행 파일 풀기
+      ansible.builtin.unarchive:
+        src: "{{ rproxy_oauth2_dir }}/oauth2-proxy-{{ rproxy_oauth2_version }}.tar.gz"
+        dest: "{{ rproxy_oauth2_dir }}"
+        remote_src: true
+        include: ["oauth2-proxy-{{ rproxy_oauth2_version }}.{{ rproxy_oauth2_arch }}/oauth2-proxy"]
+        creates: "{{ rproxy_oauth2_bin }}"
+        owner: root
+        group: root
+      when: not (ansible_check_mode and rproxy_oauth2_download is changed)   # 미리보기에서는 받지 않아 풀 파일이 없음
+      notify: restart oauth2-proxy
+
+    - name: 설정 폴더
+      ansible.builtin.file:
+        path: /etc/oauth2-proxy
+        state: directory
+        owner: root
+        group: oauth2-proxy
+        mode: "0750"
+
+    - name: 설정
+      ansible.builtin.template:
+        src: oauth2-proxy.cfg.j2
+        dest: /etc/oauth2-proxy/oauth2-proxy.cfg
+        owner: root
+        group: oauth2-proxy
+        mode: "0640"
+      notify: restart oauth2-proxy
+
+    - name: 비밀값 (root와 oauth2-proxy만 읽음)
+      ansible.builtin.copy:
+        dest: /etc/oauth2-proxy/oauth2-proxy.env
+        content: |
+          OAUTH2_PROXY_CLIENT_ID={{ rproxy_oauth2_vault.json.data.data.client_id }}
+          OAUTH2_PROXY_CLIENT_SECRET={{ rproxy_oauth2_vault.json.data.data.client_secret }}
+          OAUTH2_PROXY_COOKIE_SECRET={{ rproxy_oauth2_vault.json.data.data.cookie_secret }}
+        owner: root
+        group: oauth2-proxy
+        mode: "0640"
+      no_log: true
+      notify: restart oauth2-proxy
+
+    - name: systemd 서비스
+      ansible.builtin.template:
+        src: oauth2-proxy.service.j2
+        dest: /etc/systemd/system/oauth2-proxy.service
+        owner: root
+        group: root
+        mode: "0644"
+      notify: restart oauth2-proxy
+
+    - name: oauth2-proxy 켜기
+      ansible.builtin.systemd_service:
+        name: oauth2-proxy
+        state: started
+        enabled: true
+        daemon_reload: true
+      when: not ansible_check_mode

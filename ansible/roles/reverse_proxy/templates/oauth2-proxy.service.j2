@@ -1,0 +1,20 @@
+# {{ ansible_managed }}
+[Unit]
+Description=oauth2-proxy (GitHub 팀 로그인, docs/reverse-proxy.md)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=oauth2-proxy
+Group=oauth2-proxy
+EnvironmentFile=/etc/oauth2-proxy/oauth2-proxy.env
+ExecStart={{ rproxy_oauth2_bin }} --config=/etc/oauth2-proxy/oauth2-proxy.cfg
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

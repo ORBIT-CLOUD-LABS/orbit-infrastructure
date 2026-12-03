@@ -22,6 +22,7 @@ rproxy_pair: "{{ group_names | intersect(['rp_core', 'rp_ota', 'rp_cdn']) | firs
 # 서비스 이름 → 위쪽(nginx 뒤 서버). name은 앞부분만 쓰고 뒤에 orbit_domain이 붙음 (kibana → kibana.orbit-labs.space)
 # listen: 받는 VIP. upstream: 넘길 주소. main·backup: Main 클러스터, 응답하지 않을 때만 Sub (upstream backup)
 # 선택: body_max(요청 크기 상한, 없으면 nginx 기본 1m), stream(true면 요청·응답 버퍼링 끔), read_timeout(응답 대기, 없으면 60s)
+#       auth(true면 GitHub 팀 로그인을 먼저 받음. TLS를 끝내는 rp_core에서만, 아래 rproxy_oauth2_*)
 rproxy_sites: []
 
 # ota 사이트 값. 요청이 rp-core와 rp-ota를 모두 지나므로 두 쌍의 group_vars가 이 값을 씀
@@ -45,3 +46,18 @@ rproxy_le_live: "/etc/letsencrypt/live/{{ rproxy_le_cert_name }}"
 rproxy_le_credentials: /etc/letsencrypt/cloudflare.ini
 rproxy_le_propagation: 30                        # TXT 레코드를 만든 뒤 확인을 요청하기까지 기다리는 초
 rproxy_le_vault_path: orbit/infra/cloudflare     # Vault KV. 키 dns_api_token. 발급자가 직접 넣고 role은 읽기만 함
+
+# GitHub 팀 로그인 (oauth2-proxy). rproxy_sites에 auth: true인 사이트가 있는 쌍(rp_core)에만 설치함 (docs/reverse-proxy.md)
+# nginx가 auth_request로 묻고, 로그인하지 않았으면 GitHub 로그인으로 보냄. ORBIT-CLOUD-LABS의 orbit 팀만 통과
+# 두 대가 같은 cookie secret을 써서 VIP가 넘어가도 로그인이 이어짐
+rproxy_oauth2_version: v7.15.6
+rproxy_oauth2_arch: linux-amd64
+rproxy_oauth2_url: "https://github.com/oauth2-proxy/oauth2-proxy/releases/download/{{ rproxy_oauth2_version }}"
+rproxy_oauth2_dir: /opt/oauth2-proxy
+rproxy_oauth2_bin: "{{ rproxy_oauth2_dir }}/oauth2-proxy-{{ rproxy_oauth2_version }}.{{ rproxy_oauth2_arch }}/oauth2-proxy"
+rproxy_oauth2_listen: 127.0.0.1:4180            # nginx만 부름. 바깥으로 열지 않음
+rproxy_oauth2_github_org: "{{ hvault_github_org }}"     # Vault GitHub 로그인과 같은 조직·팀
+rproxy_oauth2_github_team: "{{ hvault_github_team }}"
+rproxy_oauth2_cookie_expire: 168h
+rproxy_oauth2_vault_path: orbit/infra/oauth2-proxy   # Vault KV. 키 client_id, client_secret, cookie_secret. 사람이 넣고 role은 읽기만 함
+rproxy_oauth2_sites: "{{ rproxy_sites | selectattr('auth', 'defined') | selectattr('auth') | map(attribute='name') | list }}"

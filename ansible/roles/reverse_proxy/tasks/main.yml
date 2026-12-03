@@ -41,6 +41,10 @@
   ansible.builtin.include_tasks: tls.yml
   when: rproxy_tls
 
+- name: GitHub 팀 로그인 (auth 사이트가 있는 쌍만)
+  ansible.builtin.include_tasks: oauth2_proxy.yml
+  when: rproxy_oauth2_sites | length > 0
+
 # 미리보기 첫 실행에서는 nginx가 실제로 설치되지 않아 폴더가 없으므로 건너뜀
 - name: nginx 설정 폴더가 있는지
   ansible.builtin.stat:
