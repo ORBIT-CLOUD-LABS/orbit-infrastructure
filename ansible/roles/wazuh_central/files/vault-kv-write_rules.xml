@@ -4,8 +4,8 @@
     <location type="pcre2">(?:^|->\s*)/var/log/vault/audit[.]log$</location>
     <field name="type" type="pcre2">^response$</field>
     <field name="request.path" type="pcre2">^secret/data/orbit/.+$</field>
-    <field name="request.operation" type="pcre2">^(create|update|patch)$</field>
-    <field name="response.data.version" type="pcre2">^[1-9][0-9]*$</field>
-    <description>Vault KV secret write succeeded</description>
+    <field name="request.operation" type="pcre2">^(create|update|patch|delete)$</field>
+    <match type="pcre2">(?x) ^ (?! .* (?: "error"\s*:\s*"[^"] | "errors"\s*:\s*\[\s*[^\s\]] ) ) (?= .* (?: "operation"\s*:\s*"delete" | "response"\s*:\s*\{[^{}]*?"data"\s*:\s*\{(?:[^{}]|\{[^{}]*\})*?"version"\s*:\s*[1-9][0-9]*\s*(?=[,}]) ) )</match>
+    <description>Vault KV create, update, patch, or latest version delete succeeded</description>
   </rule>
 </group>
