@@ -10,7 +10,7 @@
     use_proxy: false
     use_netrc: false
   vars:
-    central_vault_discord_secret_path: "{{ hvault_kv_infra_prefix }}/wazuh-vault-discord"
+    central_vault_discord_secret_path: "{{ hvault_kv_infra_prefix }}/wazuh-discord"
   delegate_to: "{{ hvault_host }}"
   become: false
   register: central_vault_discord_secret
