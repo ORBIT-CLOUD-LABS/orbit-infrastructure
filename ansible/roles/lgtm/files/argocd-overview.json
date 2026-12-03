@@ -901,8 +901,8 @@
         "kind": "Panel",
         "spec": {
           "id": 6,
-          "title": "지금 배포 중 (Sync 진행)",
-          "description": "지금 Git 내용을 클러스터에 적용(Sync)하고 있는 Application 수. 색 없는 '대기'면 하는 일 없음, 파랑 숫자면 배포 중(아래 Application 상태 표의 '진행 중 작업'에서 어느 것인지 봄)",
+          "title": "최근 10분 Sync 수",
+          "description": "최근 10분 동안 Git 내용을 클러스터에 적용(Sync)한 횟수(성공·실패 모두). Sync는 몇 초 만에 끝나 5초 수집으로는 '진행 중'이 거의 잡히지 않아 횟수로 봄. 색 없는 '없음'이면 10분 동안 Sync 없음, 파랑 숫자면 Sync가 있었음(결과는 아래 'Sync 결과'에서 봄)",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -919,7 +919,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "count by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-main\", operation!=\"\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-main\"}) * 0",
+                        "expr": "round(sum by (cluster) ((argocd_app_sync_total{job=\"argocd\", cluster=\"ota-main\"} unless argocd_app_sync_total{job=\"argocd\", cluster=\"ota-main\"} offset 10m) or increase(argocd_app_sync_total{job=\"argocd\", cluster=\"ota-main\"}[10m]))) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-main\"}) * 0",
                         "instant": true,
                         "legendFormat": "OTA(M)"
                       }
@@ -939,7 +939,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "count by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-sub\", operation!=\"\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-sub\"}) * 0",
+                        "expr": "round(sum by (cluster) ((argocd_app_sync_total{job=\"argocd\", cluster=\"ota-sub\"} unless argocd_app_sync_total{job=\"argocd\", cluster=\"ota-sub\"} offset 10m) or increase(argocd_app_sync_total{job=\"argocd\", cluster=\"ota-sub\"}[10m]))) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"ota-sub\"}) * 0",
                         "instant": true,
                         "legendFormat": "OTA(S)"
                       }
@@ -959,7 +959,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "count by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-main\", operation!=\"\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-main\"}) * 0",
+                        "expr": "round(sum by (cluster) ((argocd_app_sync_total{job=\"argocd\", cluster=\"cdn-main\"} unless argocd_app_sync_total{job=\"argocd\", cluster=\"cdn-main\"} offset 10m) or increase(argocd_app_sync_total{job=\"argocd\", cluster=\"cdn-main\"}[10m]))) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-main\"}) * 0",
                         "instant": true,
                         "legendFormat": "CDN(M)"
                       }
@@ -979,7 +979,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "count by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-sub\", operation!=\"\"}) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-sub\"}) * 0",
+                        "expr": "round(sum by (cluster) ((argocd_app_sync_total{job=\"argocd\", cluster=\"cdn-sub\"} unless argocd_app_sync_total{job=\"argocd\", cluster=\"cdn-sub\"} offset 10m) or increase(argocd_app_sync_total{job=\"argocd\", cluster=\"cdn-sub\"}[10m]))) or sum by (cluster) (argocd_app_info{job=\"argocd\", cluster=\"cdn-sub\"}) * 0",
                         "instant": true,
                         "legendFormat": "CDN(S)"
                       }
@@ -1040,7 +1040,7 @@
                       "type": "value",
                       "options": {
                         "0": {
-                          "text": "대기",
+                          "text": "없음",
                           "index": 0
                         }
                       }
