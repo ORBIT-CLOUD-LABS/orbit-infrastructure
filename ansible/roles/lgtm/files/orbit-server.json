@@ -48,7 +48,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "count by (cluster) (up{job=\"orbit-server\"} == 1)",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(count by (cluster) (up{job=\"orbit-server\"} == 1), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}}",
                         "instant": true
                       }
@@ -274,7 +274,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "round(sum by (cluster) (traefik_entrypoint_requests_total{entrypoint=\"web\"} unless traefik_entrypoint_requests_total{entrypoint=\"web\"} offset 5m or increase(traefik_entrypoint_requests_total{entrypoint=\"web\"}[5m])))",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(round(sum by (cluster) (traefik_entrypoint_requests_total{entrypoint=\"web\"} unless traefik_entrypoint_requests_total{entrypoint=\"web\"} offset 5m or increase(traefik_entrypoint_requests_total{entrypoint=\"web\"}[5m]))), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}}",
                         "instant": true
                       }
@@ -356,7 +356,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by (cluster, status) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"}[$__rate_interval]))",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, status) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"}[$__rate_interval])), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}} {{status}}",
                         "range": true
                       }
@@ -469,7 +469,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by (cluster, method, uri) (rate(http_server_requests_seconds_sum{job=\"orbit-server\",uri!~\"/actuator.*\",uri!~\".*/stream\"}[$__rate_interval])) / sum by (cluster, method, uri) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",uri!~\".*/stream\"}[$__rate_interval]))",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, method, uri) (rate(http_server_requests_seconds_sum{job=\"orbit-server\",uri!~\"/actuator.*\",uri!~\".*/stream\"}[$__rate_interval])) / sum by (cluster, method, uri) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",uri!~\".*/stream\"}[$__rate_interval])), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}} {{method}} {{uri}}",
                         "range": true
                       }
@@ -582,7 +582,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "max by (cluster, method, uri) (http_server_requests_seconds_max{job=\"orbit-server\",uri!~\"/actuator.*\",uri!~\".*/stream\"})",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(max by (cluster, method, uri) (http_server_requests_seconds_max{job=\"orbit-server\",uri!~\"/actuator.*\",uri!~\".*/stream\"}), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}} {{method}} {{uri}}",
                         "range": true
                       }
@@ -695,8 +695,8 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by (cluster, pod) (jvm_memory_used_bytes{job=\"orbit-server\",area=\"heap\"})",
-                        "legendFormat": "{{cluster}} {{pod}}",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, pod) (jvm_memory_used_bytes{job=\"orbit-server\",area=\"heap\"}), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "legendFormat": "{{cluster}} · {{pod_id}}",
                         "range": true
                       }
                     },
@@ -808,8 +808,8 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by (cluster, pod) (rate(jvm_gc_pause_seconds_sum{job=\"orbit-server\"}[$__rate_interval]))",
-                        "legendFormat": "{{cluster}} {{pod}}",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, pod) (rate(jvm_gc_pause_seconds_sum{job=\"orbit-server\"}[$__rate_interval])), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "legendFormat": "{{cluster}} · {{pod_id}}",
                         "range": true
                       }
                     },
@@ -904,7 +904,7 @@
         "spec": {
           "id": 9,
           "title": "DB 커넥션 풀",
-          "description": "사용 중(active)과 대기(pending). 대기가 생기면 풀이나 DB가 모자람",
+          "description": "사용 중(active) 커넥션 수. 대기와 타임아웃은 DB 커넥션 대기·타임아웃 패널",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -921,32 +921,12 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by (cluster, pod) (hikaricp_connections_active{job=\"orbit-server\"})",
-                        "legendFormat": "{{cluster}} {{pod}} 사용 중",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, pod) (hikaricp_connections_active{job=\"orbit-server\"}), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "legendFormat": "{{cluster}} · {{pod_id}} 사용 중",
                         "range": true
                       }
                     },
                     "refId": "A",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "${ds}"
-                      },
-                      "spec": {
-                        "expr": "sum by (cluster, pod) (hikaricp_connections_pending{job=\"orbit-server\"})",
-                        "legendFormat": "{{cluster}} {{pod}} 대기",
-                        "range": true
-                      }
-                    },
-                    "refId": "B",
                     "hidden": false
                   }
                 }
@@ -1054,7 +1034,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by (cluster, code) (rate(traefik_entrypoint_requests_total{entrypoint=\"web\"}[$__rate_interval]))",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, code) (rate(traefik_entrypoint_requests_total{entrypoint=\"web\"}[$__rate_interval])), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}} {{code}}",
                         "range": true
                       }
@@ -1144,6 +1124,307 @@
             }
           }
         }
+      },
+      "panel-11": {
+        "kind": "Panel",
+        "spec": {
+          "id": 11,
+          "title": "에러·경고 로그 (최근 5분)",
+          "description": "서버가 남긴 ERROR·WARN 로그 건수(logback_events_total, 최근 5분). 갑자기 늘면 Kibana(efk-k8s, orbit-k8s-*)에서 같은 시각의 로그를 본다",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(round(sum by (cluster, level) (increase(logback_events_total{job=\"orbit-server\",level=~\"error|warn\"}[5m]))), \"level\", \"에러\", \"level\", \"error\"), \"level\", \"경고\", \"level\", \"warn\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "legendFormat": "{{cluster}} {{level}}",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "suffix: 건",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": ".* 에러"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "red"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": ".* 경고"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "orange"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-12": {
+        "kind": "Panel",
+        "spec": {
+          "id": 12,
+          "title": "DB 커넥션 대기·타임아웃",
+          "description": "대기(pending): 커넥션을 기다리는 스레드 수. 타임아웃: 커넥션을 못 받고 실패한 건수(최근 5분, hikaricp_connections_timeout_total). 타임아웃이 1건이라도 나면 그 요청은 실패한 것이다",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster, pod) (hikaricp_connections_pending{job=\"orbit-server\"}), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "legendFormat": "{{cluster}} · {{pod_id}} 대기",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(round(sum by (cluster, pod) (increase(hikaricp_connections_timeout_total{job=\"orbit-server\"}[5m]))), \"pod_id\", \"$1\", \"pod\", \".+-([a-z0-9]{5})\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "legendFormat": "{{cluster}} · {{pod_id}} 타임아웃(5분)",
+                        "range": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byFrameRefID",
+                      "options": "B"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "fixed",
+                          "fixedColor": "red"
+                        }
+                      },
+                      {
+                        "id": "custom.drawStyle",
+                        "value": "bars"
+                      },
+                      {
+                        "id": "custom.fillOpacity",
+                        "value": 60
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -1194,21 +1475,8 @@
             "spec": {
               "x": 0,
               "y": 5,
-              "width": 12,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-4"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 12,
-              "y": 5,
-              "width": 12,
-              "height": 8,
+              "width": 7,
+              "height": 20,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-10"
@@ -1218,10 +1486,10 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 0,
-              "y": 13,
-              "width": 12,
-              "height": 9,
+              "x": 7,
+              "y": 5,
+              "width": 8,
+              "height": 16,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-5"
@@ -1231,10 +1499,10 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 12,
-              "y": 13,
-              "width": 12,
-              "height": 9,
+              "x": 15,
+              "y": 5,
+              "width": 9,
+              "height": 16,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-6"
@@ -1244,10 +1512,62 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
+              "x": 7,
+              "y": 21,
+              "width": 17,
+              "height": 9,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-9"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
               "x": 0,
-              "y": 22,
+              "y": 25,
+              "width": 7,
+              "height": 15,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-12"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 7,
+              "y": 30,
               "width": 8,
-              "height": 8,
+              "height": 10,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-4"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 15,
+              "y": 30,
+              "width": 9,
+              "height": 10,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-11"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 40,
+              "width": 12,
+              "height": 9,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-7"
@@ -1257,26 +1577,13 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 8,
-              "y": 22,
-              "width": 8,
-              "height": 8,
+              "x": 12,
+              "y": 40,
+              "width": 12,
+              "height": 9,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-8"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 16,
-              "y": 22,
-              "width": 8,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-9"
               }
             }
           }
