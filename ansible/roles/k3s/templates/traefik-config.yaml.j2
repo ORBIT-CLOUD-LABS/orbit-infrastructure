@@ -1,5 +1,7 @@
 # {{ ansible_managed }}
 # k3s 기본 Traefik을 NodePort로 염. 클러스터 입구 VIP({{ k3s_vip }})의 이 포트로 rp-ota·rp-cdn이 보냄
+# Ingress status에는 VIP를 적음. k3s 기본값(publishedService)은 Traefik Service 주소를 복사하는데,
+# NodePort Service는 노드 ExternalIP만 넘겨 비고 Argo CD가 Ingress를 계속 Progressing으로 봄 (docs/k3s.md)
 apiVersion: helm.cattle.io/v1
 kind: HelmChartConfig
 metadata:
@@ -7,6 +9,12 @@ metadata:
   namespace: kube-system
 spec:
   valuesContent: |-
+    providers:
+      kubernetesIngress:
+        publishedService:
+          enabled: false
+    additionalArguments:
+      - "--providers.kubernetesingress.ingressendpoint.ip={{ k3s_vip }}"
     service:
       type: NodePort
     ports:
