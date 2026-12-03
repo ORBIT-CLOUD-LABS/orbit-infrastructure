@@ -13,13 +13,14 @@
 | 도메인 | DNS (Cloudflare, DNS only) | 받는 VIP | 가는 곳 |
 | --- | --- | --- | --- |
 | `ota.orbit-labs.space` | `10.10.20.100` | `vip-rp-svc` | rp-ota `10.10.20.102:80` → OTA-Main `10.10.41.100:30080` (장애 시 OTA-Sub `10.10.42.100:30080`) |
+| `campaign.orbit-labs.space` | `10.10.20.100` | `vip-rp-svc` | GitHub 팀 로그인 뒤 rp-ota `10.10.20.102:80` → OTA-Main·Sub의 같은 입구. Ingress가 `/`는 캠페인 대시보드, `/api`는 orbit-server로 나눔 |
 | `cdn.orbit-labs.space` | `10.10.20.100` | `vip-rp-svc` | rp-cdn `10.10.20.103:80` → CDN-Main `10.10.51.100:30080` (장애 시 CDN-Sub `10.10.52.100:30080`) |
 | `wazuh.orbit-labs.space` | `10.10.20.101` | `vip-rp-int` | secure `https://10.10.30.3:443` (자체 서명, 확인 안 함) |
 | `kibana.orbit-labs.space` | `10.10.20.101` | `vip-rp-int` | log `https://10.10.30.1:5601` (log의 efk CA로 확인, 이름 `log`) |
 | `grafana.orbit-labs.space` | `10.10.20.101` | `vip-rp-int` | metric `http://10.10.30.2:3000` |
 | `hubble.orbit-labs.space` | `10.10.20.101` | `vip-rp-int` | ota-main Hubble UI `http://10.10.41.100:31235` (클러스터 4개를 Cluster Mesh로 함께 봄) |
 
-- `ota`, `cdn`은 지금 내부(io, Tailscale을 켠 팀원)에서만 쓴다. 바깥 공개(Cloudflare 프록시, Origin Rules)는 나중에 정한다.
+- `ota`, `cdn`, `campaign`은 지금 내부(io, Tailscale을 켠 팀원)에서만 쓴다. 바깥 공개(Cloudflare 프록시, Origin Rules)는 나중에 정한다.
 - 서비스 도메인은 `vip-rp-svc`에서만, 관제 도메인은 `vip-rp-int`에서만 받는다. 바깥에서 들어온 443은 `vip-rp-svc`로만 오므로 관제 화면에 닿지 않는다.
 - VIP마다 모르는 이름은 연결을 끊는다 (`default_server`, 444). 다른 VIP의 이름도 여기에 걸린다.
 - `http://`(80)는 rp-core에서 받지 않는다. rp-ota·rp-cdn의 80은 rp-core가 넘기는 요청만 받는다.
@@ -29,9 +30,10 @@
 ```
 인터넷 ─공유기─▶ astra 와이파이 443 ─DNAT─▶ fw 바깥 VIP 10.10.10.254 ─DNAT─▶ vip-rp-svc 10.10.20.100:443 ─▶ vip-rp-ota/cdn :80 ─▶ 클러스터 입구 VIP :30080 (Traefik)
 팀원 ─Tailscale─▶ astra ─▶ fw ─▶ vip-rp-int 10.10.20.101:443 ─▶ log, metric, secure
-io 10.10.10.206, 팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:443 (ota, cdn 내부 경로)
+io 10.10.10.206, 팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:443 (ota, cdn, campaign 내부 경로)
 ```
 
+- Tailscale ACL(관리 콘솔)의 팀원 규칙은 `vip-rp-int` `10.10.20.101`과 `vip-rp-svc` `10.10.20.100`의 tcp 443을 연다. `.100`이 빠지면 팀원은 `campaign`에 연결이 멈춘다(관리자는 전체 허용이라 보이지 않음).
 - astra의 443 DNAT은 gateway role([network.md](network.md)), fw의 DNAT과 구역 사이 허용은 fw role([fw.md](fw.md))이 맡는다.
 - rp-core에서 관측 VM으로 가는 요청은 같은 L2의 직접 경로로 간다. log 5601, metric 3000은 rp-core 주소(`10.10.20.1`·`.2`)를 허용한다 (efk, lgtm role).
 - nginx는 VIP에만 listen한다. 대기 쪽도 같은 VIP에 listen하도록 `net.ipv4.ip_nonlocal_bind=1`을 둔다.
@@ -63,6 +65,46 @@ orbit-server는 관리자 펌웨어 등록에서 최대 1GB 파일을 받고(요
 - 업로드 본문을 받는 대로 넘기므로, 업로드 도중 Main이 끊기면 그 요청은 Sub로 다시 보내지 않고 실패한다. 다시 올리면 된다.
 - 클러스터 입구 Traefik도 요청 읽기 상한(`k3s_ingress_read_timeout`, `600s`)을 같게 둔다 ([k3s 문서](k3s.md)). 1GB를 10분 안에 올리려면 약 14Mbps 이상이 필요하다.
 
+## GitHub 팀 로그인 (campaign)
+
+`campaign`은 rp-core에서 GitHub 로그인을 먼저 받는다. ORBIT-CLOUD-LABS의 `orbit` 팀(Vault GitHub 로그인과 같은 팀, `hvault_github_team`)만 통과한다. 로그인은 사이트에 `auth: true`를 둔 이름에만 걸고, 차량이 쓰는 `ota`는 그대로 둔다.
+
+| 항목 | 값 |
+| --- | --- |
+| 프로그램 | oauth2-proxy `v7.15.6` (GitHub 릴리스, sha256 파일로 확인 뒤 설치). rp-core 두 대 각자 `127.0.0.1:4180` |
+| nginx | `location /`에서 `auth_request /oauth2/auth`로 묻고, 로그인하지 않았으면 `/oauth2/start`로 GitHub 로그인에 보냄. 로그인 뒤 처음 열던 주소로 돌아감 |
+| 쿠키 | `_orbit_oauth2`, 7일(`rproxy_oauth2_cookie_expire`). 두 대가 같은 cookie secret을 써서 VIP가 넘어가도 로그인이 이어짐 |
+| 비밀값 | Vault `secret/orbit/infra/oauth2-proxy`의 `client_id`, `client_secret`, `cookie_secret`. role이 Vault 호스트(`hvault_host`)에서 읽어 rp-core의 `/etc/oauth2-proxy/oauth2-proxy.env`(root:oauth2-proxy `0640`)에 둠 |
+| GitHub OAuth App | `ORBIT Team Login`, ORBIT-CLOUD-LABS 조직 소유. Homepage `https://campaign.orbit-labs.space`, Redirect URI `https://campaign.orbit-labs.space/oauth2/callback` (wildcard 끔) |
+| 설정 위치 | `roles/reverse_proxy/defaults/main.yml`의 `rproxy_oauth2_*`, 사이트의 `auth: true` (`group_vars/rp_core.yml`) |
+
+처음 한 번 (플레이북 적용 전):
+
+1. GitHub 조직 ORBIT-CLOUD-LABS → Settings → Developer settings → OAuth Apps → New OAuth App. 위 표의 Homepage와 callback URL을 넣고 만든 뒤 Generate a new client secret.
+2. Vault에 넣는다 (Vault CLI가 있는 곳. 값은 화면과 history에 남기지 않음, cookie secret은 새로 만듦). `read` 줄은 한 줄씩 따로 붙여 넣고 값을 입력한다. 블록을 통째로 붙여 넣으면 `read`가 다음 줄을 값으로 받아 빈 값이 들어간다:
+
+   ```bash
+   export VAULT_TOKEN=$(cat ~/.orbit/vault-token)
+   read -rp 'client_id: ' CID
+   ```
+
+   ```bash
+   read -rsp 'client_secret: ' CSEC; echo
+   ```
+
+   ```bash
+   [ -n "$CID" ] && [ -n "$CSEC" ] && printf '{"client_id":"%s","client_secret":"%s","cookie_secret":"%s"}' "$CID" "$CSEC" "$(openssl rand -base64 32 | tr -- '+/' '-_')" \
+     | vault kv put -mount=secret orbit/infra/oauth2-proxy -
+   unset CID CSEC
+   vault kv get -mount=secret -format=json orbit/infra/oauth2-proxy | jq '.data.data | map_values(length)'   # 세 키 모두 0보다 큼
+   ```
+
+3. Cloudflare에 `campaign.orbit-labs.space`를 `10.10.20.100`으로 등록한다 (DNS only). 와일드카드 인증서라 다시 받지 않는다.
+
+- client secret을 바꿀 때: GitHub에서 새 secret을 만들고 위 2번을 다시 넣은 뒤 플레이북을 적용한다. 그다음 GitHub에서 옛 secret을 지운다. cookie secret도 새로 만들어지므로 모두 다시 로그인한다.
+- 다른 이름에 로그인을 걸 때: 그 사이트에 `auth: true`를 더하고, 같은 OAuth App에 그 이름의 Redirect URI(`https://<이름>.orbit-labs.space/oauth2/callback`, 최대 10개)를 더한다. 지금 `redirect_url`은 첫 auth 사이트 하나로 고정돼 있어 그때 이름별로 바뀌게 고친다.
+- 로그인한 뒤 `orbit` 팀이 아니면 oauth2-proxy가 403 화면을 보낸다. 팀에서 빠진 사람은 쿠키가 끝날 때(최대 7일)까지 들어올 수 있다. 바로 막으려면 cookie secret을 바꿔 적용한다.
+
 ## 플레이북
 
 astra 개인 계정으로 실행한다 ([개인 계정 문서](personal-accounts.md#ansible-실행)).
@@ -70,7 +112,7 @@ astra 개인 계정으로 실행한다 ([개인 계정 문서](personal-accounts
 ```bash
 cd ~/orbit-infrastructure/ansible
 ../scripts/orbit-ssh-cert.sh                      # Vault 토큰 (8시간)
-export VAULT_TOKEN=$(cat ~/.orbit/vault-token)    # Cloudflare 토큰을 Vault에서 읽음 (rp_core)
+export VAULT_TOKEN=$(cat ~/.orbit/vault-token)    # Cloudflare 토큰, oauth2-proxy 비밀값을 Vault에서 읽음 (rp_core)
 ansible-playbook playbooks/reverse-proxy.yml -K --check --diff   # 미리보기
 ansible-playbook playbooks/reverse-proxy.yml -K --diff           # 적용. 다시 실행하면 changed=0
 unset VAULT_TOKEN
@@ -116,7 +158,11 @@ sudo ss -lntp | grep nginx                # rp VM: VIP의 443 또는 80
 sudo iptables -S ORBIT-PROXY
 journalctl -u keepalived -n 20 --no-pager # MASTER, BACKUP 전환 기록
 curl -sI https://kibana.orbit-labs.space/ | head -1   # 팀원 Mac (Tailscale): HTTP/1.1 302
+systemctl status oauth2-proxy --no-pager   # rp-core: active (running)
+curl -sI https://campaign.orbit-labs.space/ | grep -iE '^HTTP|^location'   # 팀원 Mac: 302, location이 github.com/login/oauth/authorize
 ```
+
+브라우저로 `https://campaign.orbit-labs.space`를 열면 GitHub 로그인(처음이면 앱 허용)을 거쳐 대시보드가 뜬다. `orbit` 팀이 아닌 계정은 403이다.
 
 `ota` 업로드 상한 (팀원 Mac, Tailscale). 2MB 본문이 rp에서 413으로 막히지 않고 클러스터까지 가는지 본다. 413이 아니면 통과다 (서버가 떠 있으면 인증 실패 `401`, 서버가 뜨기 전이면 Traefik의 `404`·`503`):
 

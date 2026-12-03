@@ -1,0 +1,24 @@
+# {{ ansible_managed }}
+# GitHub 팀 로그인. nginx auth_request가 /oauth2/auth로 묻는다. 문서: docs/reverse-proxy.md
+# 비밀값(client_id, client_secret, cookie_secret)은 환경 변수 파일에 둔다 (oauth2-proxy.env)
+http_address = "{{ rproxy_oauth2_listen }}"
+reverse_proxy = true
+# X-Forwarded-* 헤더는 같은 VM의 nginx가 보낸 것만 믿는다
+trusted_proxy_ips = ["127.0.0.1/32"]
+
+provider = "github"
+github_org = "{{ rproxy_oauth2_github_org }}"
+github_team = "{{ rproxy_oauth2_github_team }}"
+email_domains = ["*"]
+
+# 로그인을 거는 이름. GitHub OAuth App의 Authorization callback URL과 같아야 한다
+redirect_url = "https://{{ rproxy_oauth2_sites[0] }}.{{ orbit_domain }}/oauth2/callback"
+whitelist_domains = [{% for s in rproxy_oauth2_sites %}"{{ s }}.{{ orbit_domain }}"{{ ', ' if not loop.last }}{% endfor %}]
+
+cookie_name = "_orbit_oauth2"
+cookie_secure = true
+cookie_expire = "{{ rproxy_oauth2_cookie_expire }}"
+
+# auth_request 전용이라 요청을 넘길 곳이 없다. 로그인 화면 없이 바로 GitHub로 보낸다
+upstreams = ["static://202"]
+skip_provider_button = true

@@ -12,6 +12,13 @@ rproxy_sites:
     body_max: "{{ rproxy_ota_body_max }}"         # 펌웨어 업로드 (docs/reverse-proxy.md)
     stream: true                                  # 업로드를 바로 넘기고, 대시보드 SSE를 바로 보냄
     read_timeout: "{{ rproxy_ota_read_timeout }}"
+  - name: campaign   # 캠페인 대시보드. OTA 클러스터 Ingress가 / 대시보드, /api orbit-server로 나눔
+    listen: 10.10.20.100
+    upstream: "http://10.10.20.102:80"   # vip-rp-ota
+    auth: true                           # GitHub orbit 팀 로그인 (oauth2-proxy)
+    body_max: "{{ rproxy_ota_body_max }}"         # /api가 ota와 같은 서버라 같은 값
+    stream: true
+    read_timeout: "{{ rproxy_ota_read_timeout }}"
   - name: cdn
     listen: 10.10.20.100
     upstream: "http://10.10.20.103:80"   # vip-rp-cdn
