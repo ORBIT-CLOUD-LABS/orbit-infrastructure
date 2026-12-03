@@ -38,8 +38,35 @@ server {
 {% if site.body_max is defined %}
     client_max_body_size {{ site.body_max }};
 {% endif %}
+{% if site.auth | default(false) %}
+
+    # GitHub 팀 로그인 (oauth2-proxy). 로그인, 콜백, 로그아웃
+    location /oauth2/ {
+        proxy_pass http://{{ rproxy_oauth2_listen }};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Auth-Request-Redirect $request_uri;   # 로그인 뒤 처음 열던 주소로 돌아감
+    }
+
+    # 요청마다 로그인했는지 묻는 곳. 본문은 넘기지 않음
+    location = /oauth2/auth {
+        internal;
+        proxy_pass http://{{ rproxy_oauth2_listen }};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Uri $request_uri;
+        proxy_set_header Content-Length "";
+        proxy_pass_request_body off;
+    }
+{% endif %}
 
     location / {
+{% if site.auth | default(false) %}
+        auth_request /oauth2/auth;
+        error_page 401 = /oauth2/start;   # 로그인하지 않았으면 GitHub 로그인으로
+{% endif %}
         proxy_pass {{ ('http://' ~ site.name) if site.main is defined else site.upstream }};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
