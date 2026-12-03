@@ -1476,7 +1476,7 @@
               "x": 0,
               "y": 5,
               "width": 7,
-              "height": 20,
+              "height": 16,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-10"
@@ -1526,9 +1526,9 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 25,
+              "y": 21,
               "width": 7,
-              "height": 15,
+              "height": 19,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-12"
