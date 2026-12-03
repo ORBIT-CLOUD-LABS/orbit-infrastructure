@@ -3,6 +3,8 @@
 # 비밀값(client_id, client_secret, cookie_secret)은 환경 변수 파일에 둔다 (oauth2-proxy.env)
 http_address = "{{ rproxy_oauth2_listen }}"
 reverse_proxy = true
+# X-Forwarded-* 헤더는 같은 VM의 nginx가 보낸 것만 믿는다
+trusted_proxy_ips = ["127.0.0.1/32"]
 
 provider = "github"
 github_org = "{{ rproxy_oauth2_github_org }}"
