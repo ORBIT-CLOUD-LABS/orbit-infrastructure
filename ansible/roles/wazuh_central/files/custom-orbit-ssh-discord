@@ -2,6 +2,7 @@
 import http.client
 import json
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -15,21 +16,34 @@ def main():
         return
 
     agent = alert.get("agent", {})
+    timestamp = alert.get("timestamp")
+    if timestamp:
+        try:
+            parsed = datetime.fromisoformat(timestamp)
+            if parsed.tzinfo is not None:
+                kst = timezone(timedelta(hours=9))
+                timestamp = parsed.astimezone(kst).strftime("%Y-%m-%d %H:%M:%S KST")
+        except ValueError:
+            pass
+
     fields = {
-        "시각": alert.get("timestamp"),
+        "시각": timestamp,
         "대상 VM": agent.get("name"),
         "계정": data.get("dstuser"),
         "출발지 IP": data.get("srcip"),
+    }
+    fields = {
+        name: " ".join(str(value or "확인 불가").splitlines()).replace("`", "ˋ")[:256]
+        for name, value in fields.items()
     }
     payload = {
         "allowed_mentions": {"parse": []},
         "embeds": [{
             "title": "🔐 [SSH] 공용 orbit 계정 인증 성공",
             "color": 0xF39C12,
-            "fields": [
-                {"name": name, "value": str(value or "확인 불가")[:1024], "inline": False}
-                for name, value in fields.items()
-            ],
+            "description": "\n".join(
+                f"**{name}** `{value}`" for name, value in fields.items()
+            ),
         }],
     }
 
