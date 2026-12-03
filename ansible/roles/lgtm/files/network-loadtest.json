@@ -3188,7 +3188,7 @@
                 "name": "panel-18"
               },
               "height": 3,
-              "width": 22,
+              "width": 24,
               "x": 0,
               "y": 0
             }
@@ -3201,7 +3201,7 @@
                 "name": "panel-2"
               },
               "height": 6,
-              "width": 7,
+              "width": 9,
               "x": 0,
               "y": 3
             }
@@ -3215,7 +3215,7 @@
               },
               "height": 6,
               "width": 15,
-              "x": 7,
+              "x": 9,
               "y": 3
             }
           },
@@ -3226,7 +3226,7 @@
                 "kind": "ElementReference",
                 "name": "panel-19"
               },
-              "height": 14,
+              "height": 15,
               "width": 3,
               "x": 0,
               "y": 9
@@ -3239,8 +3239,8 @@
                 "kind": "ElementReference",
                 "name": "panel-20"
               },
-              "height": 14,
-              "width": 7,
+              "height": 15,
+              "width": 9,
               "x": 3,
               "y": 9
             }
@@ -3252,9 +3252,9 @@
                 "kind": "ElementReference",
                 "name": "panel-21"
               },
-              "height": 14,
+              "height": 15,
               "width": 3,
-              "x": 10,
+              "x": 12,
               "y": 9
             }
           },
@@ -3265,9 +3265,9 @@
                 "kind": "ElementReference",
                 "name": "panel-22"
               },
-              "height": 14,
+              "height": 15,
               "width": 9,
-              "x": 13,
+              "x": 15,
               "y": 9
             }
           },
@@ -3279,9 +3279,9 @@
                 "name": "panel-4"
               },
               "height": 7,
-              "width": 22,
+              "width": 24,
               "x": 0,
-              "y": 23
+              "y": 24
             }
           },
           {
@@ -3294,7 +3294,7 @@
               "height": 10,
               "width": 3,
               "x": 0,
-              "y": 30
+              "y": 31
             }
           },
           {
@@ -3305,9 +3305,9 @@
                 "name": "panel-24"
               },
               "height": 10,
-              "width": 7,
+              "width": 9,
               "x": 3,
-              "y": 30
+              "y": 31
             }
           },
           {
@@ -3319,8 +3319,8 @@
               },
               "height": 10,
               "width": 3,
-              "x": 10,
-              "y": 30
+              "x": 12,
+              "y": 31
             }
           },
           {
@@ -3332,8 +3332,8 @@
               },
               "height": 10,
               "width": 9,
-              "x": 13,
-              "y": 30
+              "x": 15,
+              "y": 31
             }
           },
           {
@@ -3344,9 +3344,9 @@
                 "name": "panel-11"
               },
               "height": 7,
-              "width": 11,
+              "width": 12,
               "x": 0,
-              "y": 40
+              "y": 41
             }
           },
           {
@@ -3357,9 +3357,9 @@
                 "name": "panel-10"
               },
               "height": 7,
-              "width": 11,
-              "x": 11,
-              "y": 40
+              "width": 12,
+              "x": 12,
+              "y": 41
             }
           },
           {
@@ -3369,10 +3369,10 @@
                 "kind": "ElementReference",
                 "name": "panel-14"
               },
-              "height": 10,
+              "height": 12,
               "width": 5,
               "x": 0,
-              "y": 47
+              "y": 48
             }
           },
           {
@@ -3382,10 +3382,10 @@
                 "kind": "ElementReference",
                 "name": "panel-6"
               },
-              "height": 10,
-              "width": 6,
+              "height": 12,
+              "width": 7,
               "x": 5,
-              "y": 47
+              "y": 48
             }
           },
           {
@@ -3395,10 +3395,10 @@
                 "kind": "ElementReference",
                 "name": "panel-7"
               },
-              "height": 10,
+              "height": 12,
               "width": 5,
-              "x": 11,
-              "y": 47
+              "x": 12,
+              "y": 48
             }
           },
           {
@@ -3408,10 +3408,10 @@
                 "kind": "ElementReference",
                 "name": "panel-16"
               },
-              "height": 10,
-              "width": 6,
-              "x": 16,
-              "y": 47
+              "height": 12,
+              "width": 7,
+              "x": 17,
+              "y": 48
             }
           },
           {
@@ -3421,10 +3421,10 @@
                 "kind": "ElementReference",
                 "name": "panel-8"
               },
-              "height": 10,
+              "height": 14,
               "width": 5,
               "x": 0,
-              "y": 57
+              "y": 60
             }
           },
           {
@@ -3434,10 +3434,10 @@
                 "kind": "ElementReference",
                 "name": "panel-15"
               },
-              "height": 10,
-              "width": 6,
+              "height": 14,
+              "width": 7,
               "x": 5,
-              "y": 57
+              "y": 60
             }
           },
           {
@@ -3447,10 +3447,10 @@
                 "kind": "ElementReference",
                 "name": "panel-17"
               },
-              "height": 10,
+              "height": 14,
               "width": 5,
-              "x": 11,
-              "y": 57
+              "x": 12,
+              "y": 60
             }
           },
           {
@@ -3460,10 +3460,10 @@
                 "kind": "ElementReference",
                 "name": "panel-9"
               },
-              "height": 10,
-              "width": 6,
-              "x": 16,
-              "y": 57
+              "height": 14,
+              "width": 7,
+              "x": 17,
+              "y": 60
             }
           }
         ]
