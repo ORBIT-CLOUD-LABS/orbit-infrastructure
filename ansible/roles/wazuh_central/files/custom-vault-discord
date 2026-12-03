@@ -37,10 +37,11 @@ def main():
     request = event["request"]
     path = request["path"]
     operation = request["operation"]
+    permanent_delete = operation == "delete" and path.startswith("secret/metadata/orbit/")
     response_data = (event.get("response") or {}).get("data") or {}
     if (event.get("type") != "response" or event.get("error")
             or response_data.get("errors") or operation not in OPERATION_STYLES
-            or not path.startswith("secret/data/orbit/")):
+            or not (path.startswith("secret/data/orbit/") or permanent_delete)):
         return
 
     version = response_data.get("version")
@@ -50,14 +51,19 @@ def main():
     auth = event.get("auth") or {}
     actor = auth.get("display_name") or auth.get("entity_id") or "확인 불가"
     display_path = " ".join(path.splitlines()).replace(chr(96), "ˋ")[:1024]
+    result = "영구 삭제 성공" if permanent_delete else f"`{operation}` 성공"
     description = "\n".join([
         f"`{display_path}`",
         "",
-        f"**주체** {actor} · **결과** `{operation}` 성공",
+        f"**주체** {actor} · **결과** {result}",
         f"**시각** {format_alert_time(event['time'])}",
         f"**요청 ID** `{request['id']}`",
     ])
     title, color = OPERATION_STYLES[operation]
+    if permanent_delete:
+        title = "🗑️ [VAULT] 시크릿 영구 삭제"
+        description += "\n\n의도한 삭제가 아니라면 Vault 스냅샷에서 복구 가능 여부를 확인하세요."
+
     payload = {
         "allowed_mentions": {"parse": []},
         "embeds": [{

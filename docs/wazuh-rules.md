@@ -4,7 +4,7 @@
 
 | 규칙 ID | 로그 소스 | 탐지 대상 | 알림 |
 | --- | --- | --- | --- |
-| [100117](#100117-vault-시크릿-생성변경) | Vault 감사 로그 | `secret/data/orbit/` 하위 시크릿의 생성·변경 성공 | Discord |
+| [100117](#100117-vault-시크릿-생성변경) | Vault 감사 로그 | `orbit/` 하위 시크릿의 생성·변경·삭제 성공 | Discord |
 | [100124](#100124-공용-orbit-계정-ssh-인증-성공) | SSH 인증 로그 | 공용 `orbit` 계정 SSH 인증 성공 | Discord |
 
 ## 규칙 추가 및 검증
@@ -25,11 +25,11 @@
 | --- | --- |
 | 로그 파일 | `/var/log/vault/audit.log` |
 | 이벤트 유형 | `response` |
-| Vault API 경로 | `secret/data/orbit/` 하위 |
-| 작업 | `create`, `update`, `patch` |
-| 성공 판별 | `response.data.version`이 양의 정수 |
+| Vault API 경로 | `secret/data/orbit/` 하위 및 영구 삭제 시 `secret/metadata/orbit/` 하위 |
+| 작업 | 데이터 경로의 `create`, `update`, `patch`, `delete` 및 메타데이터 경로의 `delete` |
+| 성공 판별 | 오류 표지가 없는 응답. 생성·교체·부분 수정은 `response.data.version`이 양의 정수여야 한다. |
 
-요청과 응답 중 응답을 기준으로 경보를 생성한다. 조회, 삭제, 쓰기 실패는 탐지 조건에서 제외한다. [규칙 XML](../ansible/roles/wazuh_central/files/vault-kv-write_rules.xml)
+요청과 응답 중 응답을 기준으로 경보를 생성한다. 데이터 경로의 삭제는 최신 버전 논리 삭제이고, 메타데이터 경로의 삭제는 시크릿 경로 전체의 영구 삭제다. 조회나 실패 응답은 탐지 조건에서 제외한다. [규칙 XML](../ansible/roles/wazuh_central/files/vault-kv-write_rules.xml)
 
 ### 배포
 
@@ -60,8 +60,10 @@ systemctl is-active wazuh-manager
 | `create` | 🆕 [VAULT] 시크릿 생성 | 초록 |
 | `update` | 🔄 [VAULT] 시크릿 값 교체 | 파랑 |
 | `patch` | ✏️ [VAULT] 시크릿 필드 수정 | 주황 |
+| `delete` · 데이터 경로 | 🗑️ [VAULT] 시크릿 삭제 | 빨강 |
+| `delete` · 메타데이터 경로 | 🗑️ [VAULT] 시크릿 영구 삭제 | 빨강 |
 
-카드 상단에 시크릿 경로를 인라인 코드로 표시한다. 그 아래에 주체와 작업 결과, KST 시각(`YYYY-MM-DD HH:mm:ss KST`), 요청 ID를 표시한다. 시각 변환은 카드 생성 시 적용한다. 요청 ID로 Vault 감사 로그와 Wazuh 경보를 대조할 수 있다.
+카드 상단에 시크릿 경로를 인라인 코드로 표시한다. 그 아래에 주체와 작업 결과, KST 시각(`YYYY-MM-DD HH:mm:ss KST`), 요청 ID를 표시한다. 시각 변환은 카드 생성 시 적용한다. 요청 ID로 Vault 감사 로그와 Wazuh 경보를 대조할 수 있다. 영구 삭제 카드에는 “의도한 삭제가 아니라면 Vault 스냅샷에서 복구 가능 여부를 확인하세요.”를 덧붙인다.
 
 ### 검증 결과
 
