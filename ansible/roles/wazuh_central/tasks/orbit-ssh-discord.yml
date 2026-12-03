@@ -20,7 +20,7 @@
     use_proxy: false
     use_netrc: false
   vars:
-    central_orbit_ssh_discord_secret_path: "{{ hvault_kv_infra_prefix }}/wazuh-orbit-ssh-discord"
+    central_orbit_ssh_discord_secret_path: "{{ hvault_kv_infra_prefix }}/wazuh-discord"
   delegate_to: "{{ hvault_host }}"
   become: false
   register: central_orbit_ssh_discord_secret
