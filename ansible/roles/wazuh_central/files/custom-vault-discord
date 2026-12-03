@@ -4,6 +4,7 @@ import json
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
+from datetime import datetime, timedelta, timezone
 
 
 OPERATION_STYLES = {
@@ -12,6 +13,16 @@ OPERATION_STYLES = {
     "patch": ("✏️ [VAULT] 시크릿 필드 수정", 0xF39C12),
 }
 
+def format_alert_time(timestamp):
+    value = timestamp[:-1] + "+00:00" if timestamp.endswith("Z") else timestamp
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return timestamp
+    if parsed.tzinfo is None:
+        return timestamp
+    kst = timezone(timedelta(hours=9))
+    return parsed.astimezone(kst).strftime("%Y-%m-%d %H:%M:%S KST")
 
 def main():
     with open(sys.argv[1], encoding="utf-8") as source:
@@ -39,7 +50,7 @@ def main():
         f"`{display_path}`",
         "",
         f"**주체** {actor} · **결과** `{operation}` 성공",
-        f"**시각** {event['time']}",
+        f"**시각** {format_alert_time(event['time'])}",
         f"**요청 ID** `{request['id']}`",
     ])
     title, color = OPERATION_STYLES[operation]

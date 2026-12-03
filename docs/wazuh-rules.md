@@ -35,7 +35,7 @@
 
 Discord 통합 태스크에는 `never` 태그가 지정되어 있으므로 배포 시 `--tags vault_discord`를 명시한다.
 
-Discord 웹훅 URL은 Vault KV의 `secret/orbit/infra/wazuh-vault-discord` 경로에 `webhook_url` 키로 저장한다. 배포에 사용하는 Vault 토큰에는 API 경로 `secret/data/orbit/infra/wazuh-vault-discord`에 대한 `read` 권한이 필요하다. Ansible은 조회한 URL을 `secure`의 `/var/ossec/etc/vault-discord-webhook`에 `0640 root:wazuh`로 배치한다. [Ansible 통합 태스크](../ansible/roles/wazuh_central/tasks/vault-discord.yml)
+Discord 웹훅 URL은 Vault KV의 `secret/orbit/infra/wazuh-discord` 경로에 `webhook_url` 키로 저장한다. 배포에 사용하는 Vault 토큰에는 API 경로 `secret/data/orbit/infra/wazuh-discord`에 대한 `read` 권한이 필요하다. Ansible은 조회한 URL을 `secure`의 `/var/ossec/etc/vault-discord-webhook`에 `0640 root:wazuh`로 배치한다. [Ansible 통합 태스크](../ansible/roles/wazuh_central/tasks/vault-discord.yml)
 
 `astra` SSH 세션에서 `secure`와 `vault`에 접속할 수 있는 SSH 인증서와 `VAULT_TOKEN`을 준비한다. `~/orbit-infrastructure/ansible`에서 다음 명령으로 배포 범위를 확인한다.
 
@@ -61,7 +61,7 @@ systemctl is-active wazuh-manager
 | `update` | 🔄 [VAULT] 시크릿 값 교체 | 파랑 |
 | `patch` | ✏️ [VAULT] 시크릿 필드 수정 | 주황 |
 
-카드 상단에 시크릿 경로를 인라인 코드로 표시한다. 그 아래에 주체와 작업 결과, UTC 시각, 요청 ID를 표시한다. 요청 ID로 Vault 감사 로그와 Wazuh 경보를 대조할 수 있다.
+카드 상단에 시크릿 경로를 인라인 코드로 표시한다. 그 아래에 주체와 작업 결과, KST 시각(`YYYY-MM-DD HH:mm:ss KST`), 요청 ID를 표시한다. 시각 변환은 카드 생성 시 적용한다. 요청 ID로 Vault 감사 로그와 Wazuh 경보를 대조할 수 있다.
 
 ### 검증 결과
 
@@ -71,6 +71,7 @@ systemctl is-active wazuh-manager
 | 2026-12-02 | Wazuh 탐지 | 테스트 경로의 `create`, `update`, `patch` 성공 응답마다 규칙 `100117`의 경보가 한 건씩 생성됐다. 요청 ID는 Vault 감사 로그와 일치했다. |
 | 2026-12-02 | 제외 조건 | 같은 테스트 경로의 조회와 CAS 불일치로 실패한 쓰기는 규칙 `100117`의 경보 조회 결과에 나타나지 않았다. |
 | 2026-12-03 | Discord 수신 | 세 작업의 카드가 각각 한 장씩 수신됐다. 제목·이모지·색상과 인라인 코드 경로, 주체, 작업 결과, UTC 시각, 요청 ID를 확인했다. |
+| 2026-12-03 | #127 공통 웹훅 전환 및 KST 수신 | 공통 웹훅 조회와 URL 검사가 통과했다. 배포 후 테스트 시크릿의 `create`, `update`, `patch` 카드가 각각 한 장 도착했다. Vault CLI의 `08:13:26 UTC`와 카드의 `17:13:26 KST`가 일치했다. |
 
 ## 100124 공용 orbit 계정 SSH 인증 성공
 
