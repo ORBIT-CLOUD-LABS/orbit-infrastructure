@@ -31,7 +31,9 @@ connections {
         }
     }
 {% if fw_vpn_tunnel2_ip | length > 0 %}
-    # 예비 터널 (trap으로 두어 주 터널 장애나 AWS 측 재협상 시 전환)
+    # 예비 터널. 자동으로 붙이지 않는다 (start_action = none).
+    # 두 터널이 같은 대역(정책 기반)으로 동시에 붙으면 커널의 받는 정책이 한 터널 주소에만 묶여,
+    # AWS가 다른 터널로 돌려보낸 응답을 버린다 (12/2 절체 시험에서 RDS 17분 끊김). 전환은 손으로 (docs/fw.md)
     aws-tunnel-2 {
         version = 2
         mobike = no
@@ -55,8 +57,8 @@ connections {
                 remote_ts = {{ fw_aws_net }}
                 esp_proposals = {{ fw_vpn_esp_proposal }}
                 rekey_time = 3300s
-                dpd_action = trap
-                start_action = trap
+                dpd_action = clear
+                start_action = none
             }
         }
     }

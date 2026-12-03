@@ -70,6 +70,8 @@ ICMP redirect는 보내지 않는다(`send_redirects=0`). 모든 구역이 안�
 ## AWS VPN (strongSwan, #75)
 
 - `charon-systemd`와 `strongswan-swanctl`(`strongswan.service`)을 설치하고 부팅 시 자동 시작은 꺼 둔다. VIP를 가진 쪽(`MASTER`)에서만 `/usr/local/sbin/orbit-fw-notify.sh`가 서비스를 시작하고 `swanctl --load-all` 및 주 터널(`aws-tunnel-1-child`) 연결을 개시한다. `BACKUP`·`FAULT`·`STOP`이 되면 즉시 중지한다.
+- 주 터널(`aws-tunnel-1`)만 붙이고 예비 터널(`aws-tunnel-2`)은 설정만 올려 두고 붙이지 않는다(`start_action = none`). 두 터널이 같은 대역(`10.10.0.0/16 === 10.20.0.0/16`, 정책 기반)으로 동시에 붙으면 커널의 받는 정책이 한 터널 주소에만 묶인다. 그러면 AWS가 다른 터널로 돌려보낸 응답이 `XfrmInTmplMismatch`로 버려진다. 2026-12-02 fw-1 강제 종료 절체 시험에서 fw-2가 두 터널을 동시에 붙여 RDS·S3가 약 17분 끊겼고, 예비 터널을 내려 복구했다.
+- AWS가 주 터널을 점검하거나 주 터널이 계속 안 붙으면, VIP를 가진 fw에서 손으로 넘긴다: `sudo swanctl --terminate --ike aws-tunnel-1; sudo swanctl --initiate --child aws-tunnel-2-child`. 주 터널로 돌아갈 때는 반대로 한다. 두 터널이 다 붙어 있는지는 `sudo swanctl --list-sas | grep aws-tunnel`로 보고, 둘 다 있으면 하나를 내린다.
 - 강의실 외부 포트로는 들어오는 연결을 받지 않으므로 `fw` 쪽에서 먼저 연결하며, astra NAT 뒤에서 NAT-T(`encap = yes`, UDP `4500`)로 동작한다.
 - 설정 파일(`/etc/swanctl/conf.d/orbit-aws.conf`)과 사전 공유 키(`/etc/swanctl/conf.d/orbit-aws-secrets.conf`)는 모두 `root:root 0600`으로 배치하며, 비밀키 작업은 `no_log: true`로 플레이북 출력에서 숨긴다.
 - 활성화 절차(`astra`):
@@ -82,8 +84,8 @@ ssh fw-1 'sudo swanctl --list-sas'                 # INSTALLED, 10.10.0.0/16 ===
 ssh fw-1 'sudo ip xfrm policy'                     # IPsec 정책 적재 확인
 # 절체 시험: fw-1의 keepalived를 멈추면 fw-2가 MASTER가 되며 strongSwan을 켜고 터널을 이어받음
 ssh fw-1 'sudo systemctl stop keepalived'
-ssh fw-2 'sudo swanctl --list-sas'
-ssh fw-1 'sudo systemctl start keepalived'
+ssh -t fw-2 'sudo swanctl --list-sas'            # aws-tunnel-1만 있어야 함
+ssh -t fw-1 'sudo systemctl start keepalived'
 ```
 
 ## 적용
