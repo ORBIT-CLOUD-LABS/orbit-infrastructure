@@ -74,26 +74,34 @@ orbit-server는 관리자 펌웨어 등록에서 최대 1GB 파일을 받고(요
 | nginx | `location /`에서 `auth_request /oauth2/auth`로 묻고, 로그인하지 않았으면 `/oauth2/start`로 GitHub 로그인에 보냄. 로그인 뒤 처음 열던 주소로 돌아감 |
 | 쿠키 | `_orbit_oauth2`, 7일(`rproxy_oauth2_cookie_expire`). 두 대가 같은 cookie secret을 써서 VIP가 넘어가도 로그인이 이어짐 |
 | 비밀값 | Vault `secret/orbit/infra/oauth2-proxy`의 `client_id`, `client_secret`, `cookie_secret`. role이 Vault 호스트(`hvault_host`)에서 읽어 rp-core의 `/etc/oauth2-proxy/oauth2-proxy.env`(root:oauth2-proxy `0640`)에 둠 |
-| GitHub OAuth App | ORBIT-CLOUD-LABS 조직 소유. Homepage `https://campaign.orbit-labs.space`, Authorization callback URL `https://campaign.orbit-labs.space/oauth2/callback` |
+| GitHub OAuth App | `ORBIT Team Login`, ORBIT-CLOUD-LABS 조직 소유. Homepage `https://campaign.orbit-labs.space`, Redirect URI `https://campaign.orbit-labs.space/oauth2/callback` (wildcard 끔) |
 | 설정 위치 | `roles/reverse_proxy/defaults/main.yml`의 `rproxy_oauth2_*`, 사이트의 `auth: true` (`group_vars/rp_core.yml`) |
 
 처음 한 번 (플레이북 적용 전):
 
 1. GitHub 조직 ORBIT-CLOUD-LABS → Settings → Developer settings → OAuth Apps → New OAuth App. 위 표의 Homepage와 callback URL을 넣고 만든 뒤 Generate a new client secret.
-2. Vault에 넣는다 (Vault CLI가 있는 곳. 값은 화면과 history에 남기지 않음, cookie secret은 새로 만듦):
+2. Vault에 넣는다 (Vault CLI가 있는 곳. 값은 화면과 history에 남기지 않음, cookie secret은 새로 만듦). `read` 줄은 한 줄씩 따로 붙여 넣고 값을 입력한다. 블록을 통째로 붙여 넣으면 `read`가 다음 줄을 값으로 받아 빈 값이 들어간다:
 
    ```bash
    export VAULT_TOKEN=$(cat ~/.orbit/vault-token)
-   read -rp 'client_id: ' CID; read -rsp 'client_secret: ' CSEC; echo
-   printf '{"client_id":"%s","client_secret":"%s","cookie_secret":"%s"}' "$CID" "$CSEC" "$(openssl rand -base64 32 | tr -- '+/' '-_')" \
+   read -rp 'client_id: ' CID
+   ```
+
+   ```bash
+   read -rsp 'client_secret: ' CSEC; echo
+   ```
+
+   ```bash
+   [ -n "$CID" ] && [ -n "$CSEC" ] && printf '{"client_id":"%s","client_secret":"%s","cookie_secret":"%s"}' "$CID" "$CSEC" "$(openssl rand -base64 32 | tr -- '+/' '-_')" \
      | vault kv put -mount=secret orbit/infra/oauth2-proxy -
    unset CID CSEC
+   vault kv get -mount=secret -format=json orbit/infra/oauth2-proxy | jq '.data.data | map_values(length)'   # 세 키 모두 0보다 큼
    ```
 
 3. Cloudflare에 `campaign.orbit-labs.space`를 `10.10.20.100`으로 등록한다 (DNS only). 와일드카드 인증서라 다시 받지 않는다.
 
 - client secret을 바꿀 때: GitHub에서 새 secret을 만들고 위 2번을 다시 넣은 뒤 플레이북을 적용한다. 그다음 GitHub에서 옛 secret을 지운다. cookie secret도 새로 만들어지므로 모두 다시 로그인한다.
-- 다른 이름에 로그인을 걸 때: 그 사이트에 `auth: true`를 더하고, OAuth App은 callback URL을 하나만 받으므로 `redirect_url`(첫 auth 사이트)을 그대로 두거나 앱을 따로 만든다.
+- 다른 이름에 로그인을 걸 때: 그 사이트에 `auth: true`를 더하고, 같은 OAuth App에 그 이름의 Redirect URI(`https://<이름>.orbit-labs.space/oauth2/callback`, 최대 10개)를 더한다. 지금 `redirect_url`은 첫 auth 사이트 하나로 고정돼 있어 그때 이름별로 바뀌게 고친다.
 - 로그인한 뒤 `orbit` 팀이 아니면 oauth2-proxy가 403 화면을 보낸다. 팀에서 빠진 사람은 쿠키가 끝날 때(최대 7일)까지 들어올 수 있다. 바로 막으려면 cookie secret을 바꿔 적용한다.
 
 ## 플레이북
