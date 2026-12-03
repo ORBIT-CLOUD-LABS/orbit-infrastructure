@@ -125,6 +125,13 @@
     - never
     - vault_discord
 
+- name: 공용 orbit SSH 로그인 Discord 알림 설정
+  ansible.builtin.import_tasks: orbit-ssh-discord.yml
+  when: inventory_hostname == 'secure'
+  tags:
+    - never
+    - orbit_ssh_discordㄴ
+
 - name: Wazuh 조회 계정과 Vault 자격 증명 초기 구성
   ansible.builtin.include_tasks: accounts.yml
   vars:

@@ -1,0 +1,81 @@
+---
+- name: orbit SSH 인증 성공 탐지 규칙 배치
+  ansible.builtin.copy:
+    src: orbit-ssh-login_rules.xml
+    dest: /var/ossec/etc/rules/orbit-ssh-login_rules.xml
+    owner: root
+    group: wazuh
+    mode: '0640'
+    backup: true
+  register: central_orbit_ssh_rule
+
+- name: orbit SSH Discord 웹훅 읽기
+  ansible.builtin.uri:
+    url: "{{ hvault_addr }}/v1/{{ hvault_kv_mount }}/data/{{ central_orbit_ssh_discord_secret_path }}"
+    headers:
+      X-Vault-Token: "{{ lookup('ansible.builtin.env', 'VAULT_TOKEN') }}"
+    ca_path: "{{ hvault_tls_dir }}/vault-ca.crt"
+    validate_certs: true
+    follow_redirects: none
+    use_proxy: false
+    use_netrc: false
+  vars:
+    central_orbit_ssh_discord_secret_path: "{{ hvault_kv_infra_prefix }}/wazuh-orbit-ssh-discord"
+  delegate_to: "{{ hvault_host }}"
+  become: false
+  register: central_orbit_ssh_discord_secret
+  check_mode: false
+  no_log: true
+
+- name: orbit SSH Discord 웹훅 URL 확인
+  ansible.builtin.assert:
+    that:
+      - central_orbit_ssh_discord_secret.json.data.data.webhook_url | default('') is match('^https://discord[.]com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$')
+  no_log: true
+
+- name: orbit SSH Discord 전송 스크립트 배치
+  ansible.builtin.copy:
+    src: custom-orbit-ssh-discord
+    dest: /var/ossec/integrations/custom-orbit-ssh-discord
+    owner: root
+    group: wazuh
+    mode: '0750'
+
+- name: orbit SSH Discord 웹훅 보호 파일 배치
+  ansible.builtin.copy:
+    content: "{{ central_orbit_ssh_discord_secret.json.data.data.webhook_url }}"
+    dest: /var/ossec/etc/orbit-ssh-discord-webhook
+    owner: root
+    group: wazuh
+    mode: '0640'
+  no_log: true
+  diff: false
+
+- name: orbit SSH Discord Manager 통합 설정 배치
+  ansible.builtin.blockinfile:
+    path: /var/ossec/etc/ossec.conf
+    insertbefore: '^\s*</ossec_config>\s*$'
+    marker: '  <!-- {mark} ANSIBLE MANAGED orbit SSH Discord integration -->'
+    block: |
+      <integration>
+        <name>custom-orbit-ssh-discord</name>
+        <rule_id>100124</rule_id>
+        <alert_format>json</alert_format>
+      </integration>
+    backup: true
+  register: central_orbit_ssh_discord_config
+  diff: false
+
+- name: orbit SSH Discord Manager 통합 설정 검사 및 반영
+  when:
+    - central_orbit_ssh_rule.changed or central_orbit_ssh_discord_config.changed
+    - not ansible_check_mode
+  block:
+    - name: Wazuh Manager 설정 검사
+      ansible.builtin.command: /var/ossec/bin/wazuh-analysisd -t
+      changed_when: false
+
+    - name: Wazuh Manager 재시작
+      ansible.builtin.systemd_service:
+        name: wazuh-manager
+        state: restarted
