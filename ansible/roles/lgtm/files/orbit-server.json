@@ -904,7 +904,7 @@
         "spec": {
           "id": 9,
           "title": "DB 커넥션 풀",
-          "description": "사용 중(active) 커넥션 수. 대기와 타임아웃은 옆 줄의 DB 커넥션 대기·타임아웃 패널",
+          "description": "사용 중(active) 커넥션 수. 대기와 타임아웃은 DB 커넥션 대기·타임아웃 패널",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1475,21 +1475,8 @@
             "spec": {
               "x": 0,
               "y": 5,
-              "width": 12,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-4"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 12,
-              "y": 5,
-              "width": 12,
-              "height": 8,
+              "width": 7,
+              "height": 20,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-10"
@@ -1499,10 +1486,10 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 0,
-              "y": 13,
-              "width": 12,
-              "height": 9,
+              "x": 7,
+              "y": 5,
+              "width": 8,
+              "height": 16,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-5"
@@ -1512,10 +1499,10 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 12,
-              "y": 13,
-              "width": 12,
-              "height": 9,
+              "x": 15,
+              "y": 5,
+              "width": 9,
+              "height": 16,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-6"
@@ -1525,36 +1512,10 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 0,
-              "y": 22,
-              "width": 8,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-7"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 8,
-              "y": 22,
-              "width": 8,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-8"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 16,
-              "y": 22,
-              "width": 8,
-              "height": 8,
+              "x": 7,
+              "y": 21,
+              "width": 17,
+              "height": 9,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-9"
@@ -1565,9 +1526,35 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
+              "y": 25,
+              "width": 7,
+              "height": 15,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-12"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 7,
               "y": 30,
-              "width": 12,
-              "height": 8,
+              "width": 8,
+              "height": 10,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-4"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 15,
+              "y": 30,
+              "width": 9,
+              "height": 10,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-11"
@@ -1577,13 +1564,26 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 12,
-              "y": 30,
+              "x": 0,
+              "y": 40,
               "width": 12,
-              "height": 8,
+              "height": 9,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-12"
+                "name": "panel-7"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 12,
+              "y": 40,
+              "width": 12,
+              "height": 9,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-8"
               }
             }
           }
