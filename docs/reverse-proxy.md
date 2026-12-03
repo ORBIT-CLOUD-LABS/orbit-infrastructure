@@ -30,9 +30,10 @@
 ```
 인터넷 ─공유기─▶ astra 와이파이 443 ─DNAT─▶ fw 바깥 VIP 10.10.10.254 ─DNAT─▶ vip-rp-svc 10.10.20.100:443 ─▶ vip-rp-ota/cdn :80 ─▶ 클러스터 입구 VIP :30080 (Traefik)
 팀원 ─Tailscale─▶ astra ─▶ fw ─▶ vip-rp-int 10.10.20.101:443 ─▶ log, metric, secure
-io 10.10.10.206, 팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:443 (ota, cdn 내부 경로)
+io 10.10.10.206, 팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:443 (ota, cdn, campaign 내부 경로)
 ```
 
+- Tailscale ACL(관리 콘솔)의 팀원 규칙은 `vip-rp-int` `10.10.20.101`과 `vip-rp-svc` `10.10.20.100`의 tcp 443을 연다. `.100`이 빠지면 팀원은 `campaign`에 연결이 멈춘다(관리자는 전체 허용이라 보이지 않음).
 - astra의 443 DNAT은 gateway role([network.md](network.md)), fw의 DNAT과 구역 사이 허용은 fw role([fw.md](fw.md))이 맡는다.
 - rp-core에서 관측 VM으로 가는 요청은 같은 L2의 직접 경로로 간다. log 5601, metric 3000은 rp-core 주소(`10.10.20.1`·`.2`)를 허용한다 (efk, lgtm role).
 - nginx는 VIP에만 listen한다. 대기 쪽도 같은 VIP에 listen하도록 `net.ipv4.ip_nonlocal_bind=1`을 둔다.
