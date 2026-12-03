@@ -1,0 +1,76 @@
+#!/usr/bin/python3
+import http.client
+import json
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
+
+
+def main():
+    with open(sys.argv[1], encoding="utf-8") as source:
+        alert = json.load(source)
+
+    data = alert.get("data", {})
+    if str(alert.get("rule", {}).get("id")) != "100124" or data.get("dstuser") != "orbit":
+        return
+
+    agent = alert.get("agent", {})
+    timestamp = alert.get("timestamp")
+    if timestamp:
+        try:
+            parsed = datetime.fromisoformat(timestamp)
+            if parsed.tzinfo is not None:
+                kst = timezone(timedelta(hours=9))
+                timestamp = parsed.astimezone(kst).strftime("%Y-%m-%d %H:%M:%S KST")
+        except ValueError:
+            pass
+
+    fields = {
+        "시각": timestamp,
+        "대상 VM": agent.get("name"),
+        "계정": data.get("dstuser"),
+        "출발지 IP": data.get("srcip"),
+    }
+    fields = {
+        name: " ".join(str(value or "확인 불가").splitlines()).replace("`", "ˋ")[:256]
+        for name, value in fields.items()
+    }
+    payload = {
+        "allowed_mentions": {"parse": []},
+        "embeds": [{
+            "title": "🔐 [SSH] 공용 orbit 계정 인증 성공",
+            "color": 0xF39C12,
+            "description": "\n".join(
+                f"**{name}** `{value}`" for name, value in fields.items()
+            ),
+        }],
+    }
+
+    url = urlsplit(Path("/var/ossec/etc/orbit-ssh-discord-webhook").read_text().strip())
+    if (url.scheme != "https" or url.netloc != "discord.com"
+            or not url.path.startswith("/api/webhooks/") or url.query or url.fragment):
+        raise ValueError("invalid webhook URL")
+
+    connection = http.client.HTTPSConnection("discord.com", timeout=10)
+    try:
+        connection.request(
+            "POST",
+            url.path + "?wait=true",
+            body=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "User-Agent": "ORBIT-Wazuh"},
+        )
+        status = connection.getresponse().status
+    finally:
+        connection.close()
+    if not 200 <= status < 300:
+        print(f"orbit SSH Discord delivery failed: HTTP {status}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, TypeError, IndexError, http.client.HTTPException):
+        print("orbit SSH Discord integration failed", file=sys.stderr)
+        sys.exit(1)

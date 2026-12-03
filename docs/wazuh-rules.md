@@ -5,6 +5,7 @@
 | 규칙 ID | 로그 소스 | 탐지 대상 | 알림 |
 | --- | --- | --- | --- |
 | [100117](#100117-vault-시크릿-생성변경) | Vault 감사 로그 | `secret/data/orbit/` 하위 시크릿의 생성·변경 성공 | Discord |
+| [100124](#100124-공용-orbit-계정-ssh-인증-성공) | SSH 인증 로그 | 공용 `orbit` 계정 SSH 인증 성공 | Discord |
 
 ## 규칙 추가 및 검증
 
@@ -70,3 +71,45 @@ systemctl is-active wazuh-manager
 | 2026-12-02 | Wazuh 탐지 | 테스트 경로의 `create`, `update`, `patch` 성공 응답마다 규칙 `100117`의 경보가 한 건씩 생성됐다. 요청 ID는 Vault 감사 로그와 일치했다. |
 | 2026-12-02 | 제외 조건 | 같은 테스트 경로의 조회와 CAS 불일치로 실패한 쓰기는 규칙 `100117`의 경보 조회 결과에 나타나지 않았다. |
 | 2026-12-03 | Discord 수신 | 세 작업의 카드가 각각 한 장씩 수신됐다. 제목·이모지·색상과 인라인 코드 경로, 주체, 작업 결과, UTC 시각, 요청 ID를 확인했다. |
+
+## 100124 공용 orbit 계정 SSH 인증 성공
+
+[#124](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/124)에서 공용 계정의 SSH 인증 성공을 Discord로 전송하도록 구성했다. 대상 VM의 `sshd` 로그가 Wazuh Manager로 수집되어야 한다.
+
+### 탐지 조건
+
+| 항목 | 조건 |
+| --- | --- |
+| 상위 규칙 | `5715` (SSH 인증 성공) |
+| 대상 계정 | `orbit`과 정확히 일치 |
+| 경보 | 규칙 `100124`, 레벨 5 |
+
+[규칙 XML](../ansible/roles/wazuh_central/files/orbit-ssh-login_rules.xml)
+
+### 배포
+
+Vault KV의 `secret` 마운트에 있는 `orbit/infra/wazuh-discord`에서 `webhook_url`을 조회한다. 배포에 사용하는 Vault 토큰에는 API 경로 `secret/data/orbit/infra/wazuh-discord`에 대한 `read` 권한이 필요하다. 통합 태스크에는 `never` 태그가 지정되어 있으므로 배포 시 `--tags orbit_ssh_discord`를 명시한다. [Ansible 통합 태스크](../ansible/roles/wazuh_central/tasks/orbit-ssh-discord.yml)
+
+`astra` SSH 세션의 `~/orbit-infrastructure/ansible`에서 개인 SSH 인증서와 `VAULT_TOKEN`을 준비하고 미리보기를 실행한다.
+
+```bash
+ansible-playbook playbooks/wazuh-central.yml \
+  --limit secure --tags orbit_ssh_discord -K --check
+```
+
+웹훅 조회와 URL 형식 검사가 성공하고 예정된 변경을 확인했으면 `--check`를 빼고 적용한다. 규칙 XML이나 Manager 통합 설정이 변경되면 설정 검사 후 Manager를 재시작한다.
+
+### Discord 알림
+
+주황색 카드에 시각(KST), 대상 VM, 계정, 출발지 IP 순서로 표시한다. 각 라벨과 값은 같은 줄에 표시한다. 출발지 IP는 SSH 서버가 관측한 주소다.
+
+### 검증 결과
+
+| 날짜 (KST) | 항목 | 확인 결과 |
+| --- | --- | --- |
+| 2026-12-03 | 배포 미리보기 | Vault 웹훅 읽기와 URL 검사가 통과했다. `failed=0`, `unreachable=0`이었다. |
+| 2026-12-03 | 실제 배포 | 규칙·스크립트·보호 파일·통합 설정이 배치됐고 Manager 설정 검사와 재시작이 성공했다. |
+| 2026-12-03 | 규칙 매칭 | `wazuh-logtest`에서 공용 `orbit` 계정의 SSH 성공 예시가 규칙 `100124`에 매칭됐다. |
+| 2026-12-03 | Discord 수신 | `astra`의 실제 공용 계정 SSH 인증 성공 카드가 수신됐다. 레이아웃 갱신을 배포한 뒤 새 카드 수신을 확인했다. |
+
+개인 계정 로그인 성공과 SSH 인증 실패에 대한 운영 환경 검증 결과는 미기록이다.
