@@ -130,7 +130,7 @@
   when: inventory_hostname == 'secure'
   tags:
     - never
-    - orbit_ssh_discordㄴ
+    - orbit_ssh_discord
 
 - name: Wazuh 조회 계정과 Vault 자격 증명 초기 구성
   ansible.builtin.include_tasks: accounts.yml
