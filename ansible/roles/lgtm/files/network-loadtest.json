@@ -3501,7 +3501,7 @@
       "timezone": "browser",
       "to": "now"
     },
-    "title": "ORBIT 네트워크 부하테스트",
+    "title": "[Infra] 네트워크 현황",
     "variables": []
   }
 }

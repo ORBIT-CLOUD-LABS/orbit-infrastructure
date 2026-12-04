@@ -1614,7 +1614,7 @@
       "hideTimepicker": false,
       "fiscalYearStartMonth": 0
     },
-    "title": "ORBIT orbit-server",
+    "title": "[Service] OTA 서버 현황",
     "variables": [
       {
         "kind": "DatasourceVariable",
