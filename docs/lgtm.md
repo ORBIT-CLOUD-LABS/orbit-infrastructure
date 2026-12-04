@@ -106,7 +106,7 @@ Node Exporter Full(grafana.com 1860)은 `lgtm_dashboards`에 지정한 URL과 ch
 | Sync 결과 | 기간 안에 끝난 Sync 결과별 횟수 | 초록 Succeeded, 빨강 Failed·Error, 주황 Terminating, 파랑 Running |
 | Git 요청 | 선(ls-remote)은 새 커밋 확인, 막대(fetch)는 새 커밋을 실제로 내려받음(push 뒤에만) | 클러스터·종류별 색 |
 
-[Infra] AWS 현황 대시보드는 CloudWatch 데이터 소스로 AWS 쪽을 본다. 맨 위 칸 4개(VPN 터널 연결·끊김, RDS CPU, RDS 연결 수, 이번 달 예상 비용) 아래에 VPN 처리량과 VPC 엔드포인트(S3·SSM) 처리량, RDS CPU·연결 수·남은 저장 공간·읽기·쓰기 지연·남은 메모리, VPC 엔드포인트 연결 수, S3 버킷 크기·객체 수, 서비스별 예상 비용이 있다(15개 패널). VPN 처리량의 보내기는 AWS로 간 쪽(`TunnelDataIn`), 받기는 AWS에서 온 쪽(`TunnelDataOut`)이다. 리소스는 차원 `*`로 찾아서 VPN·DB·버킷·엔드포인트가 바뀌어도 대시보드를 고치지 않는다. CloudWatch 지표는 RDS·엔드포인트 1분, VPN 5분, S3 하루, 비용 몇 시간 단위로만 새 값이 생긴다. 기본 조회 범위는 최근 6시간, 새로고침은 5초다. 정의는 `ansible/roles/lgtm/files/aws-overview.json`, UID `orbit-aws`. [5. [Infra] AWS 현황](https://grafana.orbit-labs.space/d/orbit-aws)
+[Infra] AWS 현황 대시보드는 CloudWatch 데이터 소스로 AWS 쪽을 본다. 맨 위 칸 4개(VPN 터널 연결·끊김, RDS CPU, RDS 연결 수, 이번 달 예상 비용) 아래에 VPN 처리량과 VPC 엔드포인트(S3·SSM) 처리량, RDS CPU·연결 수·남은 저장 공간·읽기·쓰기 지연·남은 메모리, VPC 엔드포인트 연결 수, S3 버킷 크기·객체 수, 서비스별 예상 비용이 있다(15개 패널). VPN 처리량의 보내기는 AWS로 간 쪽(`TunnelDataIn`), 받기는 AWS에서 온 쪽(`TunnelDataOut`)이다. 리소스는 차원 `*`로 찾아서 VPN·DB·버킷·엔드포인트가 바뀌어도 대시보드를 고치지 않는다. CloudWatch 지표는 RDS·엔드포인트 1분, VPN 5분, S3 하루, 비용 몇 시간 단위로만 새 값이 생긴다. 기본 조회 범위는 최근 6시간, 새로고침은 5초다. VPN 쿼리는 5분 간격으로 묶는다(더 짧으면 꺼진 터널 값만 든 칸이 생겨 끊김으로 보인다). S3 지표는 전날 0시(UTC) 시각으로 하루 한 번 들어오므로 S3 패널 2개는 최근 7일로 고정한다. 정의는 `ansible/roles/lgtm/files/aws-overview.json`, UID `orbit-aws`. [5. [Infra] AWS 현황](https://grafana.orbit-labs.space/d/orbit-aws)
 
 ### CloudWatch
 
@@ -114,9 +114,16 @@ Grafana는 metric VM에서 CloudWatch 공개 API로 지표를 읽는다. fw가 �
 
 - 키: 읽기 전용 IAM 사용자(CloudWatch 지표 읽기 `cloudwatch:GetMetricData`·`cloudwatch:ListMetrics` 등) 키를 Vault `secret/orbit/infra/lgtm`의 `cloudwatch_access_key_id`·`cloudwatch_secret_access_key`에 손으로 넣는다. 없으면 lgtm 플레이북이 멈춘다. 기존 키는 그대로 두고 두 키만 더한다.
 
+  astra 개인 계정에서 한 줄씩 실행한다. `orbit-ssh-cert.sh`는 Vault 주소를 자기 안에서만 쓰므로 셸에 따로 넣는다. 값은 화면과 history에 남지 않는다.
+
   ```bash
-  vault kv patch secret/orbit/infra/lgtm cloudwatch_access_key_id=- <<< "$(read -rsp 'access key id: ' v; echo "$v")"
-  vault kv patch secret/orbit/infra/lgtm cloudwatch_secret_access_key=- <<< "$(read -rsp 'secret access key: ' v; echo "$v")"
+  export VAULT_TOKEN=$(cat ~/.orbit/vault-token)
+  export VAULT_ADDR=https://vault.orbit-labs.space:8200 VAULT_CACERT=/opt/vault/tls/vault-ca.crt
+  read -rsp 'access key id: ' AK; echo
+  printf %s "$AK" | vault kv patch -mount=secret orbit/infra/lgtm cloudwatch_access_key_id=- && unset AK
+  read -rsp 'secret access key: ' SK; echo
+  printf %s "$SK" | vault kv patch -mount=secret orbit/infra/lgtm cloudwatch_secret_access_key=- && unset SK
+  vault kv get -format=json -mount=secret orbit/infra/lgtm | jq -r '.data.data | keys[]'   # 키 이름만 확인
   ```
 
 - 요금: Grafana는 대시보드를 화면에 열어 둔 동안에만 조회한다. 조회한 지표 1,000개당 0.01달러(GetMetricData)라, 새로고침 5초로 열어 두면 지표 수 × 720번/시간만큼 나간다. 보지 않을 때는 대시보드를 닫는다. CloudWatch로 Grafana 알림 규칙을 만들면 화면과 상관없이 계속 조회한다.
