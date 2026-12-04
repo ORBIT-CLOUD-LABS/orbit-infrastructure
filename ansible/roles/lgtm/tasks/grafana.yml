@@ -159,6 +159,16 @@
       loop: [k8s-pods.json, orbit-server.json]
       when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
 
+    # CloudWatch 데이터 소스 (공개 API, 보는 동안에만 조회 요금)
+    - name: "[Infra] AWS 현황 대시보드 배치"
+      ansible.builtin.copy:
+        src: aws-overview.json
+        dest: "{{ lgtm_dashboard_dir }}/aws-overview.json"
+        owner: root
+        group: grafana
+        mode: "0644"
+      when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
+
     - name: Grafana 켜기
       ansible.builtin.systemd_service:
         name: grafana-server
