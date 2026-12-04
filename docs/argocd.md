@@ -27,11 +27,11 @@
 | `default` | 쓰지 않음 (잠금) | 없음 | 없음 | 없음 |
 | `orbit-k3s-root` | root Application 전용 | orbit-gitops | `argocd` | Application만 |
 | `orbit-k3s-addons` | 애드온 (ESO, Fluent Bit, 지표 수집 등) | orbit-gitops, `https://charts.external-secrets.io`, `https://fluent.github.io/helm-charts`, `https://prometheus-community.github.io/helm-charts` | `external-secrets`, `fluent-bit`, `monitoring` | 클러스터: CRD, ClusterRole, ClusterRoleBinding, ValidatingWebhookConfiguration, ClusterSecretStore. namespace 안: Application·ApplicationSet·AppProject를 뺀 전부 |
-| `orbit-k3s-workloads` | 업무 앱 (OTA). ota-main·ota-sub에만 있음 | orbit-gitops | `ota` | 클러스터: 없음. namespace 안: Deployment, Service, ConfigMap, Ingress, HorizontalPodAutoscaler, PodDisruptionBudget, ExternalSecret |
+| `orbit-k3s-workloads` | 업무 앱 (OTA, CDN Edge) | orbit-gitops | `ota`(ota-main·ota-sub), `cdn`(cdn-main·cdn-sub) | 클러스터: 없음. namespace 안: Deployment, Service, ConfigMap, Ingress, HorizontalPodAutoscaler, PodDisruptionBudget, ExternalSecret |
 
 - `default`는 Argo CD가 자동으로 만들고 모든 것을 허용한다. 자식 Application이 `project: default`로 제한을 우회하지 못하게 비워 둔다.
 - 허용 namespace는 플레이북이 미리 만든다. 프로젝트에는 Namespace 생성 권한이 없다.
-- 업무 앱 프로젝트(`orbit-k3s-workloads`)는 `argocd_workloads_namespaces`가 있는 클러스터에만 만든다. 지금은 ota-main·ota-sub(`ota`)뿐이고 cdn-main·cdn-sub에는 없다.
+- 업무 앱 프로젝트(`orbit-k3s-workloads`)는 `argocd_workloads_namespaces`가 있는 클러스터에만 만든다. ota-main·ota-sub는 `ota`, cdn-main·cdn-sub는 `cdn`(CDN Edge)이다.
 
 지표 수집(namespace `monitoring`)은 orbit-gitops가 클러스터마다 Prometheus agent와 kube-state-metrics(chart `prometheus-community`)를 둔다. agent는 metric VM으로 remote write하며 수신·방화벽은 [lgtm 문서](lgtm.md#클러스터에서-받는-지표)에 있다.
 
