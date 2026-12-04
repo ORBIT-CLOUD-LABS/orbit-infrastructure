@@ -1,6 +1,6 @@
 # efk 로그 저장소 (Elasticsearch, Kibana, 호스트 Fluent Bit)
 
-구현: [#21](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/21). k3s 쪽 수집은 [orbit-gitops#46](https://github.com/ORBIT-CLOUD-LABS/orbit-gitops/issues/46).
+구현: [#21](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/21). k3s 쪽 수집은 [orbit-gitops#79](https://github.com/ORBIT-CLOUD-LABS/orbit-gitops/issues/79)(재설계 전 #46을 대체), 설정은 orbit-gitops `docs/fluent-bit.md`.
 2026-11-05~06 `jyvnee`가 astra 개인 계정으로 efk·astra·lgtm·wazuh에 적용했다. 플레이북마다 재실행 `changed=0`을 확인했다. 2026-11-09 efk VM 재부팅 뒤 자동 시작과 방화벽 유지를 확인했다. 재설계에서 `efk` VM을 없애고 `log` VM에 새로 설치했다(orbit-infrastructure#60, 기존 데이터는 옮기지 않음). 팀원 Mac의 Kibana 접속(Tailscale ACL 5601 허용 대기), astra 재부팅 뒤 `ORBIT-TS-EFK` 유지, 첫 주 저장 증가량은 아직 확인하지 않았다([적용 기록](#적용-기록)).
 이 문서에는 이름과 절차만 기록한다. 비밀번호, 토큰, Kibana 암호화 키 값은 Git·Issue·PR·문서·채팅 어디에도 남기지 않는다. 값은 Vault에만 있다.
 
@@ -15,7 +15,7 @@
 | 데이터·로그 | `/var/lib/elasticsearch`, `/var/log/elasticsearch` (서버 로그 `orbit-efk_server.json`), `/var/log/kibana/kibana.log` |
 | TLS | 자체 CA `ORBIT EFK CA` (`/etc/elasticsearch/tls/efk-ca.crt`, 10년). Elasticsearch·Kibana 서버 인증서는 825일, SAN `log`, `localhost`, `127.0.0.1`, `10.10.30.1`. SAN이 바뀌면 다시 발급 |
 | 비밀값 | Vault KV. 인프라 구역 `secret/orbit/infra/efk`, k3s 구역 `secret/orbit/k3s/fluent-bit` ([Vault 문서](vault.md#비밀값-경로와-권한)) |
-| 송신기 | 물리 호스트 6대와 클러스터 밖 VM(호스트 Fluent Bit, 이 저장소). 클러스터 VM은 DaemonSet(orbit-gitops#46) |
+| 송신기 | 물리 호스트 6대와 클러스터 밖 VM(호스트 Fluent Bit, 이 저장소). 클러스터 VM은 DaemonSet(orbit-gitops#79) |
 
 ## 플레이북
 
@@ -117,7 +117,7 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 
 | 항목 | 값 |
 | --- | --- |
-| 인덱스 | 날짜별 `orbit-k8s-YYYY.MM.DD`(k3s Pod), `orbit-host-YYYY.MM.DD`(노드·astra·VM journald와 파일). 날짜는 UTC |
+| 인덱스 | 날짜별 `orbit-k8s-YYYY.MM.DD`(k3s Pod 로그와 Kubernetes 이벤트), `orbit-host-YYYY.MM.DD`(노드·astra·VM journald와 파일). 날짜는 UTC |
 | 템플릿 | `orbit-logs` (두 패턴, 우선순위 200). primary 1, replica 0, `index.mapping.ignore_malformed: true` |
 | ILM | `orbit-logs-7d`. 만든 지 7일 뒤 삭제. rollover·쓰기 alias 없음 |
 | Kibana 데이터 뷰 | `orbit-k8s`, `orbit-host` (시간 필드 `@timestamp`, 인덱스가 없어도 있음) |
@@ -137,8 +137,13 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 | `level` | keyword | 정규화한 로그 레벨 (`debug`, `info`, `warn`, `error` 등) |
 | `stream` | keyword | `stdout`, `stderr` |
 | `host.name` | keyword | 보낸 호스트 (노드·VM 이름) |
+| `cluster` | keyword | k3s 클러스터 이름 (`ota-main`, `ota-sub`, `cdn-main`, `cdn-sub`). 클러스터 Fluent Bit이 Pod 로그·노드 journald·이벤트에 붙인다. 호스트 Fluent Bit은 붙이지 않는다 |
 | `kubernetes.namespace_name`, `pod_name`, `container_name`, `host` | keyword | Pod 메타데이터 |
 | `kubernetes.labels` | flattened | 라벨. `kubernetes.labels.app`으로 검색. 키에 점·슬래시가 있어도 됨 |
+| `kubernetes.event.reason`, `type` | keyword | Kubernetes 이벤트 이유(`BackOff`, `FailedScheduling` 등), 종류(`Normal`, `Warning`) |
+| `kubernetes.event.count` | long | 같은 이벤트가 반복된 횟수 |
+| `kubernetes.event.involved_object.kind`, `name` | keyword | 이벤트 대상 (`Pod`, `Deployment` 등과 이름) |
+| `kubernetes.event.reporting_component` | keyword | 이벤트를 남긴 곳 (`kubelet`, `default-scheduler` 등) |
 | `systemd.unit` | keyword | journald `_SYSTEMD_UNIT` |
 | `syslog.identifier` | keyword | journald `SYSLOG_IDENTIFIER` (`sudo`, `sshd`, `kernel` 등) |
 | `syslog.priority` | byte | journald `PRIORITY` (0 emerg ~ 7 debug, 4 이하가 warning 이상) |
@@ -176,7 +181,7 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 | 주소 | `https://10.10.30.1:9200` |
 | CA | efk-ca.crt (공개 인증서. astra `/etc/fluent-bit/efk-ca.crt`에서 복사해 ConfigMap 등으로 넣어도 됨) |
 | 계정 | `fluentbit_k8s`. 비밀번호는 Vault `secret/orbit/k3s/fluent-bit`의 `password` (ESO `remoteRef.key: orbit/k3s/fluent-bit`, `property: password`) |
-| 인덱스 | Pod 로그 `Logstash_Prefix orbit-k8s`, 노드 journald `Logstash_Prefix orbit-host`. `Logstash_Format On`, `Logstash_DateFormat %Y.%m.%d` |
+| 인덱스 | Pod 로그·Kubernetes 이벤트 `Logstash_Prefix orbit-k8s`, 노드 journald `Logstash_Prefix orbit-host`. `Logstash_Format On`, `Logstash_DateFormat %Y.%m.%d` |
 | 출발지 | log 방화벽은 9200을 인벤토리 호스트 주소에서만 받는다(클러스터 VM 포함). Pod에서 나가는 패킷이 노드 IP로 SNAT돼야 한다 |
 
 Elasticsearch 출력에 아래 설정이 필요하다. 호스트 Fluent Bit(`roles/fluent_bit/templates/fluent-bit.conf.j2`)과 같다. classic 설정은 줄 맨 앞의 `#`만 주석으로 보므로, 값 뒤에 설명을 붙이지 않는다.
@@ -196,6 +201,10 @@ Retry_Limit          no_limits
 ```
 
 - 필드는 위 [필드](#필드) 표를 따른다. 컨테이너 원문 `log`는 `message`로 바꾸고, journald는 `systemd.unit`, `syslog.identifier`, `syslog.priority`, `host.name`으로 바꿔 보낸다.
+- 모든 문서에 `cluster`(클러스터 이름)를 붙인다.
+- Kubernetes 이벤트는 `orbit-k8s`에 함께 보내고 `kubernetes.event.*`로 바꿔 보낸다. 내용은 `message`, 이벤트의 namespace는 `kubernetes.namespace_name`, 대상은 `kubernetes.event.involved_object.kind`·`name`, 남긴 곳은 `kubernetes.event.reporting_component`로 넣는다. `reportingComponent`가 비어 있는 이벤트가 있으면 `source.component`를 쓴다.
+  Fluent Bit 이벤트 입력이 보내는 원래 이름(`reason`, `involvedObject`, `reportingComponent` 등)은 템플릿에 없어 검색되지 않는다. 이벤트는 클러스터에 하나뿐이므로 클러스터마다 한 곳에서만 수집한다.
+- Pod 로그만 보려면 이벤트를 뺀다(KQL `NOT kubernetes.event.reason:*`).
 - `Replace_Dots`는 끈 채로 둔다(기본값). `kubernetes.labels`는 flattened라 키에 점이 있어도 된다.
 - `parsed.nginx.bytes`는 응답 본문 크기(`$body_bytes_sent`)로 고정한다. Grafana 담당자와 공유한다.
 
