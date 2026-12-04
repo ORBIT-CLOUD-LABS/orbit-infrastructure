@@ -257,7 +257,7 @@
         "spec": {
           "id": 3,
           "title": "입구 요청 수 (Traefik, 최근 5분)",
-          "description": "클러스터 입구(Traefik)가 최근 5분 동안 받은 요청 건수. 시험처럼 요청이 적으면 초당 값은 0으로 보여 건수로 센다. 처음 생긴 상태 코드 조합도 세도록, 5분 전에 없던 지표는 지금 값을 그대로 더함",
+          "description": "클러스터 입구(Traefik)가 최근 5분 동안 받은 요청 건수. 시험처럼 요청이 적으면 초당 값은 0으로 보여 건수로 센다. 처음 생긴 상태 코드 조합도 세도록, 5분 전에 없던 지표는 지금 값을 그대로 더함. CDN Edge 헬스체크(서버가 10초마다 부르는 /<edge>/healthz, Traefik 서비스 이름 *-health-*)는 뺌",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -274,7 +274,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(round(sum by (cluster) (traefik_entrypoint_requests_total{entrypoint=\"web\"} unless traefik_entrypoint_requests_total{entrypoint=\"web\"} offset 5m or increase(traefik_entrypoint_requests_total{entrypoint=\"web\"}[5m]))), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(round(clamp_min(sum by (cluster) (traefik_entrypoint_requests_total{entrypoint=\"web\"} unless traefik_entrypoint_requests_total{entrypoint=\"web\"} offset 5m or increase(traefik_entrypoint_requests_total{entrypoint=\"web\"}[5m])) - (sum by (cluster) (traefik_service_requests_total{service=~\".*-health-.*@kubernetes\"} unless traefik_service_requests_total{service=~\".*-health-.*@kubernetes\"} offset 5m or increase(traefik_service_requests_total{service=~\".*-health-.*@kubernetes\"}[5m])) or sum by (cluster) (traefik_entrypoint_requests_total{entrypoint=\"web\"} unless traefik_entrypoint_requests_total{entrypoint=\"web\"} offset 5m or increase(traefik_entrypoint_requests_total{entrypoint=\"web\"}[5m])) * 0), 0)), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}}",
                         "instant": true
                       }
@@ -1017,7 +1017,7 @@
         "spec": {
           "id": 10,
           "title": "입구 응답 코드 (Traefik)",
-          "description": "클러스터 입구(Traefik web)의 상태 코드별 초당 요청 수",
+          "description": "클러스터 입구(Traefik web)의 상태 코드별 초당 요청 수. CDN Edge 헬스체크는 뺌",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1034,7 +1034,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(sum by (cluster, code) (rate(traefik_entrypoint_requests_total{entrypoint=\"web\"}[$__rate_interval])), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(clamp_min(sum by (cluster, code) (rate(traefik_entrypoint_requests_total{entrypoint=\"web\"}[$__rate_interval])) - (sum by (cluster, code) (rate(traefik_service_requests_total{service=~\".*-health-.*@kubernetes\"}[$__rate_interval])) or sum by (cluster, code) (rate(traefik_entrypoint_requests_total{entrypoint=\"web\"}[$__rate_interval])) * 0), 0), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{cluster}} {{code}}",
                         "range": true
                       }
@@ -1425,6 +1425,139 @@
             }
           }
         }
+      },
+      "panel-13": {
+        "kind": "Panel",
+        "spec": {
+          "id": 13,
+          "title": "CDN Edge 상태",
+          "description": "서버가 10초마다 Edge /healthz를 불러 판정한 결과(orbit_cdn_edge_healthy, 연속 3회 실패면 중단). 서버 파드 중 하나라도 정상으로 보면 정상",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "max by (edge_id) (orbit_cdn_edge_healthy)",
+                        "legendFormat": "{{edge_id}}",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "renameByRegex",
+                  "spec": {
+                    "options": {
+                      "regex": "^edge-seoul$",
+                      "renamePattern": "서울"
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "renameByRegex",
+                  "spec": {
+                    "options": {
+                      "regex": "^edge-daejeon$",
+                      "renamePattern": "대전"
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "renameByRegex",
+                  "spec": {
+                    "options": {
+                      "regex": "^edge-busan$",
+                      "renamePattern": "부산"
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value_and_name",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "mappings": [
+                    {
+                      "type": "value",
+                      "options": {
+                        "0": {
+                          "text": "중단",
+                          "color": "red",
+                          "index": 0
+                        },
+                        "1": {
+                          "text": "정상",
+                          "color": "green",
+                          "index": 1
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "red"
+                      },
+                      {
+                        "value": 1,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -1436,7 +1569,7 @@
             "spec": {
               "x": 0,
               "y": 0,
-              "width": 8,
+              "width": 6,
               "height": 5,
               "element": {
                 "kind": "ElementReference",
@@ -1447,9 +1580,9 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 8,
+              "x": 6,
               "y": 0,
-              "width": 8,
+              "width": 6,
               "height": 5,
               "element": {
                 "kind": "ElementReference",
@@ -1460,13 +1593,26 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 16,
+              "x": 12,
               "y": 0,
-              "width": 8,
+              "width": 6,
               "height": 5,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-3"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 18,
+              "y": 0,
+              "width": 6,
+              "height": 5,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-13"
               }
             }
           },
