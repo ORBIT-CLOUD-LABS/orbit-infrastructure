@@ -71,10 +71,12 @@ metric이 긁는 것(node-exporter, Argo CD 등)과 Grafana 데이터 소스 간
 | Prometheus | prometheus | 기본 데이터 소스 |
 | efk-host | elasticsearch | 호스트 로그 `orbit-host-*`. 조회 계정 `grafana_viewer`, efk CA로 검증 ([docs/efk.md](efk.md#grafana-lgtm에-필요한-값)) |
 | efk-k8s | elasticsearch | k3s Pod 로그 `orbit-k8s-*` |
+| CloudWatch | cloudwatch | AWS 지표(ap-northeast-2). 읽기 전용 IAM 키 ([CloudWatch](#cloudwatch)) |
+| CloudWatch (비용, us-east-1) | cloudwatch | AWS 비용 지표 `AWS/Billing`. us-east-1에만 있어 따로 둠. 같은 키 |
 
 Node Exporter Full(grafana.com 1860)은 `lgtm_dashboards`에 지정한 URL과 checksum으로 배포한다.
 
-대시보드는 폴더로 나누지 않고 모두 General에 둔다. 제목을 `번호. [분류] 이름`으로 짓고, 번호는 보는 순서다: `1. [CI/CD] Argo CD 배포 현황`, `2. [Cluster] 클러스터 파드`, `3. [Infra] 네트워크 현황`, `4. [Infra] 전체 인프라`, `5. [Service] OTA 서버 현황`. 새 대시보드도 번호와 분류를 붙이고, 제목을 바꿔도 UID는 그대로 둔다(링크가 UID 기준).
+대시보드는 폴더로 나누지 않고 모두 General에 둔다. 제목을 `번호. [분류] 이름`으로 짓고, 번호는 보는 순서다: `1. [CI/CD] Argo CD 배포 현황`, `2. [Cluster] 클러스터 파드`, `3. [Infra] 네트워크 현황`, `4. [Infra] 전체 인프라`, `5. [Infra] AWS 현황`, `6. [Service] OTA 서버 현황`. 새 대시보드도 번호와 분류를 붙이고, 제목을 바꿔도 UID는 그대로 둔다(링크가 UID 기준).
 
 [Infra] 네트워크 현황 대시보드는 OTA·CDN 부하테스트에서 astra 브리지, 방화벽, 리버스 프록시, k3s 노드의 네트워크 처리량을 구간별로 확인하는 데 사용한다. 대시보드는 Prometheus 데이터 소스를 사용하며, 구간마다 지금 처리량(게이지·막대)과 시간별 처리량 그래프를 짝으로 두고 방화벽 NIC 오류·드롭과 클러스터 입구 상태를 더해 22개 패널로 구성된다. fw와 rp-core는 1(Main)·2(Sub)를 따로, rp-ota·rp-cdn은 쌍을 한 패널에, 클러스터는 Main·Sub를 따로 둔다. 입구 상태는 클러스터 안 agent가 긁은 Traefik `up`으로 정하며, Main이 살아 있으면 Main `활성`·Sub `대기`, Main이 응답하지 않으면 Sub `활성`, Traefik이 응답하지 않거나 지표가 끊기면 `중단`이다(rp-ota·rp-cdn의 nginx가 Main을 먼저 쓰고 Sub는 backup). 범례는 `VM 이름 받기`·`VM 이름 보내기`이고 방화벽 오류·드롭은 NIC를 `바깥`(enp2s0)·`안쪽`(enp1s0)으로 적는다. 게이지·막대는 0~1000 Mbps 기준이고 60%에서 노랑, 80%에서 빨강이다.
 
@@ -103,6 +105,21 @@ Node Exporter Full(grafana.com 1860)은 `lgtm_dashboards`에 지정한 URL과 ch
 | Application 표 진행 중 작업 | 지금 하는 작업 | 파랑 배포 중, 주황 삭제 중, '-' 없음 |
 | Sync 결과 | 기간 안에 끝난 Sync 결과별 횟수 | 초록 Succeeded, 빨강 Failed·Error, 주황 Terminating, 파랑 Running |
 | Git 요청 | 선(ls-remote)은 새 커밋 확인, 막대(fetch)는 새 커밋을 실제로 내려받음(push 뒤에만) | 클러스터·종류별 색 |
+
+[Infra] AWS 현황 대시보드는 CloudWatch 데이터 소스로 AWS 쪽을 본다. 맨 위 칸 4개(VPN 터널 연결·끊김, RDS CPU, RDS 연결 수, 이번 달 예상 비용) 아래에 VPN 처리량과 VPC 엔드포인트(S3·SSM) 처리량, RDS CPU·연결 수·남은 저장 공간·읽기·쓰기 지연·남은 메모리, VPC 엔드포인트 연결 수, S3 버킷 크기·객체 수, 서비스별 예상 비용이 있다(15개 패널). VPN 처리량의 보내기는 AWS로 간 쪽(`TunnelDataIn`), 받기는 AWS에서 온 쪽(`TunnelDataOut`)이다. 리소스는 차원 `*`로 찾아서 VPN·DB·버킷·엔드포인트가 바뀌어도 대시보드를 고치지 않는다. CloudWatch 지표는 RDS·엔드포인트 1분, VPN 5분, S3 하루, 비용 몇 시간 단위로만 새 값이 생긴다. 기본 조회 범위는 최근 6시간, 새로고침은 5초다. 정의는 `ansible/roles/lgtm/files/aws-overview.json`, UID `orbit-aws`. [5. [Infra] AWS 현황](https://grafana.orbit-labs.space/d/orbit-aws)
+
+### CloudWatch
+
+Grafana는 metric VM에서 CloudWatch 공개 API로 지표를 읽는다. fw가 구역 → 인터넷 443을 허용하므로 따로 열 것은 없다. 비용 지표는 us-east-1에만 있어 같은 키로 데이터 소스를 하나 더 둔다.
+
+- 키: 읽기 전용 IAM 사용자(CloudWatch 지표 읽기 `cloudwatch:GetMetricData`·`cloudwatch:ListMetrics` 등) 키를 Vault `secret/orbit/infra/lgtm`의 `cloudwatch_access_key_id`·`cloudwatch_secret_access_key`에 손으로 넣는다. 없으면 lgtm 플레이북이 멈춘다. 기존 키는 그대로 두고 두 키만 더한다.
+
+  ```bash
+  vault kv patch secret/orbit/infra/lgtm cloudwatch_access_key_id=- <<< "$(read -rsp 'access key id: ' v; echo "$v")"
+  vault kv patch secret/orbit/infra/lgtm cloudwatch_secret_access_key=- <<< "$(read -rsp 'secret access key: ' v; echo "$v")"
+  ```
+
+- 요금: Grafana는 대시보드를 화면에 열어 둔 동안에만 조회한다. 조회한 지표 1,000개당 0.01달러(GetMetricData)라, 새로고침 5초로 열어 두면 지표 수 × 720번/시간만큼 나간다. 보지 않을 때는 대시보드를 닫는다. CloudWatch로 Grafana 알림 규칙을 만들면 화면과 상관없이 계속 조회한다.
 
 ## 방화벽
 
