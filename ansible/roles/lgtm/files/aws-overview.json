@@ -57,7 +57,7 @@
                         },
                         "matchExact": true,
                         "statistic": "Maximum",
-                        "period": "",
+                        "period": "300",
                         "metricQueryType": 0,
                         "metricEditorMode": 0,
                         "id": "",
@@ -454,7 +454,7 @@
                         },
                         "matchExact": true,
                         "statistic": "Sum",
-                        "period": "",
+                        "period": "300",
                         "metricQueryType": 0,
                         "metricEditorMode": 0,
                         "id": "",
@@ -486,7 +486,7 @@
                         },
                         "matchExact": true,
                         "statistic": "Sum",
-                        "period": "",
+                        "period": "300",
                         "metricQueryType": 0,
                         "metricEditorMode": 0,
                         "id": "",
@@ -1075,7 +1075,8 @@
                     "thresholdsStyle": {
                       "mode": "off"
                     }
-                  }
+                  },
+                  "decimals": 2
                 },
                 "overrides": []
               }
@@ -1496,7 +1497,7 @@
         "spec": {
           "id": 13,
           "title": "S3 버킷 크기",
-          "description": "버킷별 Standard 저장 크기(하루 한 번 갱신)",
+          "description": "버킷별 Standard 저장 크기(하루 한 번 갱신, 최근 7일 고정)",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1537,7 +1538,9 @@
                 }
               ],
               "transformations": [],
-              "queryOptions": {}
+              "queryOptions": {
+                "timeFrom": "7d"
+              }
             }
           },
           "vizConfig": {
@@ -1599,7 +1602,7 @@
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "showPoints": "never",
+                    "showPoints": "always",
                     "showValues": false,
                     "spanNulls": true,
                     "stacking": {
@@ -1622,7 +1625,7 @@
         "spec": {
           "id": 14,
           "title": "S3 객체 수",
-          "description": "버킷별 객체 수(하루 한 번 갱신)",
+          "description": "버킷별 객체 수(하루 한 번 갱신, 최근 7일 고정)",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1663,7 +1666,9 @@
                 }
               ],
               "transformations": [],
-              "queryOptions": {}
+              "queryOptions": {
+                "timeFrom": "7d"
+              }
             }
           },
           "vizConfig": {
@@ -1725,7 +1730,7 @@
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "showPoints": "never",
+                    "showPoints": "always",
                     "showValues": false,
                     "spanNulls": true,
                     "stacking": {
