@@ -106,7 +106,7 @@ Node Exporter Full(grafana.com 1860)은 `lgtm_dashboards`에 지정한 URL과 ch
 | Sync 결과 | 기간 안에 끝난 Sync 결과별 횟수 | 초록 Succeeded, 빨강 Failed·Error, 주황 Terminating, 파랑 Running |
 | Git 요청 | 선(ls-remote)은 새 커밋 확인, 막대(fetch)는 새 커밋을 실제로 내려받음(push 뒤에만) | 클러스터·종류별 색 |
 
-[Infra] AWS 현황 대시보드는 CloudWatch 데이터 소스로 AWS 쪽을 본다. 맨 위 칸 4개(VPN 터널 연결·끊김, RDS CPU, RDS 연결 수, 이번 달 예상 비용) 아래에 VPN 처리량과 VPC 엔드포인트(S3·SSM) 처리량, RDS CPU·연결 수·남은 저장 공간·읽기·쓰기 지연·남은 메모리, VPC 엔드포인트 연결 수, S3 버킷 크기·객체 수, 서비스별 예상 비용, 펌웨어 업로드 수·Origin 요청 수·Origin 내보낸 양이 있다(18개 패널). 마지막 3개는 펌웨어 Origin 버킷의 S3 요청 지표(`aws/terraform/s3_metrics.tf`, 필터 `EntireBucket`, 1분 단위)를 읽으며, 업로드가 정상으로 올라갔는지는 업로드 수로, Edge가 Origin 부하를 얼마나 줄였는지는 Origin 다운로드 요청과 내보낸 양으로 본다. VPN 처리량의 보내기는 AWS로 간 쪽(`TunnelDataIn`), 받기는 AWS에서 온 쪽(`TunnelDataOut`)이다. 리소스는 차원 `*`로 찾아서 VPN·DB·버킷·엔드포인트가 바뀌어도 대시보드를 고치지 않는다. CloudWatch 지표는 RDS·엔드포인트 1분, VPN 5분, S3 하루, 비용 몇 시간 단위로만 새 값이 생긴다. 기본 조회 범위는 최근 6시간, 새로고침은 5초다. VPN 쿼리는 5분 간격으로 묶는다(더 짧으면 꺼진 터널 값만 든 칸이 생겨 끊김으로 보인다). S3 지표는 전날 0시(UTC) 시각으로 하루 한 번 들어오므로 S3 패널 2개는 최근 7일로 고정한다. 정의는 `ansible/roles/lgtm/files/aws-overview.json`, UID `orbit-aws`. [5. [Infra] AWS 현황](https://grafana.orbit-labs.space/d/orbit-aws)
+[Infra] AWS 현황 대시보드는 CloudWatch 데이터 소스로 AWS 쪽을 본다. 맨 위 칸 4개(VPN 터널 연결·끊김, RDS CPU, RDS 연결 수, 이번 달 예상 비용) 아래에 VPN 처리량과 VPC 엔드포인트(S3·SSM) 처리량, RDS CPU·연결 수·남은 저장 공간·읽기·쓰기 지연·남은 메모리, VPC 엔드포인트 연결 수, S3 버킷 크기·객체 수, 서비스별 예상 비용, 펌웨어 업로드 수·Origin 요청 수·Origin 내보낸 양이 있다(18개 패널). 마지막 3개는 펌웨어 Origin 버킷의 S3 요청 지표(`aws/terraform/s3_metrics.tf`, 필터 `EntireBucket`, 1분 단위)를 읽으며, 업로드가 정상으로 올라갔는지는 업로드 수로, Edge가 Origin 부하를 얼마나 줄였는지는 Origin 다운로드 요청과 내보낸 양으로 본다. VPN 처리량의 보내기는 AWS로 간 쪽(`TunnelDataIn`), 받기는 AWS에서 온 쪽(`TunnelDataOut`)이다. 리소스는 차원 `*`로 찾아서 VPN·DB·버킷·엔드포인트가 바뀌어도 대시보드를 고치지 않는다. CloudWatch 지표는 RDS·엔드포인트 1분, VPN 5분, S3 하루, 비용 몇 시간 단위로만 새 값이 생긴다. 기본 조회 범위는 최근 6시간, 새로고침은 5초다. VPN 쿼리는 5분 간격으로 묶는다(더 짧으면 꺼진 터널 값만 든 칸이 생겨 끊김으로 보인다). S3 버킷 크기는 전날 0시(UTC) 시각으로 하루 한 번 들어오므로 최근 7일로 고정한다. S3 객체 수는 CloudWatch 대신 metric VM이 1분마다 직접 센 값(Prometheus `orbit_s3_objects`)을 쓴다([S3 객체 수](#s3-객체-수)). 정의는 `ansible/roles/lgtm/files/aws-overview.json`, UID `orbit-aws`. [5. [Infra] AWS 현황](https://grafana.orbit-labs.space/d/orbit-aws)
 
 ### CloudWatch
 
@@ -127,6 +127,16 @@ Grafana는 metric VM에서 CloudWatch 공개 API로 지표를 읽는다. fw가 �
   ```
 
 - 요금: Grafana는 대시보드를 화면에 열어 둔 동안에만 조회한다. 조회한 지표 1,000개당 0.01달러(GetMetricData)라, 새로고침 5초로 열어 두면 지표 수 × 720번/시간만큼 나간다. 보지 않을 때는 대시보드를 닫는다. CloudWatch로 Grafana 알림 규칙을 만들면 화면과 상관없이 계속 조회한다.
+
+### S3 객체 수
+
+CloudWatch `NumberOfObjects`는 하루 한 번만 계산돼 업로드 직후 개수를 볼 수 없다. 그래서 metric VM의 타이머 `orbit-s3-objects.timer`가 1분마다 버킷 목록(ListObjectsV2)을 세어 node-exporter textfile(`/var/lib/prometheus/node-exporter/orbit_s3_objects.prom`)에 쓰고, Prometheus가 node job으로 긁어 간다.
+
+- 지표: `orbit_s3_objects`(객체 수), `orbit_s3_bytes`(크기 합), `orbit_s3_list_success`(마지막 조회 성공 1), `orbit_s3_list_timestamp_seconds`. 라벨 `bucket`.
+- 대상 버킷: `lgtm_s3_count_buckets`(기본 `orbit-firmware-origin-prod`).
+- 키: 위 CloudWatch 키를 같이 쓴다. 그 IAM 사용자에 대상 버킷의 `s3:ListBucket`을 손으로 더한다. 공개 S3 엔드포인트로 가며, 펌웨어 버킷 정책에는 VPCE 밖을 막는 Deny가 없다.
+- 요금: LIST 요청 1,000건당 0.005달러 안팎이라 버킷 하나를 1분마다 세면 한 달 약 0.2달러다.
+- 확인: metric에서 `systemctl list-timers orbit-s3-objects.timer`, `journalctl -u orbit-s3-objects.service -n 20`, `curl -s http://$(hostname -I | cut -d' ' -f1):9100/metrics | grep orbit_s3_`(node-exporter는 내부망 주소에만 붙음).
 
 ## 방화벽
 

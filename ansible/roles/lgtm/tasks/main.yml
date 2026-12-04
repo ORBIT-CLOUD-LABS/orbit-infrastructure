@@ -6,6 +6,10 @@
 - name: 비밀값 (Vault)
   ansible.builtin.include_tasks: secrets.yml
 
+- name: S3 객체 수 (1분 타이머)
+  ansible.builtin.include_tasks: s3-objects.yml
+  when: lgtm_secrets_ready
+
 - name: Prometheus, Alertmanager
   ansible.builtin.include_tasks: prometheus.yml
 

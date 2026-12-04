@@ -1648,7 +1648,7 @@
         "spec": {
           "id": 14,
           "title": "S3 객체 수",
-          "description": "버킷별 객체 수(하루 한 번 갱신, 최근 7일 고정)",
+          "description": "버킷별 객체 수(metric VM이 1분마다 목록을 직접 셈, node-exporter textfile). 업로드·삭제 1~2분 뒤 반영",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1657,34 +1657,21 @@
                 {
                   "kind": "PanelQuery",
                   "spec": {
+                    "hidden": false,
                     "query": {
-                      "kind": "DataQuery",
-                      "group": "cloudwatch",
-                      "version": "v0",
                       "datasource": {
-                        "name": "cloudwatch"
+                        "name": "prometheus"
                       },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
                       "spec": {
-                        "queryMode": "Metrics",
-                        "region": "default",
-                        "namespace": "AWS/S3",
-                        "metricName": "NumberOfObjects",
-                        "dimensions": {
-                          "BucketName": "*",
-                          "StorageType": "AllStorageTypes"
-                        },
-                        "matchExact": true,
-                        "statistic": "Average",
-                        "period": "86400",
-                        "metricQueryType": 0,
-                        "metricEditorMode": 0,
-                        "id": "",
-                        "expression": "",
-                        "label": "${PROP('Dim.BucketName')}"
-                      }
+                        "expr": "orbit_s3_objects",
+                        "legendFormat": "{{bucket}}",
+                        "range": true
+                      },
+                      "version": "v0"
                     },
-                    "refId": "A",
-                    "hidden": false
+                    "refId": "A"
                   }
                 }
               ],
@@ -1720,9 +1707,7 @@
                   "group": "renameByRegex"
                 }
               ],
-              "queryOptions": {
-                "timeFrom": "7d"
-              }
+              "queryOptions": {}
             }
           },
           "vizConfig": {
@@ -1784,7 +1769,7 @@
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "showPoints": "always",
+                    "showPoints": "never",
                     "showValues": false,
                     "spanNulls": true,
                     "stacking": {

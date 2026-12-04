@@ -47,6 +47,14 @@ lgtm_cloudwatch_billing_region: us-east-1          # 비용 지표(AWS/Billing)�
 lgtm_cloudwatch_access_key_field: cloudwatch_access_key_id
 lgtm_cloudwatch_secret_key_field: cloudwatch_secret_access_key
 
+# S3 객체 수 (1분). CloudWatch 객체 수는 하루 한 번이라 metric VM 타이머가 목록을 세어 node-exporter textfile로 씀
+# 키는 위 CloudWatch 키를 같이 씀. 그 IAM 사용자에 아래 버킷의 s3:ListBucket이 있어야 함 (docs/lgtm.md "S3 객체 수")
+lgtm_s3_count_buckets: [orbit-firmware-origin-prod]
+lgtm_s3_count_interval: 1min
+lgtm_s3_count_script: /usr/local/lib/orbit/s3-object-count.py
+lgtm_s3_count_env: /etc/default/orbit-s3-objects
+lgtm_node_exporter_textfile_dir: /var/lib/prometheus/node-exporter   # Ubuntu node-exporter 패키지 기본 textfile 경로
+
 # 대시보드. grafana.com에서 정한 판을 받아 둠 (판을 바꾸면 checksum도 같이)
 lgtm_dashboard_dir: /var/lib/grafana/dashboards
 lgtm_dashboards:
