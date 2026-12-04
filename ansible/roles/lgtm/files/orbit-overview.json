@@ -2115,7 +2115,7 @@
       "hideTimepicker": false,
       "fiscalYearStartMonth": 0
     },
-    "title": "ORBIT 인프라 현황",
+    "title": "4. [Infra] 전체 인프라",
     "variables": [
       {
         "kind": "DatasourceVariable",

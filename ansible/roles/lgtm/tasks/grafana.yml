@@ -121,7 +121,7 @@
       loop_control: { label: "{{ item.file }}" }
       when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
 
-    - name: 네트워크 부하테스트 대시보드 배치
+    - name: "[Infra] 네트워크 현황 대시보드 배치"
       ansible.builtin.copy:
         src: network-loadtest.json
         dest: "{{ lgtm_dashboard_dir }}/network-loadtest.json"
@@ -130,7 +130,7 @@
         mode: "0644"
       when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
 
-    - name: ORBIT 인프라 현황 대시보드 배치
+    - name: "[Infra] 전체 인프라 대시보드 배치"
       ansible.builtin.copy:
         src: orbit-overview.json
         dest: "{{ lgtm_dashboard_dir }}/orbit-overview.json"
@@ -139,7 +139,7 @@
         mode: "0644"
       when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
 
-    - name: Argo CD 배포 상태 대시보드 배치
+    - name: "[CI/CD] Argo CD 배포 현황 대시보드 배치"
       ansible.builtin.copy:
         src: argocd-overview.json
         dest: "{{ lgtm_dashboard_dir }}/argocd-overview.json"
@@ -149,7 +149,7 @@
       when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
 
     # 클러스터 4개의 Prometheus agent가 보내는 지표 (orbit-gitops docs/monitoring.md)
-    - name: 클러스터 파드·orbit-server 대시보드 배치
+    - name: "[Cluster] 클러스터 파드·[Service] OTA 서버 현황 대시보드 배치"
       ansible.builtin.copy:
         src: "{{ item }}"
         dest: "{{ lgtm_dashboard_dir }}/{{ item }}"

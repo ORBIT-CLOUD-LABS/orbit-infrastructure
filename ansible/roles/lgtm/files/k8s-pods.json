@@ -3501,7 +3501,7 @@
       "hideTimepicker": false,
       "fiscalYearStartMonth": 0
     },
-    "title": "ORBIT 클러스터 파드",
+    "title": "2. [Cluster] 클러스터 파드",
     "variables": [
       {
         "kind": "DatasourceVariable",

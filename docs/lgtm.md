@@ -74,17 +74,19 @@ metric이 긁는 것(node-exporter, Argo CD 등)과 Grafana 데이터 소스 간
 
 Node Exporter Full(grafana.com 1860)은 `lgtm_dashboards`에 지정한 URL과 checksum으로 배포한다.
 
-ORBIT 네트워크 부하테스트 대시보드는 OTA·CDN 부하테스트에서 astra 브리지, 방화벽, 리버스 프록시, k3s 노드의 네트워크 처리량을 구간별로 확인하는 데 사용한다. 대시보드는 Prometheus 데이터 소스를 사용하며, 구간마다 지금 처리량(게이지·막대)과 시간별 처리량 그래프를 짝으로 두고 방화벽 NIC 오류·드롭과 클러스터 입구 상태를 더해 22개 패널로 구성된다. fw와 rp-core는 1(Main)·2(Sub)를 따로, rp-ota·rp-cdn은 쌍을 한 패널에, 클러스터는 Main·Sub를 따로 둔다. 입구 상태는 클러스터 안 agent가 긁은 Traefik `up`으로 정하며, Main이 살아 있으면 Main `활성`·Sub `대기`, Main이 응답하지 않으면 Sub `활성`, Traefik이 응답하지 않거나 지표가 끊기면 `중단`이다(rp-ota·rp-cdn의 nginx가 Main을 먼저 쓰고 Sub는 backup). 범례는 `VM 이름 받기`·`VM 이름 보내기`이고 방화벽 오류·드롭은 NIC를 `바깥`(enp2s0)·`안쪽`(enp1s0)으로 적는다. 게이지·막대는 0~1000 Mbps 기준이고 60%에서 노랑, 80%에서 빨강이다.
+대시보드는 폴더로 나누지 않고 모두 General에 둔다. 제목을 `번호. [분류] 이름`으로 짓고, 번호는 보는 순서다: `1. [CI/CD] Argo CD 배포 현황`, `2. [Cluster] 클러스터 파드`, `3. [Infra] 네트워크 현황`, `4. [Infra] 전체 인프라`, `5. [Service] OTA 서버 현황`. 새 대시보드도 번호와 분류를 붙이고, 제목을 바꿔도 UID는 그대로 둔다(링크가 UID 기준).
 
-대시보드 정의는 `ansible/roles/lgtm/files/network-loadtest.json`에서 관리한다. `lgtm` 역할은 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/network-loadtest.json`에 복사하고, Grafana의 기존 `orbit` provider가 해당 디렉터리에서 JSON을 읽는다. 최종 배포는 기존 대시보드 UID `adwc4tx`를 유지한다. [ORBIT 네트워크 부하테스트 대시보드](https://grafana.orbit-labs.space/d/adwc4tx/74dbfda)
+[Infra] 네트워크 현황 대시보드는 OTA·CDN 부하테스트에서 astra 브리지, 방화벽, 리버스 프록시, k3s 노드의 네트워크 처리량을 구간별로 확인하는 데 사용한다. 대시보드는 Prometheus 데이터 소스를 사용하며, 구간마다 지금 처리량(게이지·막대)과 시간별 처리량 그래프를 짝으로 두고 방화벽 NIC 오류·드롭과 클러스터 입구 상태를 더해 22개 패널로 구성된다. fw와 rp-core는 1(Main)·2(Sub)를 따로, rp-ota·rp-cdn은 쌍을 한 패널에, 클러스터는 Main·Sub를 따로 둔다. 입구 상태는 클러스터 안 agent가 긁은 Traefik `up`으로 정하며, Main이 살아 있으면 Main `활성`·Sub `대기`, Main이 응답하지 않으면 Sub `활성`, Traefik이 응답하지 않거나 지표가 끊기면 `중단`이다(rp-ota·rp-cdn의 nginx가 Main을 먼저 쓰고 Sub는 backup). 범례는 `VM 이름 받기`·`VM 이름 보내기`이고 방화벽 오류·드롭은 NIC를 `바깥`(enp2s0)·`안쪽`(enp1s0)으로 적는다. 게이지·막대는 0~1000 Mbps 기준이고 60%에서 노랑, 80%에서 빨강이다.
 
-ORBIT 인프라 현황 대시보드는 물리 호스트와 네트워크·서비스 VM의 상태 및 자원 사용량을 확인하는 데 사용한다. 켜짐 여부는 ON·OFF로, 사용률 게이지·막대는 70% 주황, 85% 빨강(CPU 온도는 75°C 주황, 90°C 빨강)으로 표시한다. VM 이름은 쌍의 1을 메인, 2를 서브로 보고 fw(M)·fw(S), rp-core(M)·rp-core(S), rp-ota(M)·rp-ota(S), rp-cdn(M)·rp-cdn(S)로 적는다. 14개 패널로 구성되며, 데이터 소스 변수 `ds`의 기본값은 Prometheus다. 기본 조회 범위는 최근 3시간이고 새로고침 간격은 5초다.
+대시보드 정의는 `ansible/roles/lgtm/files/network-loadtest.json`에서 관리한다. `lgtm` 역할은 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/network-loadtest.json`에 복사하고, Grafana의 기존 `orbit` provider가 해당 디렉터리에서 JSON을 읽는다. 최종 배포는 기존 대시보드 UID `adwc4tx`를 유지한다. [[Infra] 네트워크 현황](https://grafana.orbit-labs.space/d/adwc4tx/74dbfda)
 
-대시보드 정의는 `ansible/roles/lgtm/files/orbit-overview.json`에서 관리한다. `lgtm` 역할이 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/orbit-overview.json`에 배치하고, Grafana의 `orbit` provider가 해당 디렉터리에서 읽는다. 기존 UID `orbit-overview`를 유지한다. [ORBIT 인프라 현황](https://grafana.orbit-labs.space/d/orbit-overview/orbit-ed959c-eb8888-ec9790)
+[Infra] 전체 인프라 대시보드는 물리 호스트와 네트워크·서비스 VM의 상태 및 자원 사용량을 확인하는 데 사용한다. 켜짐 여부는 ON·OFF로, 사용률 게이지·막대는 70% 주황, 85% 빨강(CPU 온도는 75°C 주황, 90°C 빨강)으로 표시한다. VM 이름은 쌍의 1을 메인, 2를 서브로 보고 fw(M)·fw(S), rp-core(M)·rp-core(S), rp-ota(M)·rp-ota(S), rp-cdn(M)·rp-cdn(S)로 적는다. 14개 패널로 구성되며, 데이터 소스 변수 `ds`의 기본값은 Prometheus다. 기본 조회 범위는 최근 3시간이고 새로고침 간격은 5초다.
 
-ORBIT 클러스터 파드 대시보드는 클러스터 4개(OTA(M), OTA(S), CDN(M), CDN(S) 순서. 각각 라벨 `cluster`의 ota-main, ota-sub, cdn-main, cdn-sub)를 본다. 맨 위 왼쪽 클러스터 상태 표는 항목(수집 끊김, 준비 안 된 노드·워크로드, Pending·Failed·Unknown 파드, 재시작(1시간), OOMKilled)마다 클러스터 4개의 개수를 보여 주고, 오른쪽 namespace별 Running 파드 수는 칸마다 `클러스터 · namespace` 이름과 숫자, 조회 기간의 작은 추이 그래프를 보여 준다. 그 아래에 클러스터 CPU 사용률(원형 게이지), 메모리 사용률, 메모리 limit 대비 사용률, CPU·메모리 요청 비율이 있다. 그 밖에 문제 파드·시작 못 하는 컨테이너·준비 안 된 워크로드 목록, orbit-server 파드 수와 HPA CPU 사용률, 클러스터 CPU·메모리 사용률, 파드별 CPU·메모리·메모리 limit 대비·CPU 제한·네트워크·재시작 상위 10개, 서비스별 Main·Sub Running 파드 수 표, Running 파드 목록(클러스터·namespace·워크로드·파드·노드), 노드별 자원 할당(할당 가능 CPU·메모리와 그 대비 요청·제한·사용 비율)(19개 패널)을 본다. 제한 비율은 100%를 넘을 수 있다(오버커밋, 100% 주황, 150% 빨강). 두 표는 열 머리의 깔때기로 거를 수 있다. 상태 표의 개수 칸은 0이면 색 없음, 1 이상이면 빨강이고, 사용률 막대·게이지는 70% 주황, 90% 빨강, CPU 제한 비율은 25% 주황, 50% 빨강이다. 파드 범례는 `워크로드 · 클러스터 · 파드 끝 5자리`로 적고, 퍼센트 막대·게이지는 0~100% 기준이다. ORBIT orbit-server 대시보드는 OTA 클러스터의 수집 상태, 현재 버전 5xx, API별 요청 수·평균·최대 응답 시간(대시보드 스트림 제외), JVM 힙, GC, DB 커넥션 풀과 대기·타임아웃, 에러·경고 로그(최근 5분 건수), 입구(Traefik) 요청(12개 패널)을 본다. 범례는 클러스터를 OTA(M)·OTA(S)로, 파드를 이름 끝 5자리로, 로그 레벨을 에러·경고로 줄여 적는다. 현재 버전 5xx 칸은 지금 떠 있는 orbit-server 파드가 시작된 뒤 센 요청으로 5xx 비율(왼쪽)과 건수(오른쪽)를 보여 주고, 칸 이름의 버전은 kube-state-metrics `kube_pod_container_info`의 이미지 태그다. 파드가 재시작되거나 HPA로 줄면 그 파드의 수는 빠진다. 입구 요청 수는 최근 5분 건수다(요청이 적은 시험에서 초당 값은 0으로 보임). 둘 다 기본 조회 범위 최근 3시간, 새로고침 5초이고, 범례의 `cluster`로 클러스터를 나눈다. 정의는 `ansible/roles/lgtm/files/k8s-pods.json`(UID `orbit-k8s-pods`), `orbit-server.json`(UID `orbit-server`). [ORBIT 클러스터 파드](https://grafana.orbit-labs.space/d/orbit-k8s-pods), [ORBIT orbit-server](https://grafana.orbit-labs.space/d/orbit-server)
+대시보드 정의는 `ansible/roles/lgtm/files/orbit-overview.json`에서 관리한다. `lgtm` 역할이 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/orbit-overview.json`에 배치하고, Grafana의 `orbit` provider가 해당 디렉터리에서 읽는다. 기존 UID `orbit-overview`를 유지한다. [[Infra] 전체 인프라](https://grafana.orbit-labs.space/d/orbit-overview/orbit-ed959c-eb8888-ec9790)
 
-ORBIT Argo CD 배포 상태 대시보드는 클러스터 4개의 Argo CD를 한 화면에서 본다. 왼쪽 위 숫자 칸 6개(수집 상태, 최근 10분 Sync 수, 다음 Git 확인까지, Synced 아닌 Application 수, 마지막 Git 확인, Healthy 아닌 Application 수)는 칸마다 OTA(M), OTA(S), CDN(M), CDN(S) 순서로 클러스터 4개를 보여 주고, 오른쪽 위에 1분마다 Git 요청 수와 그 아래 선택한 기간의 Sync 결과, 맨 아래에 Application별 상태 표가 있다(9개 패널). 기본 조회 범위는 최근 24시간이고, Git 확인 초가 1초씩 움직이도록 새로고침은 1초다(Grafana `min_refresh_interval = 1s`, 지표 수집은 5초마다). 패널 제목 옆 ⓘ에 같은 설명이 있다. 정의는 `ansible/roles/lgtm/files/argocd-overview.json`, UID `orbit-argocd`. [ORBIT Argo CD 배포 상태](https://grafana.orbit-labs.space/d/orbit-argocd)
+[Cluster] 클러스터 파드 대시보드는 클러스터 4개(OTA(M), OTA(S), CDN(M), CDN(S) 순서. 각각 라벨 `cluster`의 ota-main, ota-sub, cdn-main, cdn-sub)를 본다. 맨 위 왼쪽 클러스터 상태 표는 항목(수집 끊김, 준비 안 된 노드·워크로드, Pending·Failed·Unknown 파드, 재시작(1시간), OOMKilled)마다 클러스터 4개의 개수를 보여 주고, 오른쪽 namespace별 Running 파드 수는 칸마다 `클러스터 · namespace` 이름과 숫자, 조회 기간의 작은 추이 그래프를 보여 준다. 그 아래에 클러스터 CPU 사용률(원형 게이지), 메모리 사용률, 메모리 limit 대비 사용률, CPU·메모리 요청 비율이 있다. 그 밖에 문제 파드·시작 못 하는 컨테이너·준비 안 된 워크로드 목록, orbit-server 파드 수와 HPA CPU 사용률, 클러스터 CPU·메모리 사용률, 파드별 CPU·메모리·메모리 limit 대비·CPU 제한·네트워크·재시작 상위 10개, 서비스별 Main·Sub Running 파드 수 표, Running 파드 목록(클러스터·namespace·워크로드·파드·노드), 노드별 자원 할당(할당 가능 CPU·메모리와 그 대비 요청·제한·사용 비율)(19개 패널)을 본다. 제한 비율은 100%를 넘을 수 있다(오버커밋, 100% 주황, 150% 빨강). 두 표는 열 머리의 깔때기로 거를 수 있다. 상태 표의 개수 칸은 0이면 색 없음, 1 이상이면 빨강이고, 사용률 막대·게이지는 70% 주황, 90% 빨강, CPU 제한 비율은 25% 주황, 50% 빨강이다. 파드 범례는 `워크로드 · 클러스터 · 파드 끝 5자리`로 적고, 퍼센트 막대·게이지는 0~100% 기준이다. [Service] OTA 서버 현황 대시보드는 OTA 클러스터의 수집 상태, 현재 버전 5xx, API별 요청 수·평균·최대 응답 시간(대시보드 스트림 제외), JVM 힙, GC, DB 커넥션 풀과 대기·타임아웃, 에러·경고 로그(최근 5분 건수), 입구(Traefik) 요청(12개 패널)을 본다. 범례는 클러스터를 OTA(M)·OTA(S)로, 파드를 이름 끝 5자리로, 로그 레벨을 에러·경고로 줄여 적는다. 현재 버전 5xx 칸은 지금 떠 있는 orbit-server 파드가 시작된 뒤 센 요청으로 5xx 비율(왼쪽)과 건수(오른쪽)를 보여 주고, 칸 이름의 버전은 kube-state-metrics `kube_pod_container_info`의 이미지 태그다. 파드가 재시작되거나 HPA로 줄면 그 파드의 수는 빠진다. 입구 요청 수는 최근 5분 건수다(요청이 적은 시험에서 초당 값은 0으로 보임). 둘 다 기본 조회 범위 최근 3시간, 새로고침 5초이고, 범례의 `cluster`로 클러스터를 나눈다. 정의는 `ansible/roles/lgtm/files/k8s-pods.json`(UID `orbit-k8s-pods`), `orbit-server.json`(UID `orbit-server`). [[Cluster] 클러스터 파드](https://grafana.orbit-labs.space/d/orbit-k8s-pods), [[Service] OTA 서버 현황](https://grafana.orbit-labs.space/d/orbit-server)
+
+[CI/CD] Argo CD 배포 현황 대시보드는 클러스터 4개의 Argo CD를 한 화면에서 본다. 왼쪽 위 숫자 칸 6개(수집 상태, 최근 10분 Sync 수, 다음 Git 확인까지, Synced 아닌 Application 수, 마지막 Git 확인, Healthy 아닌 Application 수)는 칸마다 OTA(M), OTA(S), CDN(M), CDN(S) 순서로 클러스터 4개를 보여 주고, 오른쪽 위에 1분마다 Git 요청 수와 그 아래 선택한 기간의 Sync 결과, 맨 아래에 Application별 상태 표가 있다(9개 패널). 기본 조회 범위는 최근 24시간이고, Git 확인 초가 1초씩 움직이도록 새로고침은 1초다(Grafana `min_refresh_interval = 1s`, 지표 수집은 5초마다). 패널 제목 옆 ⓘ에 같은 설명이 있다. 정의는 `ansible/roles/lgtm/files/argocd-overview.json`, UID `orbit-argocd`. [[CI/CD] Argo CD 배포 현황](https://grafana.orbit-labs.space/d/orbit-argocd)
 
 색은 "색이 없으면 정상, 색이 있으면 볼 곳"을 기준으로 한다.
 
@@ -151,7 +153,7 @@ df -h /var/lib/prometheus          # 지표 디스크 사용량
 sudo journalctl -u grafana-server --since '-10 min' --no-pager | grep -i 'failed to save dashboard'   # 출력이 없어야 함
 ```
 
-### 네트워크 부하테스트 대시보드 배포 확인
+### 네트워크 현황 대시보드 배포 확인
 
 astra의 `ansible/`에서 이 문서의 플레이북 실행 절차에 따라 SSH 인증서와 Vault 환경을 준비한 뒤 `ansible-playbook playbooks/lgtm.yml -K --limit metric`을 실행한다.
 
@@ -172,7 +174,7 @@ Grafana에서 기존 대시보드를 열어 22개 패널이 표시되고, 수집
 - 이번 작업은 부하테스트를 위한 사전 준비이며, 실제 OTA·CDN 부하테스트는 아직 실행하지 않았다.
 - 2026-12-02 #115에서 확인: 화면에서 만든 원본(UID `adwc4tx`)이 남아 있어 파일 버전이 화면에 반영되지 않았고, 검증용 대시보드는 프로비전된 채 남아 있었다. 정리 내용은 [기록](#기록) 2026-12-02.
 
-### 인프라 현황 대시보드 배포 확인
+### 전체 인프라 대시보드 배포 확인
 
 astra의 `ansible/`에서 이 문서의 플레이북 실행 절차에 따라 SSH 인증서와 Vault 환경을 준비한 뒤 `ansible-playbook playbooks/lgtm.yml -K --limit metric`을 실행한다.
 
@@ -180,7 +182,7 @@ astra의 `ansible/`에서 이 문서의 플레이북 실행 절차에 따라 SSH
 
 ```sh
 jq -e '.metadata.name == "orbit-overview" and
-  .spec.title == "ORBIT 인프라 현황" and
+  .spec.title == "4. [Infra] 전체 인프라" and
   (.spec.elements | length == 14)' \
   /var/lib/grafana/dashboards/orbit-overview.json
 ```
