@@ -594,44 +594,44 @@
               ],
               "transformations": [
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^com\\.amazonaws\\.[^.]+\\.s3$",
                       "renamePattern": "S3"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 },
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^com\\.amazonaws\\.[^.]+\\.ssm$",
                       "renamePattern": "SSM"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 },
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^com\\.amazonaws\\.[^.]+\\.ssmmessages$",
                       "renamePattern": "SSM 메시지"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 },
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^com\\.amazonaws\\.[^.]+\\.ec2messages$",
                       "renamePattern": "EC2 메시지"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 }
               ],
               "queryOptions": {}
@@ -1396,44 +1396,44 @@
               ],
               "transformations": [
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^com\\.amazonaws\\.[^.]+\\.s3$",
                       "renamePattern": "S3"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 },
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^com\\.amazonaws\\.[^.]+\\.ssm$",
                       "renamePattern": "SSM"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 },
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^com\\.amazonaws\\.[^.]+\\.ssmmessages$",
                       "renamePattern": "SSM 메시지"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 },
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^com\\.amazonaws\\.[^.]+\\.ec2messages$",
                       "renamePattern": "EC2 메시지"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 }
               ],
               "queryOptions": {}
@@ -1531,34 +1531,34 @@
               ],
               "transformations": [
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^.*firmware-origin.*$",
                       "renamePattern": "펌웨어 Origin"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 },
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^.*vault-snapshot.*$",
                       "renamePattern": "Vault 스냅샷"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 },
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^.*cloudtrail.*$",
                       "renamePattern": "CloudTrail 로그"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 }
               ],
               "queryOptions": {
@@ -1690,34 +1690,34 @@
               ],
               "transformations": [
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^.*firmware-origin.*$",
                       "renamePattern": "펌웨어 Origin"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 },
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^.*vault-snapshot.*$",
                       "renamePattern": "Vault 스냅샷"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 },
                 {
-                  "kind": "renameByRegex",
+                  "kind": "Transformation",
                   "spec": {
-                    "id": "renameByRegex",
                     "options": {
                       "regex": "^.*cloudtrail.*$",
                       "renamePattern": "CloudTrail 로그"
                     }
-                  }
+                  },
+                  "group": "renameByRegex"
                 }
               ],
               "queryOptions": {
@@ -2643,8 +2643,47 @@
             "spec": {
               "x": 0,
               "y": 29,
+              "width": 3,
+              "height": 12,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-16"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 3,
+              "y": 29,
+              "width": 9,
+              "height": 12,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-18"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 12,
+              "y": 29,
               "width": 12,
               "height": 12,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-17"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 41,
+              "width": 12,
+              "height": 13,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-14"
@@ -2655,51 +2694,12 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 29,
+              "y": 41,
               "width": 12,
               "height": 13,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-13"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 42,
-              "width": 4,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-16"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 4,
-              "y": 42,
-              "width": 10,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-17"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 14,
-              "y": 42,
-              "width": 10,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-18"
               }
             }
           }
