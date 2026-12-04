@@ -62,7 +62,7 @@
                         "metricEditorMode": 0,
                         "id": "",
                         "expression": "",
-                        "label": "${PROP('Dim.VpnId')}"
+                        "label": "VPN"
                       }
                     },
                     "refId": "A",
@@ -459,7 +459,7 @@
                         "metricEditorMode": 0,
                         "id": "",
                         "expression": "",
-                        "label": "보내기 ${PROP('Dim.VpnId')}"
+                        "label": "보내기 (AWS로)"
                       }
                     },
                     "refId": "A",
@@ -491,7 +491,7 @@
                         "metricEditorMode": 0,
                         "id": "",
                         "expression": "",
-                        "label": "받기 ${PROP('Dim.VpnId')}"
+                        "label": "받기 (AWS에서)"
                       }
                     },
                     "refId": "B",
@@ -505,24 +505,25 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "timeseries",
+            "group": "stat",
             "version": "13.2.6",
             "spec": {
               "options": {
-                "legend": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "justifyMode": "auto",
+                "orientation": "horizontal",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
                   "calcs": [
-                    "lastNotNull",
-                    "max"
+                    "lastNotNull"
                   ],
-                  "displayMode": "table",
-                  "placement": "bottom",
-                  "showLegend": true
+                  "fields": "",
+                  "values": false
                 },
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "multi",
-                  "sort": "desc"
-                }
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
               },
               "fieldConfig": {
                 "defaults": {
@@ -537,41 +538,8 @@
                     ]
                   },
                   "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "",
-                    "axisPlacement": "auto",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "line",
-                    "fillOpacity": 10,
-                    "gradientMode": "none",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 2,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "never",
-                    "showValues": false,
-                    "spanNulls": true,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "none"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
+                    "mode": "thresholds",
+                    "fixedColor": "#ad46ff"
                   }
                 },
                 "overrides": []
@@ -624,30 +592,83 @@
                   }
                 }
               ],
-              "transformations": [],
+              "transformations": [
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^com\\.amazonaws\\.[^.]+\\.s3$",
+                      "renamePattern": "S3"
+                    }
+                  }
+                },
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^com\\.amazonaws\\.[^.]+\\.ssm$",
+                      "renamePattern": "SSM"
+                    }
+                  }
+                },
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^com\\.amazonaws\\.[^.]+\\.ssmmessages$",
+                      "renamePattern": "SSM 메시지"
+                    }
+                  }
+                },
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^com\\.amazonaws\\.[^.]+\\.ec2messages$",
+                      "renamePattern": "EC2 메시지"
+                    }
+                  }
+                }
+              ],
               "queryOptions": {}
             }
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "timeseries",
+            "group": "gauge",
             "version": "13.2.6",
             "spec": {
               "options": {
-                "legend": {
-                  "calcs": [
-                    "lastNotNull",
-                    "max"
-                  ],
-                  "displayMode": "table",
-                  "placement": "bottom",
-                  "showLegend": true
+                "barShape": "flat",
+                "barWidthFactor": 0.3,
+                "effects": {
+                  "barGlow": false,
+                  "centerGlow": false,
+                  "gradient": true
                 },
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "multi",
-                  "sort": "desc"
-                }
+                "endpointMarker": "point",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "orientation": "auto",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "segmentCount": 1,
+                "segmentSpacing": 0.3,
+                "shape": "gauge",
+                "showThresholdLabels": false,
+                "showThresholdMarkers": false,
+                "sizing": "auto",
+                "sparkline": true,
+                "textMode": "auto"
               },
               "fieldConfig": {
                 "defaults": {
@@ -662,41 +683,7 @@
                     ]
                   },
                   "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "",
-                    "axisPlacement": "auto",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "line",
-                    "fillOpacity": 10,
-                    "gradientMode": "none",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 2,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "never",
-                    "showValues": false,
-                    "spanNulls": true,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "none"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
+                    "mode": "thresholds"
                   }
                 },
                 "overrides": []
@@ -1246,7 +1233,7 @@
         "spec": {
           "id": 11,
           "title": "RDS 남은 메모리",
-          "description": "RDS 남은 메모리(1분 최소)",
+          "description": "RDS 남은 메모리(1분 최대)",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1271,7 +1258,7 @@
                           "DBInstanceIdentifier": "*"
                         },
                         "matchExact": true,
-                        "statistic": "Minimum",
+                        "statistic": "Maximum",
                         "period": "",
                         "metricQueryType": 0,
                         "metricEditorMode": 0,
@@ -1296,18 +1283,15 @@
             "spec": {
               "options": {
                 "legend": {
-                  "calcs": [
-                    "lastNotNull",
-                    "max"
-                  ],
-                  "displayMode": "table",
+                  "calcs": [],
+                  "displayMode": "list",
                   "placement": "bottom",
                   "showLegend": true
                 },
                 "tooltip": {
                   "hideZeros": false,
-                  "mode": "multi",
-                  "sort": "desc"
+                  "mode": "single",
+                  "sort": "none"
                 }
               },
               "fieldConfig": {
@@ -1334,7 +1318,7 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "line",
-                    "fillOpacity": 10,
+                    "fillOpacity": 25,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -1343,14 +1327,14 @@
                     },
                     "insertNulls": false,
                     "lineInterpolation": "linear",
-                    "lineWidth": 2,
+                    "lineWidth": 1,
                     "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "showPoints": "never",
+                    "showPoints": "auto",
                     "showValues": false,
-                    "spanNulls": true,
+                    "spanNulls": false,
                     "stacking": {
                       "group": "A",
                       "mode": "none"
@@ -1410,30 +1394,72 @@
                   }
                 }
               ],
-              "transformations": [],
+              "transformations": [
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^com\\.amazonaws\\.[^.]+\\.s3$",
+                      "renamePattern": "S3"
+                    }
+                  }
+                },
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^com\\.amazonaws\\.[^.]+\\.ssm$",
+                      "renamePattern": "SSM"
+                    }
+                  }
+                },
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^com\\.amazonaws\\.[^.]+\\.ssmmessages$",
+                      "renamePattern": "SSM 메시지"
+                    }
+                  }
+                },
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^com\\.amazonaws\\.[^.]+\\.ec2messages$",
+                      "renamePattern": "EC2 메시지"
+                    }
+                  }
+                }
+              ],
               "queryOptions": {}
             }
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "timeseries",
+            "group": "stat",
             "version": "13.2.6",
             "spec": {
               "options": {
-                "legend": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
                   "calcs": [
-                    "lastNotNull",
-                    "max"
+                    "lastNotNull"
                   ],
-                  "displayMode": "table",
-                  "placement": "bottom",
-                  "showLegend": true
+                  "fields": "",
+                  "values": false
                 },
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "multi",
-                  "sort": "desc"
-                }
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
               },
               "fieldConfig": {
                 "defaults": {
@@ -1448,41 +1474,7 @@
                     ]
                   },
                   "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "",
-                    "axisPlacement": "auto",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "line",
-                    "fillOpacity": 10,
-                    "gradientMode": "none",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 2,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "never",
-                    "showValues": false,
-                    "spanNulls": true,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "none"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
+                    "mode": "thresholds"
                   },
                   "decimals": 0
                 },
@@ -1537,7 +1529,38 @@
                   }
                 }
               ],
-              "transformations": [],
+              "transformations": [
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^.*firmware-origin.*$",
+                      "renamePattern": "펌웨어 Origin"
+                    }
+                  }
+                },
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^.*vault-snapshot.*$",
+                      "renamePattern": "Vault 스냅샷"
+                    }
+                  }
+                },
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^.*cloudtrail.*$",
+                      "renamePattern": "CloudTrail 로그"
+                    }
+                  }
+                }
+              ],
               "queryOptions": {
                 "timeFrom": "7d"
               }
@@ -1665,7 +1688,38 @@
                   }
                 }
               ],
-              "transformations": [],
+              "transformations": [
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^.*firmware-origin.*$",
+                      "renamePattern": "펌웨어 Origin"
+                    }
+                  }
+                },
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^.*vault-snapshot.*$",
+                      "renamePattern": "Vault 스냅샷"
+                    }
+                  }
+                },
+                {
+                  "kind": "renameByRegex",
+                  "spec": {
+                    "id": "renameByRegex",
+                    "options": {
+                      "regex": "^.*cloudtrail.*$",
+                      "renamePattern": "CloudTrail 로그"
+                    }
+                  }
+                }
+              ],
               "queryOptions": {
                 "timeFrom": "7d"
               }
@@ -1780,7 +1834,7 @@
                           "ServiceName": "*"
                         },
                         "matchExact": true,
-                        "statistic": "Maximum",
+                        "statistic": "Minimum",
                         "period": "21600",
                         "metricQueryType": 0,
                         "metricEditorMode": 0,
@@ -1896,6 +1950,519 @@
             }
           }
         }
+      },
+      "panel-16": {
+        "kind": "Panel",
+        "spec": {
+          "id": 16,
+          "title": "펌웨어 업로드 수",
+          "description": "펌웨어 Origin 버킷에 들어온 PUT 요청 수, 조회 범위 합계(S3 요청 지표 1분). 업로드 직후 1~2분 뒤 반영",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "cloudwatch",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "cloudwatch"
+                      },
+                      "spec": {
+                        "queryMode": "Metrics",
+                        "region": "default",
+                        "namespace": "AWS/S3",
+                        "metricName": "PutRequests",
+                        "dimensions": {
+                          "BucketName": "*",
+                          "FilterId": "EntireBucket"
+                        },
+                        "matchExact": true,
+                        "statistic": "Sum",
+                        "period": "60",
+                        "metricQueryType": 0,
+                        "metricEditorMode": 0,
+                        "id": "",
+                        "expression": "",
+                        "label": "업로드"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "sum"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "decimals": 0,
+                  "noValue": "0"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-17": {
+        "kind": "Panel",
+        "spec": {
+          "id": 17,
+          "title": "Origin 요청 수",
+          "description": "펌웨어 Origin 버킷 요청 수(1분 합계). 다운로드(GET)가 Edge 캐시를 지나 Origin까지 온 요청이다",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "cloudwatch",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "cloudwatch"
+                      },
+                      "spec": {
+                        "queryMode": "Metrics",
+                        "region": "default",
+                        "namespace": "AWS/S3",
+                        "metricName": "GetRequests",
+                        "dimensions": {
+                          "BucketName": "*",
+                          "FilterId": "EntireBucket"
+                        },
+                        "matchExact": true,
+                        "statistic": "Sum",
+                        "period": "60",
+                        "metricQueryType": 0,
+                        "metricEditorMode": 0,
+                        "id": "",
+                        "expression": "",
+                        "label": "다운로드 (GET)"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "cloudwatch",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "cloudwatch"
+                      },
+                      "spec": {
+                        "queryMode": "Metrics",
+                        "region": "default",
+                        "namespace": "AWS/S3",
+                        "metricName": "HeadRequests",
+                        "dimensions": {
+                          "BucketName": "*",
+                          "FilterId": "EntireBucket"
+                        },
+                        "matchExact": true,
+                        "statistic": "Sum",
+                        "period": "60",
+                        "metricQueryType": 0,
+                        "metricEditorMode": 0,
+                        "id": "",
+                        "expression": "",
+                        "label": "확인 (HEAD)"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "cloudwatch",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "cloudwatch"
+                      },
+                      "spec": {
+                        "queryMode": "Metrics",
+                        "region": "default",
+                        "namespace": "AWS/S3",
+                        "metricName": "PutRequests",
+                        "dimensions": {
+                          "BucketName": "*",
+                          "FilterId": "EntireBucket"
+                        },
+                        "matchExact": true,
+                        "statistic": "Sum",
+                        "period": "60",
+                        "metricQueryType": 0,
+                        "metricEditorMode": 0,
+                        "id": "",
+                        "expression": "",
+                        "label": "업로드 (PUT)"
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "cloudwatch",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "cloudwatch"
+                      },
+                      "spec": {
+                        "queryMode": "Metrics",
+                        "region": "default",
+                        "namespace": "AWS/S3",
+                        "metricName": "4xxErrors",
+                        "dimensions": {
+                          "BucketName": "*",
+                          "FilterId": "EntireBucket"
+                        },
+                        "matchExact": true,
+                        "statistic": "Sum",
+                        "period": "60",
+                        "metricQueryType": 0,
+                        "metricEditorMode": 0,
+                        "id": "",
+                        "expression": "",
+                        "label": "4xx 오류"
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "cloudwatch",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "cloudwatch"
+                      },
+                      "spec": {
+                        "queryMode": "Metrics",
+                        "region": "default",
+                        "namespace": "AWS/S3",
+                        "metricName": "5xxErrors",
+                        "dimensions": {
+                          "BucketName": "*",
+                          "FilterId": "EntireBucket"
+                        },
+                        "matchExact": true,
+                        "statistic": "Sum",
+                        "period": "60",
+                        "metricQueryType": 0,
+                        "metricEditorMode": 0,
+                        "id": "",
+                        "expression": "",
+                        "label": "5xx 오류"
+                      }
+                    },
+                    "refId": "E",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "decimals": 0
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-18": {
+        "kind": "Panel",
+        "spec": {
+          "id": 18,
+          "title": "Origin 내보낸 양",
+          "description": "펌웨어 Origin 버킷이 내보낸·받은 바이트(1분 합계). Edge가 캐시로 줄인 만큼 내보낸 양이 줄어든다",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "cloudwatch",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "cloudwatch"
+                      },
+                      "spec": {
+                        "queryMode": "Metrics",
+                        "region": "default",
+                        "namespace": "AWS/S3",
+                        "metricName": "BytesDownloaded",
+                        "dimensions": {
+                          "BucketName": "*",
+                          "FilterId": "EntireBucket"
+                        },
+                        "matchExact": true,
+                        "statistic": "Sum",
+                        "period": "60",
+                        "metricQueryType": 0,
+                        "metricEditorMode": 0,
+                        "id": "",
+                        "expression": "",
+                        "label": "내보냄 (다운로드)"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "cloudwatch",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "cloudwatch"
+                      },
+                      "spec": {
+                        "queryMode": "Metrics",
+                        "region": "default",
+                        "namespace": "AWS/S3",
+                        "metricName": "BytesUploaded",
+                        "dimensions": {
+                          "BucketName": "*",
+                          "FilterId": "EntireBucket"
+                        },
+                        "matchExact": true,
+                        "statistic": "Sum",
+                        "period": "60",
+                        "metricQueryType": 0,
+                        "metricEditorMode": 0,
+                        "id": "",
+                        "expression": "",
+                        "label": "받음 (업로드)"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "bytes",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -1907,8 +2474,8 @@
             "spec": {
               "x": 0,
               "y": 0,
-              "width": 6,
-              "height": 5,
+              "width": 3,
+              "height": 8,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-1"
@@ -1918,48 +2485,9 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 6,
+              "x": 3,
               "y": 0,
-              "width": 6,
-              "height": 5,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-2"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 12,
-              "y": 0,
-              "width": 6,
-              "height": 5,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-3"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 18,
-              "y": 0,
-              "width": 6,
-              "height": 5,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-4"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 5,
-              "width": 12,
+              "width": 4,
               "height": 8,
               "element": {
                 "kind": "ElementReference",
@@ -1970,10 +2498,10 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 12,
-              "y": 5,
-              "width": 12,
-              "height": 8,
+              "x": 7,
+              "y": 0,
+              "width": 10,
+              "height": 5,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-6"
@@ -1983,22 +2511,35 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 0,
-              "y": 13,
-              "width": 8,
-              "height": 8,
+              "x": 17,
+              "y": 0,
+              "width": 7,
+              "height": 3,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-7"
+                "name": "panel-4"
               }
             }
           },
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 8,
-              "y": 13,
-              "width": 8,
+              "x": 17,
+              "y": 3,
+              "width": 7,
+              "height": 18,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-15"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 7,
+              "y": 5,
+              "width": 10,
               "height": 8,
               "element": {
                 "kind": "ElementReference",
@@ -2009,13 +2550,52 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 16,
+              "x": 0,
+              "y": 8,
+              "width": 3,
+              "height": 5,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-3"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 3,
+              "y": 8,
+              "width": 4,
+              "height": 5,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-2"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
               "y": 13,
-              "width": 8,
+              "width": 7,
               "height": 8,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-9"
+                "name": "panel-12"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 7,
+              "y": 13,
+              "width": 10,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-11"
               }
             }
           },
@@ -2037,24 +2617,24 @@
             "spec": {
               "x": 8,
               "y": 21,
-              "width": 8,
+              "width": 9,
               "height": 8,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-11"
+                "name": "panel-7"
               }
             }
           },
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 16,
+              "x": 17,
               "y": 21,
-              "width": 8,
+              "width": 7,
               "height": 8,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-12"
+                "name": "panel-9"
               }
             }
           },
@@ -2063,21 +2643,8 @@
             "spec": {
               "x": 0,
               "y": 29,
-              "width": 8,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-13"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 8,
-              "y": 29,
-              "width": 8,
-              "height": 8,
+              "width": 12,
+              "height": 12,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-14"
@@ -2087,13 +2654,52 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 16,
+              "x": 12,
               "y": 29,
-              "width": 8,
+              "width": 12,
+              "height": 13,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-13"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 42,
+              "width": 4,
               "height": 8,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-15"
+                "name": "panel-16"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 4,
+              "y": 42,
+              "width": 10,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-17"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 14,
+              "y": 42,
+              "width": 10,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-18"
               }
             }
           }
