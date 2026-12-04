@@ -134,8 +134,8 @@
   ansible.builtin.uri:
     url: "{{ efk_kibana_url }}/api/data_views/data_view/{{ item.id }}"
     ca_path: "{{ efk_ca_path }}"
-    url_username: kibana_viewer   # 조회 계정으로 보이는지까지 확인
-    url_password: "{{ efk_secrets.kibana_viewer_password }}"
+    url_username: admin   # 사람이 쓰는 계정으로 보이는지까지 확인
+    url_password: "{{ efk_secrets.kibana_admin_password }}"
     force_basic_auth: true
   loop: "{{ efk_data_views }}"
   loop_control: { label: "{{ item.id }}" }

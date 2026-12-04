@@ -44,7 +44,7 @@ unset VAULT_TOKEN
 
 ## 계정
 
-모든 비밀번호는 Vault에 있다. 일상 조회는 `elastic` 관리자 대신 조회 계정을 쓴다. 팀원별 계정은 아직 없다.
+모든 비밀번호는 Vault에 있다. 사람은 Kibana `admin` 계정으로 조회와 대시보드 편집을 같이 한다(Grafana·Wazuh와 같은 이름). `elastic`은 Ansible과 장애 대응에만 쓴다. 팀원별 계정은 아직 없다.
 
 | 계정 | 역할 | 권한 | Vault (경로 / 키) |
 | --- | --- | --- | --- |
@@ -52,9 +52,11 @@ unset VAULT_TOKEN
 | `kibana_system` | Kibana 내부 | Kibana가 Elasticsearch에 접속 | `orbit/infra/efk` / `kibana_system_password` |
 | `fluentbit_k8s` | `orbit_k8s_writer` | `orbit-k8s-*`, `orbit-host-*` 문서 생성만 (Pod 로그, 노드 journald) | `orbit/k3s/fluent-bit` / `password` |
 | `fluentbit_host` | `orbit_host_writer` | `orbit-host-*` 문서 생성만 | `orbit/infra/efk` / `fluentbit_host_password` |
-| `kibana_viewer` | `orbit_log_viewer` | 두 인덱스 읽기, Kibana default 공간 읽기 | `orbit/infra/efk` / `kibana_viewer_password` |
+| `admin` | `orbit_log_admin` | 두 인덱스 읽기, Kibana default 공간 전체(대시보드·시각화·저장된 검색 만들기·고치기). 인덱스 삭제·템플릿·ILM·계정 관리는 못 함 | `orbit/infra/efk` / `kibana_admin_password` |
 | `grafana_viewer` | `orbit_grafana_viewer` | 두 인덱스 읽기, 클러스터 상태(`monitor`) | `orbit/infra/efk` / `grafana_viewer_password` |
 
+- 2026-12-04 `kibana_viewer`(`orbit_log_viewer`, 읽기 전용)를 `admin`으로 바꿨다. `efk.yml`이 옛 계정과 역할을 지운다. 비밀번호는 새 키 `kibana_admin_password`로 새로 만들어지므로 옛 키 `kibana_viewer_password`는 쓰지 않는다(Vault에서 지워도 됨).
+- 데이터 뷰 `orbit-k8s`·`orbit-host`의 이름·패턴·시간 필드는 `admin`으로 바꿔도 다음 `efk.yml` 실행에서 되돌아간다. 대시보드·시각화는 Ansible이 관리하지 않으므로 그대로 남는다.
 - 쓰기 계정은 문서 생성(`create_doc`)만 할 수 있다. 덮어쓰기·삭제·템플릿·ILM 관리 권한은 없다. 템플릿과 ILM은 Ansible이 `elastic`으로 관리한다.
 - Kibana 암호화 키 3개(`kibana_security_key`, `kibana_saved_objects_key`, `kibana_reporting_key`)도 `orbit/infra/efk`에 있다. 바꾸면 Kibana 로그인 세션과 암호화된 저장 객체를 다시 만들어야 하므로 바꾸지 않는다.
 - 비밀번호를 바꾸려면 Vault 값을 바꾼 뒤 `efk.yml`을 실행한다. 로그인이 안 되는 계정은 Vault 값으로 다시 맞춘다. `fluentbit_host`를 바꾸면 `fluent-bit.yml`도 실행한다. `fluentbit_k8s`는 ESO가 k3s Secret을 갱신한 뒤 DaemonSet을 재시작해야 한다. `elastic`은 자동으로 맞추지 않는다(플레이북이 멈추고 방법을 알려 줌).
@@ -77,7 +79,7 @@ vault token lookup -format=json | jq '.data.ttl'          # 남은 초. 숫자�
 [Vault 준비](#vault-준비) 후. 화면에 남기지 않도록 변수로만 받는다:
 
 ```bash
-P=$(vault kv get -mount=secret -field=kibana_viewer_password orbit/infra/efk) && [ -n "$P" ] && echo ok
+P=$(vault kv get -mount=secret -field=kibana_admin_password orbit/infra/efk) && [ -n "$P" ] && echo ok
 # 이 셸에서 $P를 사용한 뒤
 unset P
 ```
@@ -92,8 +94,8 @@ Kibana는 공개하지 않는다. 팀원은 Tailscale에 연결한 뒤 `https://
 
 1. Tailscale을 켠다.
 2. 브라우저에서 `https://kibana.orbit-labs.space`에 접속한다.
-3. `kibana_viewer`와 Vault의 `kibana_viewer_password`로 로그인한다.
-4. Discover에서 데이터 뷰 `orbit-k8s (k3s Pod)` 또는 `orbit-host (호스트 journald·파일)`를 고른다.
+3. `admin`과 Vault의 `kibana_admin_password`로 로그인한다.
+4. Discover에서 데이터 뷰 `orbit-k8s (k3s Pod)` 또는 `orbit-host (호스트 journald·파일)`를 고른다. 대시보드는 Analytics → Dashboards에서 만든다.
 
 세 곳을 모두 통과해야 열린다.
 
@@ -300,7 +302,7 @@ Kibana에서 `syslog.identifier: sshd and message: "Accepted publickey"`로 찾�
 
 | 항목 | 조건 |
 | --- | --- |
-| 팀원 Mac에서 `https://10.10.30.1:5601` 접속, `kibana_viewer` 로그인, 데이터 뷰 조회 | tailnet 관리자가 ACL에 `10.10.30.1:5601` 추가 |
+| 팀원 Mac에서 `https://10.10.30.1:5601` 접속, `admin` 로그인, 데이터 뷰 조회 | tailnet 관리자가 ACL에 `10.10.30.1:5601` 추가 |
 | 팀원 Mac에서 `nc -vz -G 5 10.10.30.1 9200` 실패 | 지금도 가능 |
 | astra 재부팅 뒤 Fluent Bit 자동 시작, `ORBIT-TS-EFK`가 Tailscale 규칙 뒤에도 유지 | astra를 재부팅할 일이 생길 때 |
 | 첫 주 인덱스별 크기와 하루 증가량, 7일 보관이 디스크 70% 안에 드는지 | 2026-11-13까지 매일 기록 |

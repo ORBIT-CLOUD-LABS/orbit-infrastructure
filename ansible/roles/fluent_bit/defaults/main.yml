@@ -17,8 +17,8 @@ fluentbit_es_user: fluentbit_host
 fluentbit_index_prefix: orbit-host
 fluentbit_vault_path: "{{ hvault_kv_infra_prefix }}/efk"   # efk role이 만든 값을 읽기만 함
 fluentbit_vault_key: fluentbit_host_password
-fluentbit_check_user: kibana_viewer             # 확인용 조회 계정
-fluentbit_check_key: kibana_viewer_password
+fluentbit_check_user: admin                     # 확인용 계정 (Kibana admin, 로그 인덱스는 읽기만)
+fluentbit_check_key: kibana_admin_password
 
 # 파일 버퍼 상한. 닿으면 오래된 청크부터 버림. 재시도는 제한 없음 (log가 멈춰도 상한까지는 쌓였다가 다시 보냄)
 # log 자신은 Elasticsearch가 멈추면 보낼 곳이 없으므로 작게. 그때는 log에서 journalctl로 직접 확인

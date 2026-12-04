@@ -137,3 +137,21 @@
       when: item.status == 401
       changed_when: true
       no_log: true
+
+    - name: 없앤 계정 지우기
+      ansible.builtin.uri:
+        url: "https://127.0.0.1:9200/_security/user/{{ item }}"
+        method: DELETE
+        status_code: [200, 404]
+      loop: "{{ efk_removed_users }}"
+      register: efk_user_removed
+      changed_when: efk_user_removed.status == 200
+
+    - name: 없앤 역할 지우기
+      ansible.builtin.uri:
+        url: "https://127.0.0.1:9200/_security/role/{{ item }}"
+        method: DELETE
+        status_code: [200, 404]
+      loop: "{{ efk_removed_roles }}"
+      register: efk_role_removed
+      changed_when: efk_role_removed.status == 200
