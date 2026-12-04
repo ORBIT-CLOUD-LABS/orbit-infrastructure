@@ -79,8 +79,8 @@
         mode: "0640"
       notify: restart grafana
 
-    # 조회 계정 비밀번호가 들어가므로 내용을 출력하지 않음
-    - name: 데이터 소스 (Prometheus, Elasticsearch)
+    # 조회 계정 비밀번호와 AWS 키가 들어가므로 내용을 출력하지 않음
+    - name: 데이터 소스 (Prometheus, Elasticsearch, CloudWatch)
       ansible.builtin.template:
         src: datasources.yaml.j2
         dest: /etc/grafana/provisioning/datasources/orbit.yaml

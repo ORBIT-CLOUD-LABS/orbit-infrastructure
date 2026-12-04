@@ -40,6 +40,13 @@ lgtm_efk_indices:
   - { uid: efk-host, name: "efk-host (호스트 로그)", index: "orbit-host-*" }
   - { uid: efk-k8s, name: "efk-k8s (k3s Pod 로그)", index: "orbit-k8s-*" }
 
+# CloudWatch 데이터 소스 (docs/lgtm.md "CloudWatch"). 공개 API 엔드포인트로 감 (fw가 구역 → 인터넷 443 허용)
+# 읽기 전용 IAM 사용자 키는 손으로 lgtm 경로(lgtm_vault_path)에 넣음. 자동으로 만들지 않음
+lgtm_cloudwatch_region: ap-northeast-2
+lgtm_cloudwatch_billing_region: us-east-1          # 비용 지표(AWS/Billing)는 us-east-1에만 있음
+lgtm_cloudwatch_access_key_field: cloudwatch_access_key_id
+lgtm_cloudwatch_secret_key_field: cloudwatch_secret_access_key
+
 # 대시보드. grafana.com에서 정한 판을 받아 둠 (판을 바꾸면 checksum도 같이)
 lgtm_dashboard_dir: /var/lib/grafana/dashboards
 lgtm_dashboards:
