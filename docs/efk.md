@@ -149,7 +149,11 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 | `syslog.priority` | byte | journald `PRIORITY` (0 emerg ~ 7 debug, 4 이하가 warning 이상) |
 | `file.path` | keyword | 파일 입력의 원본 경로 |
 | `parsed.nginx.status`, `parsed.nginx.bytes` | long | CDN Nginx 상태 코드, 응답 본문 크기(`$body_bytes_sent`) |
-| `parsed.nginx.cache` | keyword | CDN Nginx 캐시 결과 |
+| `parsed.nginx.cache` | keyword | CDN Nginx 캐시 결과(`$upstream_cache_status`, `HIT`·`MISS` 등) |
+| `parsed.nginx.reason` | keyword | CDN Edge 거부·실패 이유(`$edge_reason`: `signature`, `expired`, `unknown_kid`, `method`, `origin_not_found`). 정상 요청은 필드 없음 |
+| `parsed.nginx.edge_id`, `parsed.nginx.method`, `parsed.nginx.path` | keyword | Edge ID(`$edge_id`), 요청 방식, 요청 경로(`$uri`) |
+| `parsed.nginx.request_time` | float | 요청 처리 시간(`$request_time`, 초) |
+| `parsed.nginx.upstream_status` | keyword | Origin 응답 코드(`$upstream_status`). 재시도 때 `502, 200`처럼 여러 값이 한 문자열로 와서 숫자로 두지 않는다. 캐시 HIT는 필드 없음 |
 | `parsed.server.*` | (미정) | 서버 로그 파싱 결과. 필드를 정하면 템플릿에 추가 |
 
 - 숫자 필드에 `-` 같은 값이 오면 문서는 저장되고 그 필드만 버려진다(`ignore_malformed`).
@@ -207,6 +211,7 @@ Retry_Limit          no_limits
 - Pod 로그만 보려면 이벤트를 뺀다(KQL `NOT kubernetes.event.reason:*`).
 - `Replace_Dots`는 끈 채로 둔다(기본값). `kubernetes.labels`는 flattened라 키에 점이 있어도 된다.
 - `parsed.nginx.bytes`는 응답 본문 크기(`$body_bytes_sent`)로 고정한다. Grafana 담당자와 공유한다.
+- CDN Edge 접근 로그(orbit-cdn-edge `log_format edge`, JSON)는 모든 필드를 `parsed.nginx.*` 아래로 옮겨 보낸다. 빈 값과 `-`는 필드를 넣지 않는다(빈 문자열도 집계에 값으로 잡히기 때문). 템플릿에 없는 필드(`remote_addr`, `kid`, `user_agent` 등)는 `_source`에만 남는다.
 
 ## Grafana (metric)에 필요한 값
 

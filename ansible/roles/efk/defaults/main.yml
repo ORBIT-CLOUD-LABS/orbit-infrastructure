@@ -144,10 +144,17 @@ efk_index_mappings:
     parsed:
       properties:
         nginx:
+          # CDN Edge 접근 로그 (orbit-cdn-edge nginx.conf log_format edge). 클러스터 Fluent Bit이 JSON을 풀어 넣음
           properties:
             status: { type: long }
             bytes: { type: long }             # 응답 본문 크기 ($body_bytes_sent)
-            cache: { type: keyword }
+            cache: { type: keyword }          # $upstream_cache_status (HIT, MISS 등)
+            reason: { type: keyword }         # $edge_reason (signature, expired, unknown_kid, method, origin_not_found, 빈 값)
+            edge_id: { type: keyword }        # $edge_id
+            method: { type: keyword }         # $request_method
+            request_time: { type: float }     # $request_time (초, ms 단위)
+            upstream_status: { type: keyword }  # $upstream_status. 재시도 때 "502, 200"처럼 여러 값이 와서 숫자로 두지 않음
+            path: { type: keyword }           # $uri (펌웨어 경로)
         server:
           type: object                        # 서버 로그 파싱 결과. 필드를 정하면 여기에 추가
 
