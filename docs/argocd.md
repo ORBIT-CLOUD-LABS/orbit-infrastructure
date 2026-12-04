@@ -17,7 +17,7 @@
 | 리소스 | 요청 합계 약 0.5 CPU / 1Gi, 메모리 상한 합계 약 2Gi. CPU 상한 없음 (orbit `docs/infrastructure.md`의 1 CPU / 2Gi 안) |
 | 배치 | 그 클러스터의 server 3대 어디에나. 모든 노드가 server이고 taint가 없음 ([k3s 문서](k3s.md)) |
 | UI | 공개하지 않음. Service ClusterIP, ingress 없음. 기본은 kubectl로 확인하고 UI는 필요할 때만 port-forward ([상태 확인과 UI](#상태-확인과-ui)) |
-| 지표 | application controller 지표(8082)를 NodePort `31082`(`argocd_metrics_nodeport`)로, repo-server 지표(8084)를 NodePort `31084`(`argocd_repo_metrics_nodeport`)로 내놓음. metric VM의 Prometheus가 VIP로 수집하고, Grafana "ORBIT Argo CD 배포 상태"에서 4개 클러스터를 함께 봄 ([지표](#지표)) |
+| 지표 | application controller 지표(8082)를 NodePort `31082`(`argocd_metrics_nodeport`)로, repo-server 지표(8084)를 NodePort `31084`(`argocd_repo_metrics_nodeport`)로 내놓음. metric VM의 Prometheus가 VIP로 수집하고, Grafana "[CI/CD] Argo CD 배포 현황"에서 4개 클러스터를 함께 봄 ([지표](#지표)) |
 | 저장소 인증 | 없음. orbit-gitops는 공개 저장소라 HTTPS로 읽음. 비공개로 바꾸면 읽기 전용 인증을 추가해야 함 |
 
 ### AppProject
@@ -71,7 +71,7 @@ ansible-playbook playbooks/argocd.yml -K                      # 재실행: chang
 
 ## 상태 확인과 UI
 
-4개 클러스터를 한 화면에서 보려면 Grafana `https://grafana.orbit-labs.space`의 "ORBIT Argo CD 배포 상태" 대시보드를 연다 ([지표](#지표)). 자세한 원인은 아래처럼 그 클러스터에서 kubectl로 본다.
+4개 클러스터를 한 화면에서 보려면 Grafana `https://grafana.orbit-labs.space`의 "[CI/CD] Argo CD 배포 현황" 대시보드를 연다 ([지표](#지표)). 자세한 원인은 아래처럼 그 클러스터에서 kubectl로 본다.
 
 ### kubectl로 확인 (기본)
 
