@@ -109,6 +109,7 @@ efk_index_mappings:
     message: { type: match_only_text }        # 원문. k3s 컨테이너 log도 message로 바꿔 보냄
     level: { type: keyword }                  # 정규화한 로그 레벨 (debug, info, warn, error 등)
     stream: { type: keyword }                 # stdout, stderr
+    cluster: { type: keyword }                # k3s 클러스터 이름 (ota-main, ota-sub, cdn-main, cdn-sub). 클러스터 Fluent Bit이 붙임
     host:
       properties:
         name: { type: keyword }               # 보낸 호스트 (노드·VM 이름)
@@ -119,6 +120,17 @@ efk_index_mappings:
         container_name: { type: keyword }
         host: { type: keyword }
         labels: { type: flattened }           # 키에 점·슬래시가 있어도 충돌 없음. kubernetes.labels.app으로 검색
+        # Kubernetes 이벤트 (orbit-k8s에 Pod 로그와 함께 저장). 내용은 message, namespace는 namespace_name을 같이 씀
+        event:
+          properties:
+            reason: { type: keyword }         # BackOff, FailedScheduling 등
+            type: { type: keyword }           # Normal, Warning
+            count: { type: long }             # 같은 이벤트가 반복된 횟수
+            involved_object:
+              properties:
+                kind: { type: keyword }       # 이벤트 대상 종류 (Pod, Deployment 등)
+                name: { type: keyword }
+            reporting_component: { type: keyword }  # 이벤트를 남긴 곳 (kubelet, default-scheduler 등)
     systemd:
       properties:
         unit: { type: keyword }               # journald _SYSTEMD_UNIT
