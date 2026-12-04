@@ -1600,7 +1600,7 @@
       "hideTimepicker": false,
       "fiscalYearStartMonth": 0
     },
-    "title": "[CI/CD] Argo CD 배포 현황",
+    "title": "1. [CI/CD] Argo CD 배포 현황",
     "variables": [
       {
         "kind": "DatasourceVariable",
