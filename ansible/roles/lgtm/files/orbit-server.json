@@ -1614,7 +1614,7 @@
       "hideTimepicker": false,
       "fiscalYearStartMonth": 0
     },
-    "title": "5. [Service] OTA 서버 현황",
+    "title": "6. [Service] OTA 서버 현황",
     "variables": [
       {
         "kind": "DatasourceVariable",

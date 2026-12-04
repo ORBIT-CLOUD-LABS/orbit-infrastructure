@@ -79,8 +79,8 @@
         mode: "0640"
       notify: restart grafana
 
-    # 조회 계정 비밀번호가 들어가므로 내용을 출력하지 않음
-    - name: 데이터 소스 (Prometheus, Elasticsearch)
+    # 조회 계정 비밀번호와 AWS 키가 들어가므로 내용을 출력하지 않음
+    - name: 데이터 소스 (Prometheus, Elasticsearch, CloudWatch)
       ansible.builtin.template:
         src: datasources.yaml.j2
         dest: /etc/grafana/provisioning/datasources/orbit.yaml
@@ -157,6 +157,16 @@
         group: grafana
         mode: "0644"
       loop: [k8s-pods.json, orbit-server.json]
+      when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
+
+    # CloudWatch 데이터 소스 (공개 API, 보는 동안에만 조회 요금)
+    - name: "[Infra] AWS 현황 대시보드 배치"
+      ansible.builtin.copy:
+        src: aws-overview.json
+        dest: "{{ lgtm_dashboard_dir }}/aws-overview.json"
+        owner: root
+        group: grafana
+        mode: "0644"
       when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
 
     - name: Grafana 켜기

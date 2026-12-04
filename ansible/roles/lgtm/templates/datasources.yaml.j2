@@ -30,3 +30,17 @@ datasources:
       tlsCACert: |
         {{ lgtm_efk_ca_pem | trim | indent(8) }}
 {% endfor %}
+{% for ds in [{'uid': 'cloudwatch', 'name': 'CloudWatch', 'region': lgtm_cloudwatch_region},
+              {'uid': 'cloudwatch-billing', 'name': 'CloudWatch (비용, us-east-1)', 'region': lgtm_cloudwatch_billing_region}] %}
+  - name: "{{ ds.name }}"
+    uid: {{ ds.uid }}
+    type: cloudwatch
+    access: proxy
+    editable: false
+    jsonData:
+      authType: keys
+      defaultRegion: {{ ds.region }}
+    secureJsonData:
+      accessKey: "{{ lgtm_secrets[lgtm_cloudwatch_access_key_field] }}"
+      secretKey: "{{ lgtm_secrets[lgtm_cloudwatch_secret_key_field] }}"
+{% endfor %}
