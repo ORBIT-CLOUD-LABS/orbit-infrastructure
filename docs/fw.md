@@ -32,6 +32,7 @@
 | Tailscale 접속 (astra `10.10.10.200`으로 보임) | `vip-rp-int` `10.10.20.101` | tcp 443 | 관제 화면 |
 | 바깥 구역 `10.10.10.0/24` (io, astra·Tailscale 접속) | `vip-rp-svc` `10.10.20.100` | tcp 443 | 서비스 (`ota`, `cdn`은 지금 내부에서만 씀) |
 | 바깥 VIP `10.10.10.254`로 들어온 요청 | `vip-rp-svc` `10.10.20.100` | tcp 443 | 서비스 입구 (DNAT, SNAT) |
+| 클러스터 구역 | `vip-rp-svc` `10.10.20.100` | tcp 443 | OTA 서버의 CDN Edge 헬스체크(`cdn`), Edge의 차단 목록 조회(`ota`) |
 | 클러스터 구역 | Vault `10.10.0.1` | tcp 8200 | ESO, 인증 |
 | Vault | 클러스터 구역 | tcp 6443 | Kubernetes 인증 |
 | rp-ota | OTA-Main·Sub 입구 VIP `10.10.41.100`, `10.10.42.100` | tcp 30080·30443 | 서비스 (Traefik NodePort) |

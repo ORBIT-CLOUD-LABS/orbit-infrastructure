@@ -96,6 +96,9 @@ table inet orbit_fw {
 		# 바깥 구역(io 부하, astra·Tailscale 접속) → 서비스 입구. ota·cdn은 지금 내부에서만 씀 (DNS가 vip-rp-svc를 바로 가리킴)
 		ip saddr {{ outer_net }} ip daddr {{ fw_rp_svc_vip }} tcp dport 443 accept
 
+		# 클러스터 → 서비스 입구: OTA 서버의 CDN Edge 헬스체크(cdn 도메인), Edge의 차단 목록 조회(ota 도메인)
+		ip saddr @cluster_nets ip daddr {{ fw_rp_svc_vip }} tcp dport 443 accept
+
 		# 클러스터 → Vault (ESO, SSH 인증서), Vault → 클러스터 API (Kubernetes 인증)
 		ip saddr @cluster_nets ip daddr {{ fw_vault_ip }} tcp dport {{ hvault_port }} accept
 		ip saddr {{ fw_vault_ip }} ip daddr @cluster_nets tcp dport 6443 accept
