@@ -19,6 +19,14 @@ rproxy_sites:
     body_max: "{{ rproxy_ota_body_max }}"         # /api가 ota와 같은 서버라 같은 값
     stream: true
     read_timeout: "{{ rproxy_ota_read_timeout }}"
+  - name: swagger    # orbit-server API 문서(Swagger UI). OTA 클러스터 Ingress가 /swagger-ui·/v3/api-docs·/api를 orbit-server로
+    listen: 10.10.20.100
+    upstream: "http://10.10.20.102:80"   # vip-rp-ota
+    auth: true                           # GitHub orbit 팀 로그인 (oauth2-proxy)
+    index: /swagger-ui/index.html        # / 에는 Ingress 경로가 없어 문서 화면으로 넘김
+    body_max: "{{ rproxy_ota_body_max }}"         # Try it out으로 펌웨어를 올릴 수 있어 ota와 같은 값
+    stream: true
+    read_timeout: "{{ rproxy_ota_read_timeout }}"
   - name: cdn
     listen: 10.10.20.100
     upstream: "http://10.10.20.103:80"   # vip-rp-cdn

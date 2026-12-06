@@ -61,6 +61,13 @@ server {
         proxy_pass_request_body off;
     }
 {% endif %}
+{% if site.index is defined %}
+
+    # 첫 화면이 / 가 아니라 이 경로로 넘김. 넘긴 경로에서 로그인을 받음
+    location = / {
+        return 302 {{ site.index }};
+    }
+{% endif %}
 
     location / {
 {% if site.auth | default(false) %}
