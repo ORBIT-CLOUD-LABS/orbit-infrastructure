@@ -126,12 +126,14 @@ ansible-playbook playbooks/wazuh-central.yml \
 
 Manager의 `fw_policy_response` 태그는 Vault의 `secret/orbit/infra/wazuh-fw-response`에서 `ingest_key`를 읽는다. 배포 토큰에는 `secret/data/orbit/infra/wazuh-fw-response` 읽기 권한이 필요하다. 미리보기에서도 Vault를 조회한다.
 
-`secure`에서 전용 비관리 계정으로 Discord 봇을 실행하고 `FW_INGEST_KEY_FILE=/etc/orbit-fw-response/ingest-key`를 지정한다. 키를 교체하면 Ansible을 다시 적용한 뒤 봇을 재시작한다.
+`fw_policy_response` 태그는 `secure`에 `fw_response_bot_user`로 지정한 로그인 불가 시스템 계정을 만들고 봇 키를 해당 계정 소유로 배치한다. 처음 미리보기에서 계정이나 설정 디렉터리 생성이 예정되면 봇 키 배치는 건너뛴다. Vault 조회와 키 형식 검사는 계속 실행한다.
 
-`astra` SSH 세션의 인프라 저장소 `ansible/`에서 SSH 인증과 Vault 토큰을 준비하고 미리보기부터 실행한다. `BOT_USER`는 실제 봇 실행 계정으로 바꾼다.
+생성된 전용 계정으로 Discord 봇을 실행하고 `FW_INGEST_KEY_FILE=/etc/orbit-fw-response/ingest-key`를 지정한다. 키를 교체하면 Ansible을 다시 적용한 뒤 봇을 재시작한다.
+
+`astra` SSH 세션의 인프라 저장소 `ansible/`에서 SSH 인증과 Vault 토큰을 준비하고 미리보기부터 실행한다. `orbit-fw-bot`을 전용 봇 계정명으로 사용한다.
 
 ```bash
-ansible-playbook playbooks/wazuh-central.yml --limit secure --tags fw_policy_response -e fw_response_bot_user=BOT_USER -K --check
+ansible-playbook playbooks/wazuh-central.yml --limit secure --tags fw_policy_response -e fw_response_bot_user=orbit-fw-bot -K --check
 ansible-playbook playbooks/wazuh-agent.yml --limit fw-1 --tags fw_policy_response -e fw_policy_response_test=true -K --check
 ```
 
