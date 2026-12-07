@@ -35,12 +35,12 @@ unset VAULT_TOKEN
 
 | 플레이북 | 대상 | 하는 일 |
 | --- | --- | --- |
-| `efk.yml` | log, astra | log 방화벽, Vault 비밀값, Elasticsearch·Kibana 설치·TLS·설정, 기본 계정, 수집·조회 역할과 계정, ILM·인덱스 템플릿, Kibana 데이터 뷰. astra의 tailnet → log 통과 제한. 마지막에 상태·권한·템플릿·방화벽 확인 |
+| `efk.yml` | log, astra | log 방화벽, Vault 비밀값, Elasticsearch·Kibana 설치·TLS·설정, 기본 계정, 수집·조회 역할과 계정, ILM·인덱스 템플릿, Kibana 데이터 뷰·대시보드. astra의 tailnet → log 통과 제한. 마지막에 상태·권한·템플릿·방화벽 확인 |
 | `fluent-bit.yml` | 물리 호스트 6대, 클러스터 밖 VM (`vm_hosts:vms:!k3s`) | 호스트 Fluent Bit 설치·설정. 마지막에 상태와 호스트별 수신 확인 |
 
 - 처음 실행할 때 Vault에 없는 비밀번호·키는 무작위 값(영문·숫자 40자)으로 만들어 Vault에 먼저 저장한 뒤 쓴다. 있는 값은 바꾸지 않는다. 미리보기에서는 저장하지 않으므로 계정 단계를 건너뛴다.
 - 설정·버전·인증서가 바뀌면 Elasticsearch와 Kibana가 재시작된다. 그동안 로그는 송신기 버퍼에 쌓였다가 다시 보내진다.
-- 역할·ILM·템플릿·데이터 뷰는 서버의 실제 값과 비교해 다를 때만 다시 쓴다. Kibana나 API로 직접 바꾼 값은 다음 실행에서 되돌아간다. 바꾸려면 `roles/efk/defaults/main.yml`을 고친다.
+- 역할·ILM·템플릿·데이터 뷰·대시보드는 서버의 실제 값과 비교해 다를 때만 다시 쓴다. Kibana나 API로 직접 바꾼 값은 다음 실행에서 되돌아간다. 바꾸려면 `roles/efk/defaults/main.yml`을 고친다.
 
 ## 계정
 
@@ -95,7 +95,7 @@ Kibana는 공개하지 않는다. 팀원은 Tailscale에 연결한 뒤 `https://
 1. Tailscale을 켠다.
 2. 브라우저에서 `https://kibana.orbit-labs.space`에 접속한다.
 3. `admin`과 Vault의 `kibana_admin_password`로 로그인한다.
-4. Discover에서 데이터 뷰 `orbit-k8s (k3s Pod)` 또는 `orbit-host (호스트 journald·파일)`를 고른다. 대시보드는 Analytics → Dashboards에서 만든다.
+4. Discover에서 데이터 뷰 `orbit-k8s (k3s Pod)` 또는 `orbit-host (호스트 journald·파일)`를 고르거나, Analytics → Dashboards에서 [대시보드](#대시보드)를 연다.
 
 세 곳을 모두 통과해야 열린다.
 
@@ -114,6 +114,44 @@ security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db 
 ```
 
 CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개인키는 log의 `/etc/elasticsearch/tls`에만 있고 root만 읽는다. 신뢰를 지우려면 키체인 접근에서 `ORBIT EFK CA`를 삭제한다.
+
+## 대시보드
+
+`efk.yml`이 `roles/efk/files/kibana/<ID>.ndjson`을 Kibana 저장 객체 API로 넣는다(#146). 서버 값과 파일을 비교해 다른 파일만 덮어쓴다. 데이터 뷰는 파일에 넣지 않고 ID(`orbit-host`, `orbit-k8s`)로만 참조한다.
+
+| 대시보드 (ID) | 데이터 뷰 | 패널 |
+| --- | --- | --- |
+| `[Infra] 호스트 로그` (`orbit-host-logs`) | `orbit-host` | 호스트별 로그량, SSH 로그인 실패(숫자·추이), warning 이상(추이·출처 상위), SSH 로그인 성공, sudo 사용, k3s·keepalived 경고, API VIP 전환, 네트워크 변경, 인프라 서비스 경고, 최근 warning 이상 로그. 필터: 클러스터, 호스트, 유닛 |
+| `[Service] k3s 로그·이벤트` (`orbit-k8s-logs`) | `orbit-k8s` | Pod 로그: 클러스터·네임스페이스별 로그량, 에러 로그 추이, 에러가 많은 Pod, stderr 추이, 로그가 많은 Pod, 최근 에러 로그. 이벤트: BackOff·FailedScheduling·Unhealthy·Evicted·FailedMount 건수, Warning 이벤트 추이·이유별·대상별, 최근 Warning 이벤트. 필터: 클러스터, 네임스페이스, 컨테이너 |
+
+- 기본 시간 범위는 최근 24시간이다(보관 7일).
+- Pod 로그와 이벤트는 같은 인덱스에 있어 패널마다 `NOT kubernetes.event.reason : *`(Pod 로그)와 `kubernetes.event.reason : *`(이벤트)로 나눈다.
+- 에러 로그는 `level : "error"` 또는 `message`에 `ERROR`·`Exception`·`FATAL`이 있는 Pod 로그다. `level`은 지금 CDN Edge만 채운다(orbit-gitops#89). 서버 로그 파싱이 들어오면 키워드 조건을 줄인다.
+- `message`는 검색만 되고 집계는 안 된다. SSH·keepalived 패널은 문구로 걸러 건수만 센다.
+- `cluster`, `kubernetes.event.*`는 템플릿 변경 뒤 인덱스(`*-2026.12.05`)부터 있다. 그 전 기간은 빈 칸으로 나온다.
+- CDN Edge 접근 로그(`parsed.nginx.*`) 대시보드는 파싱(orbit-gitops#101)이 들어온 뒤 따로 만든다.
+
+### 고치기
+
+대시보드와 저장된 검색은 `managed: true`라 화면에서 바로 고칠 수 없고, 복제해서 고친다. 고친 것은 저장소 파일에 넣어야 남는다. 서버에서 API로 직접 바꾼 값은 다음 `efk.yml` 실행에서 되돌아간다.
+
+1. 대시보드 오른쪽 위 메뉴에서 Duplicate로 복제하고, 복제본을 고쳐 저장한다.
+2. Stack Management → Saved objects에서 복제본만 골라 Export한다(Include related objects 끔).
+3. 내보낸 줄을 원래 ID·제목·`managed`로 바꿔 저장소 파일의 대시보드 줄과 바꾼다. 수정 시각 등 바뀌는 값은 뺀다.
+
+   ```bash
+   jq -c --arg id orbit-k8s-logs --arg title '[Service] k3s 로그·이벤트' \
+     '{type, id: $id, managed: true, coreMigrationVersion, typeMigrationVersion, attributes: (.attributes | .title = $title), references}' \
+     export.ndjson
+   ```
+
+4. 저장된 검색을 고쳤으면 Discover에서 같은 방법(Save as new → Export → 원래 ID)으로 바꾼다.
+5. PR 머지 뒤 `efk.yml`을 실행하고, 복제본은 Saved objects에서 지운다.
+
+- 패널을 새로 만들 때 데이터 뷰는 `orbit-host`, `orbit-k8s`를 고른다(화면 이름 `orbit-host (호스트 journald·파일)` 등). 임시 데이터 뷰(ad hoc)로 만들면 파일에 데이터 뷰가 따로 들어간다.
+- 새 대시보드를 추가하면 `roles/efk/defaults/main.yml`의 `efk_kibana_dashboards`에 파일 이름(= 대시보드 ID)을 더한다.
+- Kibana 버전을 올리면 마이그레이션으로 서버 값이 파일과 달라져 매번 `changed`가 난다. 새 버전에서 두 ID를 다시 Export해 위 3번처럼 파일을 바꾼다.
+- `admin`이 화면에서 새로 만든 대시보드는 Ansible이 관리하지 않으므로 그대로 남는다(log VM을 다시 만들면 사라짐).
 
 ## 인덱스와 보관
 
