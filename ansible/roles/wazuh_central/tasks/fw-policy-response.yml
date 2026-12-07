@@ -4,7 +4,7 @@
     that:
       - fw_response_bot_user | default('') is match('^[a-z_][a-z0-9_-]*$')
       - fw_response_bot_user != 'root'
-    fail_msg: 'secure에 준비한 전용 비관리 계정을 fw_response_bot_user로 지정하세요.'
+    fail_msg: 'fw_response_bot_user에는 전용 봇 계정명을 지정하세요.'
 
 - name: 방화벽 조사 공유 키 읽기
   ansible.builtin.uri:
@@ -28,12 +28,24 @@
       - fw_response_secret.json.data.data.ingest_key | default('') is match('^[0-9a-fA-F]{64}$')
   no_log: true
 
+- name: Discord 봇 전용 시스템 계정 관리
+  ansible.builtin.user:
+    name: "{{ fw_response_bot_user }}"
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+    password_lock: true
+    state: present
+  register: fw_response_bot_account
+
 - name: Discord 봇 전용 설정 디렉터리 준비
+  when: not ansible_check_mode or not fw_response_bot_account.changed
   ansible.builtin.file:
     path: /etc/orbit-fw-response
     state: directory
     owner: "{{ fw_response_bot_user }}"
     mode: '0700'
+  register: fw_response_bot_directory
 
 - name: Manager 전달기용 공유 키 배치
   ansible.builtin.copy:
@@ -46,6 +58,9 @@
   diff: false
 
 - name: Discord 봇용 공유 키 배치
+  when: >-
+    not ansible_check_mode or
+    (not fw_response_bot_account.changed and not fw_response_bot_directory.changed)
   ansible.builtin.copy:
     content: "{{ fw_response_secret.json.data.data.ingest_key }}"
     dest: /etc/orbit-fw-response/ingest-key
