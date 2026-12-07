@@ -78,6 +78,8 @@ Node Exporter Full(grafana.com 1860)은 `lgtm_dashboards`에 지정한 URL과 ch
 
 대시보드는 폴더로 나누지 않고 모두 General에 둔다. 제목을 `번호. [분류] 이름`으로 짓고, 번호는 보는 순서다: `1. [CI/CD] Argo CD 배포 현황`, `2. [Cluster] 클러스터 파드`, `3. [Infra] 네트워크 현황`, `4. [Infra] 전체 인프라`, `5. [Infra] AWS 현황`, `6. [Service] OTA 서버 현황`. 새 대시보드도 번호와 분류를 붙이고, 제목을 바꿔도 UID는 그대로 둔다(링크가 UID 기준).
 
+부하 시험 구간: orbit-loadtest 관리 앱은 차량을 띄울 때 Grafana에 `loadtest`·`<묶음 이름>` 태그를 단 구간 annotation을 남기고(특정 대시보드에 붙이지 않음), 멈추거나 지우면 끝을 그 시각으로 바꾼다. Argo CD 배포 현황을 뺀 5개 대시보드에는 이 태그를 읽는 annotation 쿼리 `부하 시험`(데이터 소스 `-- Grafana --`, 태그 `loadtest`, 주황)이 있어 시험 구간이 띠로 보인다. 대시보드는 화면 수정을 저장하지 않으므로(`allowUiUpdates: false`) 쿼리를 바꾸려면 JSON을 고친다.
+
 [Infra] 네트워크 현황 대시보드는 OTA·CDN 부하테스트에서 astra 브리지, 방화벽, 리버스 프록시, k3s 노드의 네트워크 처리량을 구간별로 확인하는 데 사용한다. 대시보드는 Prometheus 데이터 소스를 사용하며, 구간마다 지금 처리량(게이지·막대)과 시간별 처리량 그래프를 짝으로 두고 방화벽 NIC 오류·드롭과 클러스터 입구 상태를 더해 22개 패널로 구성된다. fw와 rp-core는 1(Main)·2(Sub)를 따로, rp-ota·rp-cdn은 쌍을 한 패널에, 클러스터는 Main·Sub를 따로 둔다. 입구 상태는 클러스터 안 agent가 긁은 Traefik `up`으로 정하며, Main이 살아 있으면 Main `활성`·Sub `대기`, Main이 응답하지 않으면 Sub `활성`, Traefik이 응답하지 않거나 지표가 끊기면 `중단`이다(rp-ota·rp-cdn의 nginx가 Main을 먼저 쓰고 Sub는 backup). 범례는 `VM 이름 받기`·`VM 이름 보내기`이고 방화벽 오류·드롭은 NIC를 `바깥`(enp2s0)·`안쪽`(enp1s0)으로 적는다. 게이지·막대는 0~1000 Mbps 기준이고 60%에서 노랑, 80%에서 빨강이다.
 
 대시보드 정의는 `ansible/roles/lgtm/files/network-loadtest.json`에서 관리한다. `lgtm` 역할은 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/network-loadtest.json`에 복사하고, Grafana의 기존 `orbit` provider가 해당 디렉터리에서 JSON을 읽는다. 최종 배포는 기존 대시보드 UID `adwc4tx`를 유지한다. [[Infra] 네트워크 현황](https://grafana.orbit-labs.space/d/adwc4tx/74dbfda)
