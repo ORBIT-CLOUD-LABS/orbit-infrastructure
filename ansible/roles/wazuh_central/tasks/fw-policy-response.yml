@@ -68,6 +68,7 @@
     mode: '0600'
   no_log: true
   diff: false
+  register: fw_response_bot_key
 
 - name: 방화벽 조사 룰 배포
   ansible.builtin.copy:
@@ -116,3 +117,7 @@
       ansible.builtin.systemd_service:
         name: wazuh-manager
         state: restarted
+
+- name: 방화벽 조사 Discord 봇 상시 운영 구성
+  ansible.builtin.import_tasks: fw-response-bot-service.yml
+  when: fw_response_bot_service_enabled | default(false) | bool

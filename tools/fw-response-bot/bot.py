@@ -1,5 +1,6 @@
 import asyncio
 import hmac
+import json
 import os
 import re
 import ssl
@@ -9,6 +10,12 @@ from uuid import uuid4
 import aiohttp
 from aiohttp import web
 import discord
+
+if credentials_dir := os.environ.get("CREDENTIALS_DIRECTORY"):
+    credentials = Path(credentials_dir) / "bot.json"
+    credentials = json.loads(credentials.read_text(encoding="utf-8"))
+else:
+    credentials = os.environ
 
 AGENT = os.environ["FW_AGENT_ID"]
 GUILD = int(os.environ["DISCORD_GUILD_ID"])
@@ -27,7 +34,7 @@ def digest(value):
     return value if isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) else "없음"
 
 async def dispatch(request_id):
-    auth = aiohttp.BasicAuth(os.environ["WAZUH_USERNAME"], os.environ["WAZUH_PASSWORD"])
+    auth = aiohttp.BasicAuth(credentials["WAZUH_USERNAME"], credentials["WAZUH_PASSWORD"])
     async with aiohttp.ClientSession(
         connector=aiohttp.TCPConnector(ssl=TLS),
         timeout=aiohttp.ClientTimeout(total=12),
@@ -167,4 +174,4 @@ class Bot(discord.Client):
         await super().close()
 
 client = Bot(intents=discord.Intents.default())
-client.run(os.environ["DISCORD_BOT_TOKEN"])
+client.run(credentials["DISCORD_BOT_TOKEN"])
