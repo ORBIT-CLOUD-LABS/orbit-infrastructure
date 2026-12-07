@@ -1,0 +1,103 @@
+---
+- name: 방화벽 조사 Discord 봇 실행 계정 확인
+  ansible.builtin.assert:
+    that:
+      - fw_response_bot_user | default('') is match('^[a-z_][a-z0-9_-]*$')
+      - fw_response_bot_user != 'root'
+    fail_msg: 'secure에 준비한 전용 비관리 계정을 fw_response_bot_user로 지정하세요.'
+
+- name: 방화벽 조사 공유 키 읽기
+  ansible.builtin.uri:
+    url: "{{ hvault_addr }}/v1/{{ hvault_kv_mount }}/data/{{ hvault_kv_infra_prefix }}/wazuh-fw-response"
+    headers:
+      X-Vault-Token: "{{ lookup('ansible.builtin.env', 'VAULT_TOKEN') }}"
+    ca_path: "{{ hvault_tls_dir }}/vault-ca.crt"
+    validate_certs: true
+    follow_redirects: none
+    use_proxy: false
+    use_netrc: false
+  delegate_to: "{{ hvault_host }}"
+  become: false
+  register: fw_response_secret
+  check_mode: false
+  no_log: true
+
+- name: 방화벽 조사 공유 키 검사
+  ansible.builtin.assert:
+    that:
+      - fw_response_secret.json.data.data.ingest_key | default('') is match('^[0-9a-fA-F]{64}$')
+  no_log: true
+
+- name: Discord 봇 전용 설정 디렉터리 준비
+  ansible.builtin.file:
+    path: /etc/orbit-fw-response
+    state: directory
+    owner: "{{ fw_response_bot_user }}"
+    mode: '0700'
+
+- name: Manager 전달기용 공유 키 배치
+  ansible.builtin.copy:
+    content: "{{ fw_response_secret.json.data.data.ingest_key }}"
+    dest: /var/ossec/etc/fw-response-ingest-key
+    owner: root
+    group: wazuh
+    mode: '0640'
+  no_log: true
+  diff: false
+
+- name: Discord 봇용 공유 키 배치
+  ansible.builtin.copy:
+    content: "{{ fw_response_secret.json.data.data.ingest_key }}"
+    dest: /etc/orbit-fw-response/ingest-key
+    owner: "{{ fw_response_bot_user }}"
+    mode: '0600'
+  no_log: true
+  diff: false
+
+- name: 방화벽 조사 룰 배포
+  ansible.builtin.copy:
+    src: fw-policy-rules.xml
+    dest: /var/ossec/etc/rules/fw-policy-rules.xml
+    owner: root
+    group: wazuh
+    mode: '0640'
+    backup: true
+  register: fw_response_rules
+
+- name: 방화벽 조사 전달기 배포
+  ansible.builtin.copy:
+    src: custom-fw-policy-response
+    dest: /var/ossec/integrations/custom-fw-policy-response
+    owner: root
+    group: wazuh
+    mode: '0750'
+
+- name: 방화벽 조사 로컬 전달 설정
+  ansible.builtin.blockinfile:
+    path: /var/ossec/etc/ossec.conf
+    insertbefore: '^\s*</ossec_config>\s*$'
+    marker: '  <!-- {mark} ANSIBLE MANAGED firewall investigation -->'
+    block: |
+      <integration>
+        <name>custom-fw-policy-response</name>
+        <rule_id>100160,100161,100162</rule_id>
+        <alert_format>json</alert_format>
+      </integration>
+    backup: true
+  register: fw_response_integration
+
+- name: 변경된 Manager 설정 검사 및 반영
+  when:
+    - not ansible_check_mode
+    - fw_response_rules.changed or fw_response_integration.changed
+  block:
+    - name: Manager 룰 검사
+      ansible.builtin.command: /var/ossec/bin/wazuh-analysisd -t
+      changed_when: false
+    - name: Manager 통합 설정 검사
+      ansible.builtin.command: /var/ossec/bin/wazuh-integratord -t
+      changed_when: false
+    - name: Manager 재시작
+      ansible.builtin.systemd_service:
+        name: wazuh-manager
+        state: restarted

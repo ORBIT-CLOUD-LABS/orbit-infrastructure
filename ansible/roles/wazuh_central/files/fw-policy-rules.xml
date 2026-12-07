@@ -1,0 +1,17 @@
+<group name="fw_policy_response,">
+  <rule id="100160" level="8">
+    <if_sid>550,553</if_sid>
+    <field name="file" type="pcre2">^/etc/nftables[.]conf$</field>
+    <description>Firewall policy file changed</description>
+  </rule>
+  <rule id="100161" level="7">
+    <decoded_as>json</decoded_as>
+    <field name="event_type" type="pcre2">^fw_policy_investigation$</field>
+    <description>Firewall policy investigation result</description>
+  </rule>
+  <rule id="100162" level="7">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">^/var/lib/wazuh-fw-policy-test/probe[.]txt$</field>
+    <description>Firewall policy investigation test trigger</description>
+  </rule>
+</group>

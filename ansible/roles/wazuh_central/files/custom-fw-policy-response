@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+import json
+import sys
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+with open(sys.argv[1], encoding="utf-8") as stream:
+    alert = json.load(stream)
+rule = str(alert.get("rule", {}).get("id", ""))
+agent = alert.get("agent", {})
+data = alert.get("data", {})
+fim = alert.get("syscheck", {})
+if rule not in {"100160", "100161", "100162"}:
+    sys.exit(0)
+payload = {
+    "rule": rule,
+    "agent_id": str(agent.get("id", "")),
+    "path": fim.get("path"),
+    "event": fim.get("event"),
+    "timestamp": alert.get("timestamp"),
+    "request_id": data.get("request_id"),
+    "status": data.get("status"),
+    "file_state": data.get("file_state"),
+    "file_sha256": data.get("file_sha256"),
+    "ruleset_sha256": data.get("ruleset_sha256"),
+    "error": data.get("error"),
+}
+key = Path("/var/ossec/etc/fw-response-ingest-key").read_text().strip()
+if not key:
+    raise SystemExit("Missing firewall response ingest key")
+request = Request(
+    "http://127.0.0.1:8786/events",
+    data=json.dumps(payload).encode(),
+    headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
+    method="POST",
+)
+with urlopen(request, timeout=5) as response:
+    response.read()
