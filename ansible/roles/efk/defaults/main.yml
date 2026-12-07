@@ -168,6 +168,11 @@ efk_data_views:
   - { id: orbit-k8s, name: "orbit-k8s (k3s Pod)", title: "orbit-k8s-*" }
   - { id: orbit-host, name: "orbit-host (호스트 journald·파일)", title: "orbit-host-*" }
 
+# Kibana 대시보드. files/kibana/<이름>.ndjson. 이름은 대시보드 ID와 같음 (docs/efk.md "대시보드")
+efk_kibana_dashboards:
+  - orbit-host-logs     # [Infra] 호스트 로그 (orbit-host)
+  - orbit-k8s-logs      # [Service] k3s 로그·이벤트 (orbit-k8s)
+
 # 방화벽: 9200·5601만 허용한 출발지에서 받고 나머지는 버림 (전용 체인 ORBIT-EFK). 22 등 다른 포트는 건드리지 않음
 # 출발지 주소는 호스트마다 obs_src_ip (fw 쌍만 관측 구역 주소 .252·.253, 나머지는 lan_ip)
 # astra 서브넷 라우터가 SNAT하므로 Tailscale 팀원 접속도 astra로 보임. tailnet에서 9200을 막는 건 astra 쪽 몫

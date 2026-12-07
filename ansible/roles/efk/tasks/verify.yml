@@ -141,6 +141,16 @@
   loop_control: { label: "{{ item.id }}" }
   no_log: true
 
+- name: Kibana 대시보드가 있는지 (admin으로)
+  ansible.builtin.uri:
+    url: "{{ efk_kibana_url }}/api/saved_objects/dashboard/{{ item }}"
+    ca_path: "{{ efk_ca_path }}"
+    url_username: admin
+    url_password: "{{ efk_secrets.kibana_admin_password }}"
+    force_basic_auth: true
+  loop: "{{ efk_kibana_dashboards }}"
+  no_log: true
+
 # 방화벽: 허용한 곳에서는 열리고, 허용하지 않은 포트는 막히는지 (다른 호스트에서 접속해 봄)
 - name: astra에서 9200·5601 열림
   ansible.builtin.wait_for:
