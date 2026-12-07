@@ -4,7 +4,7 @@
 # 방화벽: 9200·5601은 허용한 출발지만 (roles/efk/defaults의 efk_fw_allow). 확인 단계에서 metric에도 접속해 봄
 # astra: tailnet → log는 22·5601과 ping만 통과 (efk_ts_allow_ports, mangle 표 ORBIT-TS-EFK)
 # 비밀번호와 Kibana 암호화 키는 Vault에 있음. 없는 키는 처음 실행할 때 만들어 저장
-#   secret/orbit/infra/efk: elastic, kibana_system, Kibana 암호화 키, fluentbit_host, kibana_viewer, grafana_viewer
+#   secret/orbit/infra/efk: elastic, kibana_system, Kibana 암호화 키, fluentbit_host, Kibana admin, grafana_viewer
 #   secret/orbit/k3s/fluent-bit: fluentbit_k8s (ESO가 읽어 k3s Secret으로 만듦)
 #   ../scripts/orbit-ssh-cert.sh                       # SSH 인증서와 Vault 토큰 (8시간)
 #   export VAULT_TOKEN=$(cat ~/.orbit/vault-token)    # 팀원 GitHub 로그인 토큰
