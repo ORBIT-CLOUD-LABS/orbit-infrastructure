@@ -117,3 +117,26 @@ ansible-playbook playbooks/wazuh-central.yml \
 | 2026-12-03 | Discord 수신 | `astra`의 실제 공용 계정 SSH 인증 성공 카드가 수신됐다. 레이아웃 갱신을 배포한 뒤 새 카드 수신을 확인했다. |
 
 개인 계정 로그인 성공과 SSH 인증 실패에 대한 운영 환경 검증 결과는 미기록이다.
+
+## 방화벽 정책 변경 승인 기반 조사
+
+[#160](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/160)은 방화벽 정책 파일의 변경을 Discord로 알리고, 승인 시 지정 Agent에서 읽기 전용 조사를 실행한다. 첫 검증 대상은 `fw-1`이다.
+
+### 배포
+
+Manager의 `fw_policy_response` 태그는 Vault의 `secret/orbit/infra/wazuh-fw-response`에서 `ingest_key`를 읽는다. 배포 토큰에는 `secret/data/orbit/infra/wazuh-fw-response` 읽기 권한이 필요하다. 미리보기에서도 Vault를 조회한다.
+
+`secure`에서 전용 비관리 계정으로 Discord 봇을 실행하고 `FW_INGEST_KEY_FILE=/etc/orbit-fw-response/ingest-key`를 지정한다. 키를 교체하면 Ansible을 다시 적용한 뒤 봇을 재시작한다.
+
+`astra` SSH 세션의 인프라 저장소 `ansible/`에서 SSH 인증과 Vault 토큰을 준비하고 미리보기부터 실행한다. `BOT_USER`는 실제 봇 실행 계정으로 바꾼다.
+
+```bash
+ansible-playbook playbooks/wazuh-central.yml --limit secure --tags fw_policy_response -e fw_response_bot_user=BOT_USER -K --check
+ansible-playbook playbooks/wazuh-agent.yml --limit fw-1 --tags fw_policy_response -e fw_policy_response_test=true -K --check
+```
+
+부하 시험 종료 후 설정 변경과 재시작 예정 범위를 확인하고 `--check`를 제거한다. 승인 역할과 단일 Agent로 제한된 Wazuh API 계정을 준비해 봇을 시작한다.
+
+### 승인과 결과 확인
+
+테스트 파일 `/var/lib/wazuh-fw-policy-test/probe.txt`가 FIM에 등록되면 내용을 수정한다. Discord 요청에서 대상 Agent를 확인하고 승인 역할로 버튼을 한 번 누른다. Wazuh의 조사 결과 이벤트와 원래 Discord 메시지를 같은 요청 ID로 대조한다. 승인 전, 무권한, 만료, 중복 요청에서는 Agent 실행 결과가 생성되지 않는지 확인한다. 전달기와 봇의 키가 불일치하면 로컬 수신기가 HTTP 401을 반환한다.
