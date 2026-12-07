@@ -18,3 +18,10 @@ rproxy_sites:
     body_max: "{{ rproxy_ota_body_max }}"         # ota와 같게
     stream: true
     read_timeout: "{{ rproxy_ota_read_timeout }}"
+  - name: swagger    # API 문서(Swagger UI). rp-core가 로그인을 확인한 요청만 옴
+    listen: 10.10.20.102
+    main: "10.10.41.100:30080"
+    backup: "10.10.42.100:30080"
+    body_max: "{{ rproxy_ota_body_max }}"         # ota와 같게
+    stream: true
+    read_timeout: "{{ rproxy_ota_read_timeout }}"

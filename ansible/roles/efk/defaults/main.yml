@@ -114,6 +114,7 @@ efk_index_mappings:
     message: { type: match_only_text }        # 원문. k3s 컨테이너 log도 message로 바꿔 보냄
     level: { type: keyword }                  # 정규화한 로그 레벨 (debug, info, warn, error 등)
     stream: { type: keyword }                 # stdout, stderr
+    cluster: { type: keyword }                # k3s 클러스터 이름 (ota-main, ota-sub, cdn-main, cdn-sub). 클러스터 Fluent Bit이 붙임
     host:
       properties:
         name: { type: keyword }               # 보낸 호스트 (노드·VM 이름)
@@ -124,6 +125,17 @@ efk_index_mappings:
         container_name: { type: keyword }
         host: { type: keyword }
         labels: { type: flattened }           # 키에 점·슬래시가 있어도 충돌 없음. kubernetes.labels.app으로 검색
+        # Kubernetes 이벤트 (orbit-k8s에 Pod 로그와 함께 저장). 내용은 message, namespace는 namespace_name을 같이 씀
+        event:
+          properties:
+            reason: { type: keyword }         # BackOff, FailedScheduling 등
+            type: { type: keyword }           # Normal, Warning
+            count: { type: long }             # 같은 이벤트가 반복된 횟수
+            involved_object:
+              properties:
+                kind: { type: keyword }       # 이벤트 대상 종류 (Pod, Deployment 등)
+                name: { type: keyword }
+            reporting_component: { type: keyword }  # 이벤트를 남긴 곳 (kubelet, default-scheduler 등)
     systemd:
       properties:
         unit: { type: keyword }               # journald _SYSTEMD_UNIT
@@ -137,10 +149,17 @@ efk_index_mappings:
     parsed:
       properties:
         nginx:
+          # CDN Edge 접근 로그 (orbit-cdn-edge nginx.conf log_format edge). 클러스터 Fluent Bit이 JSON을 풀어 넣음
           properties:
             status: { type: long }
             bytes: { type: long }             # 응답 본문 크기 ($body_bytes_sent)
-            cache: { type: keyword }
+            cache: { type: keyword }          # $upstream_cache_status (HIT, MISS 등)
+            reason: { type: keyword }         # $edge_reason (signature, expired, unknown_kid, method, origin_not_found, 빈 값)
+            edge_id: { type: keyword }        # $edge_id
+            method: { type: keyword }         # $request_method
+            request_time: { type: float }     # $request_time (초, ms 단위)
+            upstream_status: { type: keyword }  # $upstream_status. 재시도 때 "502, 200"처럼 여러 값이 와서 숫자로 두지 않음
+            path: { type: keyword }           # $uri (펌웨어 경로)
         server:
           type: object                        # 서버 로그 파싱 결과. 필드를 정하면 여기에 추가
 
