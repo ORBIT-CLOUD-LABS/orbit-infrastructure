@@ -91,7 +91,9 @@ server {
 {% endif %}
 {% if site.main is defined %}
         proxy_connect_timeout {{ rproxy_connect_timeout }};
-        proxy_next_upstream error timeout http_502 http_503 http_504;
+        # 503은 넘기지 않음. 클러스터 입구(Traefik)는 Pod가 없으면 404를 주므로 503은 앱이 과부하로 준 응답이고,
+        # 이걸 Main 장애로 세면 Main을 빼고 Sub(Pod 1대)로 몰아 Sub까지 과부하가 됨
+        proxy_next_upstream error timeout http_502 http_504;
 {% endif %}
 {% if site.upstream is defined and site.upstream.startswith('https') %}
 {% if site.verify | default(false) %}
