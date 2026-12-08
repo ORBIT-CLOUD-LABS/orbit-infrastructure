@@ -194,7 +194,11 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 | `parsed.nginx.edge_id`, `parsed.nginx.method`, `parsed.nginx.path` | keyword | Edge ID(`$edge_id`), 요청 방식, 요청 경로(`$uri`) |
 | `parsed.nginx.request_time` | float | 요청 처리 시간(`$request_time`, 초) |
 | `parsed.nginx.upstream_status` | keyword | Origin 응답 코드(`$upstream_status`). 재시도 때 `502, 200`처럼 여러 값이 한 문자열로 와서 숫자로 두지 않는다. 캐시 HIT는 필드 없음 |
-| `parsed.server.*` | (미정) | 서버 로그 파싱 결과. 필드를 정하면 템플릿에 추가 |
+| `parsed.server.request_id`, `http_method`, `route` | keyword | orbit-server 요청 ID(`X-Request-Id`), 요청 방식, 라우트 패턴(원본 경로 아님). 요청 밖 로그(스케줄러 등)는 필드 없음 |
+| `parsed.server.logger`, `parsed.server.thread` | keyword | 로거 이름, 스레드 이름 |
+| `parsed.server.vehicle_id`, `campaign_id`, `artifact_id`, `edge_id` | keyword | 서비스 로그가 key-value로 남긴 값. 남긴 로그에만 있음 |
+| `parsed.server.error_type` | keyword | 예외 클래스 |
+| `parsed.server.error_message` | match_only_text | 예외 메시지. 스택 트레이스는 `message` 뒤에 붙는다 |
 
 - 숫자 필드에 `-` 같은 값이 오면 문서는 저장되고 그 필드만 버려진다(`ignore_malformed`).
 - `host.name`처럼 점이 들어간 이름으로 보내면 Elasticsearch가 객체로 색인한다. `_source`에는 보낸 모양(`"host.name"`) 그대로 남는다.
@@ -251,6 +255,7 @@ Retry_Limit          no_limits
 - Pod 로그만 보려면 이벤트를 뺀다(KQL `NOT kubernetes.event.reason:*`).
 - `Replace_Dots`는 끈 채로 둔다(기본값). `kubernetes.labels`는 flattened라 키에 점이 있어도 된다.
 - `parsed.nginx.bytes`는 응답 본문 크기(`$body_bytes_sent`)로 고정한다. Grafana 담당자와 공유한다.
+- orbit-server 로그(Spring Boot ECS JSON)는 `log.level`을 소문자로 `level`에, 로그 문장을 `message`에 넣고, 요청·key-value 값은 `parsed.server.*`(snake_case)로 옮겨 보낸다. 템플릿에 없는 key-value도 `parsed.server.*`로 옮기지만 `_source`에만 남는다. JSON이 아닌 줄(JVM 시작 메시지 등)은 원문 그대로 보낸다.
 - CDN Edge 접근 로그(orbit-cdn-edge `log_format edge`, JSON)는 모든 필드를 `parsed.nginx.*` 아래로 옮겨 보낸다. 빈 값과 `-`는 필드를 넣지 않는다(빈 문자열도 집계에 값으로 잡히기 때문). 템플릿에 없는 필드(`remote_addr`, `kid`, `user_agent` 등)는 `_source`에만 남는다.
 
 ## Grafana (metric)에 필요한 값
