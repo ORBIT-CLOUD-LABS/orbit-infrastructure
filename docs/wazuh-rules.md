@@ -2,10 +2,13 @@
 
 ## 규칙 목록
 
-| 규칙 ID | 로그 소스 | 탐지 대상 | 알림 |
-| --- | --- | --- | --- |
-| [100117](#100117-vault-시크릿-생성변경) | Vault 감사 로그 | `orbit/` 하위 시크릿의 생성·변경·삭제 성공 | Discord |
-| [100124](#100124-공용-orbit-계정-ssh-인증-성공) | SSH 인증 로그 | 공용 `orbit` 계정 SSH 인증 성공 | Discord |
+| 규칙 ID                                   | 로그 소스          | 탐지 대상                                               | 알림            |
+| --------------------------------------- | -------------- | --------------------------------------------------- | ------------- |
+| [100117](#100117-vault-시크릿-생성변경)        | Vault 감사 로그    | `orbit/` 하위 시크릿의 생성·변경·삭제 성공                        | Discord       |
+| [100124](#100124-공용-orbit-계정-ssh-인증-성공) | SSH 인증 로그      | 공용 `orbit` 계정 SSH 인증 성공                             | Discord       |
+| [100160](#방화벽-정책-변경-승인-기반-조사)           | Wazuh FIM      | `/etc/nftables.conf` 수정·삭제                          | Discord       |
+| [100161](#방화벽-정책-변경-승인-기반-조사)           | Agent 조사 결과 로그 | 승인 후 방화벽 조사 결과                                      | Discord 카드 갱신 |
+| [100162](#방화벽-정책-변경-승인-기반-조사)           | Wazuh FIM      | 시험 모드의 `/var/lib/wazuh-fw-policy-test/probe.txt` 수정 | Discord       |
 
 ## 규칙 추가 및 검증
 
@@ -120,25 +123,58 @@ ansible-playbook playbooks/wazuh-central.yml \
 
 ## 방화벽 정책 변경 승인 기반 조사
 
-[#160](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/160)은 방화벽 정책 파일의 변경을 Discord로 알리고, 승인 시 지정 Agent에서 읽기 전용 조사를 실행한다. 첫 검증 대상은 `fw-1`이다.
+[#160](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/160)은 방화벽 정책 파일의 변경을 Discord로 알리고, 승인 시 지정 Agent에서 읽기 전용 조사를 실행한다. 현재 봇의 동작 대상은 `fw-1 (010)`이다.
+
+### 탐지 조건
+
+| 구분 | 경로 또는 이벤트 | 규칙 |
+| --- | --- | --- |
+| 운영 | `/etc/nftables.conf` 수정·삭제 | `100160` |
+| 시험 모드 | `/var/lib/wazuh-fw-policy-test/probe.txt` 수정 | `100162` |
+| 조사 결과 | Agent의 조사 결과 로그 | `100161` |
+
+[규칙 XML](../ansible/roles/wazuh_central/files/fw-policy-rules.xml) · [조사 스크립트](../ansible/roles/wazuh_agent/files/fw-policy-response.py)
 
 ### 배포
 
-Manager의 `fw_policy_response` 태그는 Vault의 `secret/orbit/infra/wazuh-fw-response`에서 `ingest_key`를 읽는다. 배포 토큰에는 `secret/data/orbit/infra/wazuh-fw-response` 읽기 권한이 필요하다. 미리보기에서도 Vault를 조회한다.
+Manager는 Vault KV의 `secret` 마운트에 있는 `orbit/infra/wazuh-fw-response`에서 `ingest_key`를 읽는다. 봇을 서비스로 배포할 때 같은 항목에서 `discord_bot_token`, `wazuh_username`, `wazuh_password`를 읽는다. 배포 토큰에는 `secret/data/orbit/infra/wazuh-fw-response`의 읽기 권한이 필요하다. 봇은 전용 시스템 계정 `orbit-fw-bot`으로 실행되며, Ansible이 systemd 서비스의 부팅 시 자동 시작을 활성화한다. [Manager 배포 태스크](../ansible/roles/wazuh_central/tasks/fw-policy-response.yml) · [봇 서비스 배포 태스크](../ansible/roles/wazuh_central/tasks/fw-response-bot-service.yml)
 
-`fw_policy_response` 태그는 `secure`에 `fw_response_bot_user`로 지정한 로그인 불가 시스템 계정을 만들고 봇 키를 해당 계정 소유로 배치한다. 처음 미리보기에서 계정이나 설정 디렉터리 생성이 예정되면 봇 키 배치는 건너뛴다. Vault 조회와 키 형식 검사는 계속 실행한다.
-
-생성된 전용 계정으로 Discord 봇을 실행하고 `FW_INGEST_KEY_FILE=/etc/orbit-fw-response/ingest-key`를 지정한다. 키를 교체하면 Ansible을 다시 적용한 뒤 봇을 재시작한다.
-
-`astra` SSH 세션의 인프라 저장소 `ansible/`에서 SSH 인증과 Vault 토큰을 준비하고 미리보기부터 실행한다. `orbit-fw-bot`을 전용 봇 계정명으로 사용한다.
+`astra` SSH 세션의 `~/orbit-infrastructure/ansible`에서 SSH 인증과 `VAULT_TOKEN`을 준비한다. 아래 세 Discord ID를 실제 숫자 ID로 바꾼다. 시험할 때는 두 시험 변수 모두 `true`로 바꾼다. 먼저 `--check`로 실행 범위를 확인하고, 실제 적용 시에는 해당 옵션을 제거한다. 봇 서비스 설치 및 기동은 실제 적용에서 수행한다.
 
 ```bash
-ansible-playbook playbooks/wazuh-central.yml --limit secure --tags fw_policy_response -e fw_response_bot_user=orbit-fw-bot -K --check
-ansible-playbook playbooks/wazuh-agent.yml --limit fw-1 --tags fw_policy_response -e fw_policy_response_test=true -K --check
+ansible-playbook playbooks/wazuh-central.yml \
+  --limit secure --tags fw_policy_response \
+  -e fw_response_bot_user=orbit-fw-bot \
+  -e fw_response_bot_service_enabled=true \
+  -e fw_response_bot_test_enabled=false \
+  -e fw_response_discord_guild_id=REPLACE_GUILD_ID \
+  -e fw_response_discord_channel_id=REPLACE_CHANNEL_ID \
+  -e fw_response_discord_approver_role_id=REPLACE_ROLE_ID -K --check
+
+ansible-playbook playbooks/wazuh-agent.yml \
+  --limit fw-1 --tags fw_policy_response \
+  -e fw_policy_response_test=false -K --check
 ```
 
-부하 시험 종료 후 설정 변경과 재시작 예정 범위를 확인하고 `--check`를 제거한다. 승인 역할과 단일 Agent로 제한된 Wazuh API 계정을 준비해 봇을 시작한다.
+### Discord 알림
 
-### 승인과 결과 확인
+| 상태 | 카드 표시 | 색상 |
+| --- | --- | --- |
+| 승인 대기 | ⏳ 승인 대기 | 파랑 |
+| 승인 후 결과 대기 | 🔎 조사 중 | 파랑 |
+| 결과 수신 | ✅ 조사 완료 또는 ❌ 조사 실패 | 초록 또는 빨강 |
+| 승인 만료 또는 결과 대기 초과 | ⌛ 승인 만료 또는 조사 결과 대기 초과 | 회색 |
 
-테스트 파일 `/var/lib/wazuh-fw-policy-test/probe.txt`가 FIM에 등록되면 내용을 수정한다. Discord 요청에서 대상 Agent를 확인하고 승인 역할로 버튼을 한 번 누른다. Wazuh의 조사 결과 이벤트와 원래 Discord 메시지를 같은 요청 ID로 대조한다. 승인 전, 무권한, 만료, 중복 요청에서는 Agent 실행 결과가 생성되지 않는지 확인한다. 전달기와 봇의 키가 불일치하면 로컬 수신기가 HTTP 401을 반환한다.
+카드에는 감지 파일 경로, 대상 Agent, 이벤트, KST 감지 시각, 요청 ID가 표시된다. 지정된 Discord 역할이 **🔎 조사 실행 승인**을 누르면 봇은 원래 카드를 갱신하고 승인자 ID를 표시한다. 조사 결과에는 `/etc/nftables.conf`의 SHA-256과 `nft -s list ruleset` 출력의 SHA-256을 표시한다. 각 해시는 이전 정상 배포 시점의 같은 항목과 대조할 수 있다. 변경 출처 판정은 배포 기록과 파일 변경 감사 기록을 대조하는 후속 작업이다.
+
+### 검증 결과
+
+| 날짜 (KST) | 항목 | 확인 결과 |
+| --- | --- | --- |
+| 2026-12-07 | 배포 미리보기 | Manager와 `fw-1` Agent에서 `failed=0`, `unreachable=0`을 확인했다. |
+| 2026-12-08 | 실제 배포 | `secure`의 Manager 설정 검사와 재시작, `fw-1` Agent 설정 적용과 재시작, Discord 봇 서비스 설치 및 기동이 성공했다. |
+| 2026-12-08 | 감지·승인·결과 수신 | `fw-1`의 `probe.txt` 수정으로 Discord 카드가 도착했다. 승인 후 같은 카드가 초록색 조사 완료 상태로 바뀌고, 승인자 ID와 설정 파일·적용 룰셋의 SHA-256이 표시됐다. |
+| 2026-12-08 | 승인 만료 | 승인하지 않은 카드가 회색 승인 만료 상태로 바뀌고 버튼이 사라졌다. 해당 요청 ID의 Agent 결과 로그는 0건이었다. |
+| 2026-12-08 | 운영 모드 전환 | 봇의 `enabled`, `active`, `FW_TEST_ENABLED=false`, `127.0.0.1:8786` 수신 상태를 확인했다. `fw-1`의 시험 경로 감시를 해제하고 시험 파일을 삭제했다. |
+
+운영 `/etc/nftables.conf` 변경의 Discord 수신은 다음 정상 정책 배포 때 확인한다. 권한 없는 클릭과 중복 승인 시험은 이번 검증에서 생략했다.
