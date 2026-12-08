@@ -61,7 +61,16 @@ io 10.10.10.206, 팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:44
 
 ## Main·Sub 전환 (rp_ota, rp_cdn)
 
-nginx upstream의 `backup`이다. Main에 3초 안에 연결되지 않거나 502·503·504를 받으면 그 요청을 Sub로 다시 보내고, Main을 10초 동안 빼 둔다. Main이 돌아오면 다시 Main으로 보낸다.
+nginx upstream의 `backup`이다. Main에 3초 안에 연결되지 않거나, 응답 시간을 넘기거나, 502·504를 받으면 그 요청을 Sub로 다시 보낸다. 10초 안에 이런 실패가 3번 쌓이면 Main을 10초 동안 빼 두고 모든 요청을 Sub로 보낸다. 10초가 지나면 다시 Main으로 보낸다.
+
+| 값 | nginx | 이유 |
+| --- | --- | --- |
+| 503은 넘기지 않음 | `proxy_next_upstream error timeout http_502 http_504` | 클러스터 입구 Traefik은 Pod가 없으면 404를 준다. 그래서 503은 앱(orbit-server)이 DB 커넥션을 받지 못해 돌려준 과부하 응답이다. 이걸 Main 장애로 세면 Main을 빼고 Sub(Pod 1대)로 몰아 Sub까지 503이 난다 |
+| `max_fails=3` | `rproxy_max_fails` | 1이면 부하 중 시간 초과 한 번에 10초 동안 모든 요청이 Sub로 간다. 진짜 장애면 초당 수십 건이 실패하므로 3번은 바로 찬다 |
+| `fail_timeout=10s` | `rproxy_fail_timeout` | 실패를 세는 구간이자 Main을 빼 두는 시간 |
+
+- POST 같은 비멱등 요청은 Main에 이미 보낸 뒤 실패하면 Sub로 다시 보내지 않는다(nginx 기본). 연결 자체가 안 된 경우만 다시 보낸다.
+- Main·Sub가 실제로 받은 요청 수는 Grafana `3. [Infra] 네트워크 현황`의 `OTA 클러스터별 받은 요청`·`CDN 클러스터별 받은 요청` 패널로 본다. 평소에는 Sub가 0이다.
 
 ## 펌웨어 업로드와 대시보드 스트림 (ota)
 
