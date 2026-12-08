@@ -161,7 +161,19 @@ efk_index_mappings:
             upstream_status: { type: keyword }  # $upstream_status. 재시도 때 "502, 200"처럼 여러 값이 와서 숫자로 두지 않음
             path: { type: keyword }           # $uri (펌웨어 경로)
         server:
-          type: object                        # 서버 로그 파싱 결과. 필드를 정하면 여기에 추가
+          # orbit-server 로그 (Spring Boot ECS JSON). 클러스터 Fluent Bit이 JSON을 풀어 넣음. 레벨은 level, 문장은 message
+          properties:
+            request_id: { type: keyword }     # 요청 ID (MDC requestId, 응답 헤더 X-Request-Id와 같음)
+            http_method: { type: keyword }    # 요청 방식 (MDC method)
+            route: { type: keyword }          # 라우트 패턴 (MDC path, 예 /api/v1/vehicles/{vehicleId}/check-in). 원본 경로는 남기지 않음
+            logger: { type: keyword }         # 로거 이름 (log.logger)
+            thread: { type: keyword }         # 스레드 이름 (process.thread.name)
+            vehicle_id: { type: keyword }     # 로그 key-value vehicleId
+            campaign_id: { type: keyword }    # 로그 key-value campaignId
+            artifact_id: { type: keyword }    # 로그 key-value artifactId
+            edge_id: { type: keyword }        # 로그 key-value edgeId
+            error_type: { type: keyword }     # 예외 클래스 (error.type)
+            error_message: { type: match_only_text }  # 예외 메시지 (error.message). 스택은 message 뒤에 붙음
 
 # Kibana 데이터 뷰. 조회 계정은 읽기만 되므로 Ansible이 만들어 둠
 efk_data_views:
