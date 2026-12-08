@@ -4,6 +4,7 @@ import json
 import os
 import re
 import ssl
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -63,21 +64,60 @@ async def dispatch(request_id):
         and data["affected_items"] == [AGENT]
     )
 
+def detection_time(value):
+    try:
+        detected = datetime.fromisoformat(str(value))
+    except ValueError:
+        return "미확인"
+    if detected.tzinfo is None:
+        return detected.strftime("%Y-%m-%d %H:%M:%S") + " (시간대 미확인)"
+    return detected.astimezone(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M:%S KST")
+
+
 class Approval(discord.ui.View):
-    def __init__(self, request_id):
+    def __init__(self, request_id, path, event, timestamp):
         super().__init__(timeout=300)
         self.request_id = request_id
         self.message = None
         self.state = "pending"
+        self.approver_id = None
+        event_label = {"modified": "수정됨", "deleted": "삭제됨"}[event]
+        self.summary = (
+            f"`{path}`\n\n"
+            f"**대상** fw-1 (`{AGENT}`) · **이벤트** {event_label}\n"
+            f"**감지 시각** {detection_time(timestamp)}\n"
+            f"**요청 ID** `{request_id}`"
+        )
+
+    def card(self, status, color=discord.Color.blue(), result=None):
+        description = self.summary
+        if self.approver_id is not None:
+            description += f"\n**승인자 ID** `{self.approver_id}`"
+        embed = discord.Embed(
+            title="🛡️ [방화벽] 정책 파일 변경 감지",
+            description=description,
+            color=color,
+        )
+        embed.add_field(name="조사 상태", value=status, inline=False)
+        if result is not None:
+            embed.add_field(
+                name="설정 파일 SHA-256", value=f"`{digest(result.get('file_sha256'))}`", inline=False
+            )
+            embed.add_field(
+                name="적용 룰셋 SHA-256", value=f"`{digest(result.get('ruleset_sha256'))}`", inline=False
+            )
+        return embed
 
     async def on_timeout(self):
         async with lock:
             if self.state == "pending":
                 self.state = "expired"
-                await self.message.edit(content=self.message.content + "\n승인 만료", view=None)
+                await self.message.edit(
+                    embed=self.card("⌛ **승인 만료**", discord.Color.light_grey()), view=None
+                )
                 requests.pop(self.request_id, None)
 
-    @discord.ui.button(label="조사 실행 승인", style=discord.ButtonStyle.primary)
+    @discord.ui.button(label="조사 실행 승인", emoji="🔎", style=discord.ButtonStyle.primary)
     async def approve(self, interaction, button):
         if (
             interaction.guild_id != GUILD or interaction.channel_id != CHANNEL
@@ -91,10 +131,12 @@ class Approval(discord.ui.View):
                 await interaction.response.send_message("이미 처리됐거나 만료된 요청입니다.", ephemeral=True)
                 return
             self.state = "dispatching"
+            self.approver_id = interaction.user.id
+            button.disabled = True
             await interaction.response.defer(ephemeral=True, thinking=True)
             await self.message.edit(
-                content=self.message.content + f"\n승인자 ID: {interaction.user.id} · 전달 확인 중",
-                view=None,
+                embed=self.card("🔎 **조사 중** · 명령 전달 확인 중"),
+                view=self,
             )
         try:
             sent = await dispatch(self.request_id)
@@ -103,8 +145,12 @@ class Approval(discord.ui.View):
         async with lock:
             if self.state == "dispatching":
                 self.state = "sent" if sent else "unknown"
-                state = "명령 전달 확인 · 조사 결과 대기" if sent else "명령 전달 실패 또는 미확인"
-                await self.message.edit(content=self.message.content + "\n" + state)
+                status = (
+                    "🔎 **조사 중** · 명령 전달 확인 · 결과 대기"
+                    if sent else "⚠️ **전달 미확인** · 조사 결과 대기"
+                )
+                color = discord.Color.blue() if sent else discord.Color.red()
+                await self.message.edit(embed=self.card(status, color), view=None)
         await interaction.followup.send("원래 메시지에서 조사 상태를 확인하세요.", ephemeral=True)
         asyncio.create_task(self.expire_result())
 
@@ -112,7 +158,9 @@ class Approval(discord.ui.View):
         await asyncio.sleep(90)
         async with lock:
             if self.state in {"sent", "unknown"}:
-                await self.message.edit(content=self.message.content + "\n조사 결과 대기 초과")
+                await self.message.edit(
+                    embed=self.card("⌛ **조사 결과 대기 초과**", discord.Color.light_grey()), view=None
+                )
             requests.pop(self.request_id, None)
 
 async def receive(request):
@@ -126,13 +174,15 @@ async def receive(request):
             view = requests.get(event.get("request_id"))
             if view and view.state in {"dispatching", "sent", "unknown"}:
                 view.state = "done"
-                outcome = "성공" if event.get("status") == "success" else "실패"
-                file_state = "있음" if event.get("file_state") == "present" else "없음 또는 미확인"
-                await view.message.edit(content=(
-                    view.message.content + f"\n조사 {outcome} · 파일 {file_state}"
-                    + f"\n파일 SHA-256: {digest(event.get('file_sha256'))}"
-                    + f"\n룰셋 SHA-256: {digest(event.get('ruleset_sha256'))}"
-                ), view=None)
+                success = event.get("status") == "success"
+                file_state = {"present": "있음", "missing": "없음"}.get(
+                    event.get("file_state"), "미확인"
+                )
+                outcome = "✅ **조사 완료**" if success else "❌ **조사 실패**"
+                color = discord.Color.green() if success else discord.Color.red()
+                await view.message.edit(
+                    embed=view.card(f"{outcome} · 설정 파일 {file_state}", color, event), view=None
+                )
         return web.Response(status=204)
     path = event.get("path")
     if event.get("rule") == "100160" and path == "/etc/nftables.conf":
@@ -149,13 +199,11 @@ async def receive(request):
     if channel is None or channel.guild.id != GUILD:
         raise web.HTTPServiceUnavailable()
     request_id = uuid4().hex
-    view = Approval(request_id)
-    timestamp = str(event.get("timestamp") or "미확인")[:40]
+    view = Approval(request_id, path, event["event"], event.get("timestamp"))
     view.message = await channel.send(
-        f"방화벽 조사 요청 · Agent `{AGENT}`\n"
-        f"파일: `{path}` · {event['event']}\n"
-        f"탐지 시각: `{timestamp}`\n요청 ID: `{request_id}`",
-        view=view, allowed_mentions=discord.AllowedMentions.none(),
+        embed=view.card("⏳ **승인 대기** · 승인하면 현재 설정 파일과 적용 룰셋을 조회합니다."),
+        view=view,
+        allowed_mentions=discord.AllowedMentions.none(),
     )
     requests[request_id] = view
     return web.Response(status=204)
