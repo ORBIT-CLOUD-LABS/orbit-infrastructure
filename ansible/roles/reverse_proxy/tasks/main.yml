@@ -51,6 +51,25 @@
     path: /etc/nginx/conf.d
   register: rproxy_conf_dir
 
+# events 블록과 최상위 값은 conf.d(http 블록 안)에서 바꿀 수 없어 패키지의 nginx.conf에서 그 줄만 바꿈
+- name: nginx 동시 연결 수
+  ansible.builtin.lineinfile:
+    path: /etc/nginx/nginx.conf
+    regexp: '^(\s*)worker_connections\s+\d+;'
+    line: '\1worker_connections {{ rproxy_worker_connections }};'
+    backrefs: true
+  notify: reload nginx
+  when: rproxy_conf_dir.stat.exists
+
+- name: nginx worker가 열 수 있는 파일 수
+  ansible.builtin.lineinfile:
+    path: /etc/nginx/nginx.conf
+    regexp: '^worker_rlimit_nofile\s'
+    line: 'worker_rlimit_nofile {{ rproxy_worker_rlimit_nofile }};'
+    insertafter: '^worker_processes\s'
+  notify: reload nginx
+  when: rproxy_conf_dir.stat.exists
+
 - name: 프록시 설정
   ansible.builtin.template:
     src: orbit-proxy.conf.j2

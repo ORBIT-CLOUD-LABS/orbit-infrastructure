@@ -6,6 +6,10 @@ rproxy_iface: enp1s0   # VM NIC (roles/libvirt/templates/network-config.j2의 se
 rproxy_allowed_ifaces: # rproxy_port를 받는 인터페이스. 나머지는 차단 (Vault 8200과 같은 방식)
   - lo
   - "{{ rproxy_iface }}"
+# nginx 동시 연결 수. 패키지 기본(768)이면 요청 하나가 클라이언트·upstream 연결 2개를 써서 worker 하나가 약 380개에서 막힘.
+# 차량 2,500대가 펌웨어를 동시에 받으면 rp-core·rp-cdn에 연결이 5,000개 넘게 걸림. 연결마다 파일을 하나 열므로 열 수 있는 파일 수도 2배로
+rproxy_worker_connections: 8192
+rproxy_worker_rlimit_nofile: 16384
 rproxy_tls_dir: /etc/nginx/tls
 rproxy_tls_days: 825
 
