@@ -1,0 +1,120 @@
+---
+- name: Discord 봇 운영 설정 검사
+  vars:
+    bot_secret: "{{ fw_response_secret.json.data.data }}"
+  ansible.builtin.assert:
+    that:
+      - bot_secret.discord_bot_token | default('') | length > 0
+      - bot_secret.wazuh_username | default('') | length > 0
+      - bot_secret.wazuh_password | default('') | length > 0
+      - (fw_response_discord_guild_id | default('') | string) is match('^[0-9]+$')
+      - (fw_response_discord_channel_id | default('') | string) is match('^[0-9]+$')
+      - (fw_response_discord_approver_role_id | default('') | string) is match('^[0-9]+$')
+  no_log: true
+
+- name: Discord 봇 서비스 설치 및 시작
+  when: not ansible_check_mode
+  vars:
+    bot_dir: /opt/orbit-fw-response
+    bot_secret: "{{ fw_response_secret.json.data.data }}"
+  block:
+    - name: Python 가상 환경 지원 설치
+      ansible.builtin.apt:
+        name: python3-venv
+        state: present
+
+    - name: 봇 설치 디렉터리 준비
+      ansible.builtin.file:
+        path: "{{ bot_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: 봇 코드와 의존성 목록 배치
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../tools/fw-response-bot/{{ item }}"
+        dest: "{{ bot_dir }}/{{ item }}"
+        owner: root
+        group: root
+        mode: '0644'
+      loop:
+        - bot.py
+        - requirements.txt
+      register: bot_files
+
+    - name: Wazuh API CA 인증서 배치
+      ansible.builtin.copy:
+        src: /var/ossec/api/configuration/ssl/server.crt
+        dest: "{{ bot_dir }}/wazuh-ca.crt"
+        remote_src: true
+        owner: root
+        group: root
+        mode: '0644'
+      register: bot_ca
+
+    - name: 서비스용 가상 환경에 의존성 설치
+      ansible.builtin.pip:
+        requirements: "{{ bot_dir }}/requirements.txt"
+        virtualenv: "{{ bot_dir }}/service-venv"
+        virtualenv_command: /usr/bin/python3 -m venv
+      register: bot_packages
+
+    - name: systemd 자격 증명 파일 배치
+      ansible.builtin.copy:
+        content: "{{ bot_credentials | to_json }}"
+        dest: "{{ bot_dir }}/bot-credentials.json"
+        owner: root
+        group: root
+        mode: '0600'
+      vars:
+        bot_credentials:
+          DISCORD_BOT_TOKEN: "{{ bot_secret.discord_bot_token }}"
+          WAZUH_USERNAME: "{{ bot_secret.wazuh_username }}"
+          WAZUH_PASSWORD: "{{ bot_secret.wazuh_password }}"
+      register: bot_credentials_file
+      no_log: true
+      diff: false
+
+    - name: Discord 봇 systemd 서비스 등록
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/orbit-fw-response-bot.service
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=ORBIT firewall investigation Discord bot
+          Wants=network-online.target
+          After=network-online.target wazuh-manager.service
+
+          [Service]
+          User={{ fw_response_bot_user }}
+          WorkingDirectory={{ bot_dir }}
+          ExecStart={{ bot_dir }}/service-venv/bin/python {{ bot_dir }}/bot.py
+          LoadCredential=bot.json:{{ bot_dir }}/bot-credentials.json
+          Environment=FW_AGENT_ID=010
+          Environment=FW_TEST_ENABLED={{ (fw_response_bot_test_enabled | default(false) | bool) | ternary('true', 'false') }}
+          Environment=DISCORD_GUILD_ID={{ fw_response_discord_guild_id }}
+          Environment=DISCORD_CHANNEL_ID={{ fw_response_discord_channel_id }}
+          Environment=DISCORD_APPROVER_ROLE_ID={{ fw_response_discord_approver_role_id }}
+          Environment=WAZUH_API_URL=https://localhost:55000
+          Environment=WAZUH_CA_FILE={{ bot_dir }}/wazuh-ca.crt
+          Environment=FW_INGEST_KEY_FILE=/etc/orbit-fw-response/ingest-key
+          Restart=on-failure
+          RestartSec=5s
+          NoNewPrivileges=true
+
+          [Install]
+          WantedBy=multi-user.target
+      register: bot_unit
+
+    - name: Discord 봇 서비스 활성화
+      ansible.builtin.systemd_service:
+        name: orbit-fw-response-bot.service
+        daemon_reload: "{{ bot_unit.changed }}"
+        enabled: true
+        state: >-
+          {{ 'restarted' if (bot_unit.changed or bot_files.changed or bot_ca.changed
+          or bot_packages.changed or bot_credentials_file.changed or fw_response_bot_key.changed)
+          else 'started' }}

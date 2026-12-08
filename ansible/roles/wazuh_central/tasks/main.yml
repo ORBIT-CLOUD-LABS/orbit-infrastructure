@@ -132,6 +132,13 @@
     - never
     - orbit_ssh_discord
 
+- name: 방화벽 정책 조사 설정
+  ansible.builtin.import_tasks: fw-policy-response.yml
+  when: inventory_hostname == 'secure'
+  tags:
+    - never
+    - fw_policy_response
+
 - name: Wazuh 조회 계정과 Vault 자격 증명 초기 구성
   ansible.builtin.include_tasks: accounts.yml
   vars:

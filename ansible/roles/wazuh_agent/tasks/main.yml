@@ -272,3 +272,75 @@
   when:
     - not ansible_check_mode
     - wazuh_agent_package.rc == 0
+
+- name: 지정 방화벽의 조사 기능 배포
+  when: inventory_hostname == 'fw-1'
+  tags:
+    - never
+    - fw_policy_response
+  block:
+    - name: 읽기 전용 조사 스크립트 설치
+      ansible.builtin.copy:
+        src: fw-policy-response.py
+        dest: /var/ossec/active-response/bin/fw-policy-response.py
+        owner: root
+        group: wazuh
+        mode: '0750'
+      register: fw_response_script
+
+    - name: 조사 결과 로그 파일 생성
+      ansible.builtin.copy:
+        content: ''
+        dest: /var/log/wazuh-fw-policy-result.jsonl
+        force: false
+        owner: root
+        group: wazuh
+        mode: '0640'
+
+    - name: 시험 디렉터리 준비
+      when: fw_policy_response_test | default(false) | bool
+      block:
+        - ansible.builtin.file:
+            path: /var/lib/wazuh-fw-policy-test
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+        - ansible.builtin.copy:
+            content: "FIM baseline\n"
+            dest: /var/lib/wazuh-fw-policy-test/probe.txt
+            owner: root
+            group: root
+            mode: '0644'
+            force: false
+
+    - name: 결과 수집 및 시험 FIM 경로 구성
+      ansible.builtin.blockinfile:
+        path: /var/ossec/etc/ossec.conf
+        insertbefore: '^\s*</ossec_config>\s*$'
+        marker: '  <!-- {mark} ANSIBLE MANAGED firewall investigation -->'
+        block: |
+          <localfile>
+            <location>/var/log/wazuh-fw-policy-result.jsonl</location>
+            <log_format>json</log_format>
+          </localfile>
+          {% if fw_policy_response_test | default(false) | bool %}
+          <syscheck>
+            <directories realtime="yes">/var/lib/wazuh-fw-policy-test</directories>
+          </syscheck>
+          {% endif %}
+        backup: true
+      register: fw_response_agent_config
+
+    - name: 변경된 Agent 설정 검사 및 반영
+      when:
+        - not ansible_check_mode
+        - fw_response_agent_config.changed or fw_response_script.changed
+      block:
+        - ansible.builtin.command: /var/ossec/bin/wazuh-logcollector -t
+          changed_when: false
+        - ansible.builtin.command: /var/ossec/bin/wazuh-syscheckd -t
+          changed_when: false
+        - ansible.builtin.systemd_service:
+            name: wazuh-agent
+            state: restarted
