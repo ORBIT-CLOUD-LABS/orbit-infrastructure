@@ -40,6 +40,18 @@ io 10.10.10.206, 팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:44
 - nginx는 VIP에만 listen한다. 대기 쪽도 같은 VIP에 listen하도록 `net.ipv4.ip_nonlocal_bind=1`을 둔다.
 - 방화벽 체인 `ORBIT-PROXY`가 `lo`, `enp1s0` 밖에서 오는 포트(rp-core 443, rp-ota·rp-cdn 80)를 버린다.
 
+## 동시 연결 수
+
+패키지 nginx.conf의 `worker_connections`(기본 768)와 `worker_rlimit_nofile`을 role이 바꾼다. 값은 `roles/reverse_proxy/defaults/main.yml`의 `rproxy_worker_*`이고 세 쌍이 같다.
+
+| 항목 | 값 | 이유 |
+| --- | --- | --- |
+| `worker_connections` | `8192` | 프록시는 요청 하나에 클라이언트·upstream 연결 2개를 쓴다. 768이면 worker 하나(rp-cdn 1 vCPU)가 동시 다운로드 약 380개에서 막힌다. 차량 2,500대가 동시에 받으면 5,000개가 넘는다 |
+| `worker_rlimit_nofile` | `16384` | 연결마다 파일 하나를 연다. 기본 상한(1024)보다 크게, 연결 수의 2배로 둔다 |
+
+- events 블록은 `conf.d`(http 블록 안)에서 바꿀 수 없어 nginx.conf의 그 줄만 바꾼다. 바꾸면 nginx를 reload한다(받던 연결은 끊지 않는다).
+- 모자라면 nginx 오류 로그에 `worker_connections are not enough`가 남는다.
+
 ## VIP (keepalived)
 
 - 쌍의 `-1`이 우선순위 150, `-2`가 100이다. 평소 `-1`이 VIP를 들고, `-1`이 다시 뜨면 VIP를 되찾는다.
