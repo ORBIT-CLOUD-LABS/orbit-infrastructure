@@ -1877,7 +1877,7 @@
               "transformations": []
             }
           },
-          "description": "rp-ota·rp-cdn은 Main 입구가 살아 있으면 Main으로 보내고, Main이 응답하지 않을 때만 Sub로 보낸다. 클러스터 안 Prometheus agent가 Traefik을 긁은 결과(up)로 판단한다. 활성: 지금 요청을 받을 쪽, 대기: 살아 있지만 Main이 받는 중, 중단: Traefik이 응답하지 않거나 클러스터 지표가 끊김",
+          "description": "rp-ota·rp-cdn은 Main 입구가 살아 있으면 Main으로 보내고, Main이 응답하지 않을 때만 Sub로 보낸다. 클러스터 안 Prometheus agent가 Traefik을 긁은 결과(up)로 판단한다. 활성: 지금 요청을 받을 쪽, 대기: 살아 있지만 Main이 받는 중, 중단: Traefik이 응답하지 않거나 클러스터 지표가 끊김. Main이 살아 있어도 rp가 요청을 Sub로 넘길 수 있으니, 실제로 어느 쪽이 받았는지는 아래 '클러스터별 받은 요청' 패널로 본다",
           "id": 18,
           "links": [],
           "title": "클러스터 입구 상태 (Main 우선)",
@@ -3199,6 +3199,360 @@
             "version": "13.2.6"
           }
         }
+      },
+      "panel-27": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(rate(traefik_entrypoint_requests_total{job=\"traefik\", cluster=\"ota-main\", entrypoint=\"web\"}[1m])) or vector(0)",
+                        "legendFormat": "ota-main",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(rate(traefik_entrypoint_requests_total{job=\"traefik\", cluster=\"ota-sub\", entrypoint=\"web\"}[1m])) or vector(0)",
+                        "legendFormat": "ota-sub",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "rp-ota가 OTA Main·Sub 클러스터 입구(Traefik web)로 실제로 보낸 요청 수다. 평소에는 Sub가 0이고, Sub 선이 올라오면 그 시간에 rp-ota가 Main을 빼고 Sub로 넘긴 것이다. 위 입구 상태 패널은 Traefik이 살아 있는지만 보므로 이 전환을 보여 주지 않는다",
+          "id": 27,
+          "links": [],
+          "title": "OTA 클러스터별 받은 요청",
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "palette-classic",
+                    "seriesBy": "max"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.9,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineStyle": {
+                      "fill": "solid"
+                    },
+                    "lineWidth": 1,
+                    "pointSize": 1,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "always",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  },
+                  "unit": "reqps",
+                  "min": 0
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "ota-main"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "blue",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "ota-sub"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "orange",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "mean",
+                    "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "sortBy": "Name",
+                  "sortDesc": false
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              }
+            },
+            "version": "13.2.6"
+          }
+        }
+      },
+      "panel-28": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(rate(traefik_entrypoint_requests_total{job=\"traefik\", cluster=\"cdn-main\", entrypoint=\"web\"}[1m])) or vector(0)",
+                        "legendFormat": "cdn-main",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(rate(traefik_entrypoint_requests_total{job=\"traefik\", cluster=\"cdn-sub\", entrypoint=\"web\"}[1m])) or vector(0)",
+                        "legendFormat": "cdn-sub",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "rp-cdn가 CDN Main·Sub 클러스터 입구(Traefik web)로 실제로 보낸 요청 수다. 평소에는 Sub가 0이고, Sub 선이 올라오면 그 시간에 rp-cdn가 Main을 빼고 Sub로 넘긴 것이다. 위 입구 상태 패널은 Traefik이 살아 있는지만 보므로 이 전환을 보여 주지 않는다",
+          "id": 28,
+          "links": [],
+          "title": "CDN 클러스터별 받은 요청",
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "palette-classic",
+                    "seriesBy": "max"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.9,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineStyle": {
+                      "fill": "solid"
+                    },
+                    "lineWidth": 1,
+                    "pointSize": 1,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "always",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  },
+                  "unit": "reqps",
+                  "min": 0
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "cdn-main"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "blue",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "cdn-sub"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "orange",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "mean",
+                    "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "sortBy": "Name",
+                  "sortDesc": false
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              }
+            },
+            "version": "13.2.6"
+          }
+        }
       }
     },
     "layout": {
@@ -3223,12 +3577,38 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
+                "name": "panel-27"
+              },
+              "height": 8,
+              "width": 12,
+              "x": 0,
+              "y": 3
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-28"
+              },
+              "height": 8,
+              "width": 12,
+              "x": 12,
+              "y": 3
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
                 "name": "panel-2"
               },
               "height": 6,
               "width": 9,
               "x": 0,
-              "y": 3
+              "y": 11
             }
           },
           {
@@ -3241,7 +3621,7 @@
               "height": 6,
               "width": 15,
               "x": 9,
-              "y": 3
+              "y": 11
             }
           },
           {
@@ -3254,7 +3634,7 @@
               "height": 15,
               "width": 3,
               "x": 0,
-              "y": 9
+              "y": 17
             }
           },
           {
@@ -3267,7 +3647,7 @@
               "height": 15,
               "width": 9,
               "x": 3,
-              "y": 9
+              "y": 17
             }
           },
           {
@@ -3280,7 +3660,7 @@
               "height": 15,
               "width": 3,
               "x": 12,
-              "y": 9
+              "y": 17
             }
           },
           {
@@ -3293,7 +3673,7 @@
               "height": 15,
               "width": 9,
               "x": 15,
-              "y": 9
+              "y": 17
             }
           },
           {
@@ -3306,7 +3686,7 @@
               "height": 7,
               "width": 24,
               "x": 0,
-              "y": 24
+              "y": 32
             }
           },
           {
@@ -3319,7 +3699,7 @@
               "height": 10,
               "width": 3,
               "x": 0,
-              "y": 31
+              "y": 39
             }
           },
           {
@@ -3332,7 +3712,7 @@
               "height": 10,
               "width": 9,
               "x": 3,
-              "y": 31
+              "y": 39
             }
           },
           {
@@ -3345,7 +3725,7 @@
               "height": 10,
               "width": 3,
               "x": 12,
-              "y": 31
+              "y": 39
             }
           },
           {
@@ -3358,7 +3738,7 @@
               "height": 10,
               "width": 9,
               "x": 15,
-              "y": 31
+              "y": 39
             }
           },
           {
@@ -3371,7 +3751,7 @@
               "height": 7,
               "width": 12,
               "x": 0,
-              "y": 41
+              "y": 49
             }
           },
           {
@@ -3384,7 +3764,7 @@
               "height": 7,
               "width": 12,
               "x": 12,
-              "y": 41
+              "y": 49
             }
           },
           {
@@ -3397,7 +3777,7 @@
               "height": 12,
               "width": 5,
               "x": 0,
-              "y": 48
+              "y": 56
             }
           },
           {
@@ -3410,7 +3790,7 @@
               "height": 12,
               "width": 7,
               "x": 5,
-              "y": 48
+              "y": 56
             }
           },
           {
@@ -3423,7 +3803,7 @@
               "height": 12,
               "width": 5,
               "x": 12,
-              "y": 48
+              "y": 56
             }
           },
           {
@@ -3436,7 +3816,7 @@
               "height": 12,
               "width": 7,
               "x": 17,
-              "y": 48
+              "y": 56
             }
           },
           {
@@ -3449,7 +3829,7 @@
               "height": 14,
               "width": 5,
               "x": 0,
-              "y": 60
+              "y": 68
             }
           },
           {
@@ -3462,7 +3842,7 @@
               "height": 14,
               "width": 7,
               "x": 5,
-              "y": 60
+              "y": 68
             }
           },
           {
@@ -3475,7 +3855,7 @@
               "height": 14,
               "width": 5,
               "x": 12,
-              "y": 60
+              "y": 68
             }
           },
           {
@@ -3488,7 +3868,7 @@
               "height": 14,
               "width": 7,
               "x": 17,
-              "y": 60
+              "y": 68
             }
           }
         ]
