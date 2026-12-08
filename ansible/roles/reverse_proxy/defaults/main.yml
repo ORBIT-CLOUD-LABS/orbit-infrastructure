@@ -37,8 +37,10 @@ rproxy_ota_body_max: 1025m
 rproxy_ota_read_timeout: 600s
 
 # Main이 응답하지 않을 때 Sub로 넘기는 기준 (rp_ota, rp_cdn)
+# 실패한 요청은 그 자리에서 Sub로 다시 보냄. Main을 빼는 것은 fail_timeout 안에 max_fails번 실패했을 때.
+# 1번이면 부하 중 시간 초과 한 번에 10초 동안 모든 요청이 Sub로 감. 진짜 장애면 초당 수십 건이라 3번은 바로 참
 rproxy_connect_timeout: 3s
-rproxy_max_fails: 1
+rproxy_max_fails: 3
 rproxy_fail_timeout: 10s
 
 # 인증서 (rproxy_tls: true일 때). selfsigned(자체 서명) 또는 letsencrypt(*.orbit-labs.space 와일드카드, DNS-01) (orbit-infrastructure#38)
