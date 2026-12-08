@@ -173,7 +173,6 @@ async def receive(request):
         async with lock:
             view = requests.get(event.get("request_id"))
             if view and view.state in {"dispatching", "sent", "unknown"}:
-                view.state = "done"
                 success = event.get("status") == "success"
                 file_state = {"present": "있음", "missing": "없음"}.get(
                     event.get("file_state"), "미확인"
@@ -183,6 +182,7 @@ async def receive(request):
                 await view.message.edit(
                     embed=view.card(f"{outcome} · 설정 파일 {file_state}", color, event), view=None
                 )
+                view.state = "done"
         return web.Response(status=204)
     path = event.get("path")
     if event.get("rule") == "100160" and path == "/etc/nftables.conf":
