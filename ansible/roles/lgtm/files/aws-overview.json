@@ -56,7 +56,7 @@
         "spec": {
           "id": 1,
           "title": "VPN 터널",
-          "description": "AWS VPN 터널 상태(CloudWatch 5분 단위). 터널 하나라도 연결이면 연결",
+          "description": "AWS VPN 터널 2개를 따로 본다(CloudWatch 5분 단위). 하나만 끊겨도 그 칸이 끊김(빨강)이 된다. 칸 이름은 터널 바깥 주소의 끝자리",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -78,7 +78,8 @@
                         "namespace": "AWS/VPN",
                         "metricName": "TunnelState",
                         "dimensions": {
-                          "VpnId": "*"
+                          "VpnId": "*",
+                          "TunnelIpAddress": "*"
                         },
                         "matchExact": true,
                         "statistic": "Maximum",
@@ -87,7 +88,7 @@
                         "metricEditorMode": 0,
                         "id": "",
                         "expression": "",
-                        "label": "VPN"
+                        "label": "${PROP('Dim.TunnelIpAddress')}"
                       }
                     },
                     "refId": "A",
@@ -95,7 +96,18 @@
                   }
                 }
               ],
-              "transformations": [],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "renameByRegex",
+                  "spec": {
+                    "options": {
+                      "regex": "^\\d+\\.\\d+\\.\\d+\\.(\\d+)$",
+                      "renamePattern": "터널 .$1"
+                    }
+                  }
+                }
+              ],
               "queryOptions": {}
             }
           },
@@ -108,7 +120,7 @@
                 "colorMode": "value",
                 "graphMode": "none",
                 "justifyMode": "auto",
-                "orientation": "auto",
+                "orientation": "horizontal",
                 "percentChangeColorMode": "standard",
                 "reduceOptions": {
                   "calcs": [
@@ -118,7 +130,7 @@
                   "values": false
                 },
                 "showPercentChange": false,
-                "textMode": "auto",
+                "textMode": "value_and_name",
                 "wideLayout": true
               },
               "fieldConfig": {
