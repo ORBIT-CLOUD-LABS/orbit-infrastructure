@@ -869,7 +869,7 @@
         "spec": {
           "id": 8,
           "title": "RDS 연결 수",
-          "description": "RDS DB 연결 수(1분 최대). 빨간 점선은 최대 연결 수(max_connections 150, aws/terraform/rds.tf)",
+          "description": "RDS DB 연결 수(1분 최대). 주황 점선 80은 orbit-server 풀 최대 합(OTA 클러스터 2 × HPA 최대 4파드 × 파드당 10), 빨간 점선 150은 RDS 최대 연결 수(max_connections, aws/terraform/rds.tf). 주황을 넘으면 앱 밖 연결이 섞인 것이고, 빨강에 닿으면 새 연결이 거부된다",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -942,6 +942,10 @@
                       {
                         "value": 0,
                         "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "orange"
                       },
                       {
                         "value": 150,
