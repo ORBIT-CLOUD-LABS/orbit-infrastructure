@@ -123,7 +123,7 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 | --- | --- | --- |
 | `[Infra] 호스트 로그` (`orbit-host-logs`) | `orbit-host` | 호스트별 로그량, SSH 로그인 실패(숫자·추이), warning 이상(추이·출처 상위), SSH 로그인 성공, sudo 사용, k3s·keepalived 경고, API VIP 전환, 네트워크 변경, 인프라 서비스 경고, 최근 warning 이상 로그. 필터: 클러스터, 호스트, 유닛 |
 | `[Service] k3s 로그·이벤트` (`orbit-k8s-logs`) | `orbit-k8s` | Pod 로그: 클러스터·네임스페이스별 로그량, 에러 로그 추이, 에러가 많은 Pod, stderr 추이, 로그가 많은 Pod, 최근 에러 로그. 이벤트: BackOff·FailedScheduling·Unhealthy·Evicted·FailedMount 건수, Warning 이벤트 추이·이유별·대상별, 최근 Warning 이벤트. 필터: 클러스터, 네임스페이스, 컨테이너 |
-| `[Service] CDN Edge 접근 로그` (`orbit-cdn-edge-logs`) | `orbit-k8s` | 요청 수, 5xx·4xx 비율, 캐시 HIT 비율, 거부 요청, 전송량, 상태 코드별·Edge별 요청, 캐시 결과, Edge별 현황(HIT·5xx 비율, 전송량), 거부·실패 이유, Origin 응답(캐시 MISS), 요청 처리 시간 p50·p95·p99, Edge별 5xx, 요청 많은 경로, 4xx·5xx가 많은 경로, 최근 4xx·5xx 요청. 필터: 클러스터, Edge, 캐시 |
+| `[Service] CDN Edge 접근 로그` (`orbit-cdn-edge-logs`) | `orbit-k8s` | 요청 수, 5xx·4xx 비율, 캐시 HIT 비율, 거부 요청, 전송량, 상태 코드별·Edge별 요청, 캐시 결과, Edge별 현황(HIT·5xx 비율, 전송량), 거부·실패 이유, Origin 응답(Origin까지 간 요청), Origin 5xx(502·504·그 밖), 요청 처리 시간 p50·p95·p99, 요청 많은 경로(전송량·p95·p50), 4xx·5xx가 많은 경로, 최근 4xx·5xx 요청. 필터: 클러스터, Edge, 캐시, 메서드 |
 
 - 기본 시간 범위는 최근 24시간이다(보관 7일).
 - Pod 로그와 이벤트는 같은 인덱스에 있어 패널마다 `NOT kubernetes.event.reason : *`(Pod 로그)와 `kubernetes.event.reason : *`(이벤트)로 나눈다.
@@ -132,7 +132,8 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 - `cluster`, `kubernetes.event.*`는 템플릿 변경 뒤 인덱스(`*-2026.12.05`)부터 있다. 그 전 기간은 빈 칸으로 나온다.
 - CDN Edge 대시보드는 패널마다 `parsed.nginx.status : *`로 접근 로그만 센다. 같은 컨테이너의 Nginx 오류 로그는 `parsed.nginx`가 없어 빠진다(#174).
 - 캐시 HIT 비율의 분모는 `parsed.nginx.cache`가 있는 요청이다. 서명·만료·차단 등으로 거부된 요청은 캐시를 거치지 않아 빠진다.
-- 요청 처리 시간(`request_time`)은 응답을 다 보낼 때까지라 큰 펌웨어 파일은 전송 시간이 포함된다. 느려졌는지는 같은 경로끼리 비교한다.
+- 요청 처리 시간(`request_time`)은 응답을 다 보낼 때까지라 큰 펌웨어 파일은 전송 시간이 포함된다. 느린 순으로 뽑으면 큰 파일만 올라오므로 느린 경로 순위는 두지 않고, 요청 많은 경로의 p95·p50을 같은 경로끼리 비교한다.
+- Origin 5xx는 `upstream_status` 기준이다(Edge가 돌려준 `status`가 아님). 재시도하면 `502, 200`처럼 한 문자열로 와서 `*502*`처럼 와일드카드로 센다. 재시도해 성공한 요청도 502·504에 들어간다.
 - `remote_addr`, `kid`, `user_agent`는 템플릿에 없어 집계할 수 없다(`_source`에만 남음). 필요하면 템플릿에 필드를 더한다.
 
 ### 고치기
