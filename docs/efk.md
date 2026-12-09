@@ -196,12 +196,14 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 | `parsed.nginx.status`, `parsed.nginx.bytes` | long | CDN Nginx 상태 코드, 응답 본문 크기(`$body_bytes_sent`) |
 | `parsed.nginx.cache` | keyword | CDN Nginx 캐시 결과(`$upstream_cache_status`, `HIT`·`MISS` 등) |
 | `parsed.nginx.reason` | keyword | CDN Edge 거부·실패 이유(`$edge_reason`: `signature`, `expired`, `revoked`(차단 목록), `unknown_kid`, `method`, `origin_not_found`). 정상 요청은 필드 없음 |
-| `parsed.nginx.edge_id`, `parsed.nginx.method`, `parsed.nginx.path` | keyword | Edge ID(`$edge_id`), 요청 방식, 요청 경로(`$uri`) |
+| `parsed.nginx.edge_id`, `parsed.nginx.method`, `parsed.nginx.path` | keyword | Edge ID(`$edge_id`), 요청 방식, 차량이 요청한 경로(`/<edge>/firmware/...`, 쿼리 없음). orbit-cdn-edge 1.1.0까지는 검증을 통과한 요청(200)과 404가 `/__origin`으로 남았다(orbit-cdn-edge#8, 1.1.1부터 고침) |
 | `parsed.nginx.request_time` | float | 요청 처리 시간(`$request_time`, 초) |
 | `parsed.nginx.upstream_status` | keyword | Origin 응답 코드(`$upstream_status`). 재시도 때 `502, 200`처럼 여러 값이 한 문자열로 와서 숫자로 두지 않는다. 캐시 HIT는 필드 없음 |
 | `parsed.server.request_id`, `http_method`, `route` | keyword | orbit-server 요청 ID(`X-Request-Id`), 요청 방식, 라우트 패턴(원본 경로 아님). 요청 밖 로그(스케줄러 등)는 필드 없음 |
 | `parsed.server.logger`, `parsed.server.thread` | keyword | 로거 이름, 스레드 이름 |
 | `parsed.server.vehicle_id`, `campaign_id`, `artifact_id`, `edge_id` | keyword | 서비스 로그가 key-value로 남긴 값. 남긴 로그에만 있음 |
+| `parsed.server.failure_reason` | keyword | 업데이트 실패 사유(`DOWNLOAD_FAILED`, `HASH_MISMATCH`, `SIGNATURE_INVALID`, `DOWNGRADE_REJECTED`). 업데이트 결과 로그 중 실패에만 있음(orbit-server#247) |
+| `parsed.server.failure_detail` | keyword | 차량이 보낸 실패 상세(최대 500자). URL 쿼리(서명)는 서버가 `?****`로 가린다. 상세가 없으면 필드 없음 |
 | `parsed.server.error_type` | keyword | 예외 클래스 |
 | `parsed.server.error_message` | match_only_text | 예외 메시지. 스택 트레이스는 `message` 뒤에 붙는다 |
 
