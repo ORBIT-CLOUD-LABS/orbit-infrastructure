@@ -62,15 +62,6 @@ resource "aws_s3_bucket_public_access_block" "new_firmware" {
   restrict_public_buckets = true
 }
 
-resource "aws_s3_bucket_versioning" "new_firmware" {
-  count  = var.use_existing_s3_iam ? 0 : 1
-  bucket = aws_s3_bucket.new_firmware[0].id
-
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
-
 resource "aws_s3_bucket_server_side_encryption_configuration" "new_firmware" {
   count  = var.use_existing_s3_iam ? 0 : 1
   bucket = aws_s3_bucket.new_firmware[0].id
@@ -349,7 +340,10 @@ resource "aws_iam_policy" "admin_ssm_port_forward" {
 }
 
 # ---------------------------------------------------------------------------
-# [팀원 사람 계정 분리] orbit-admins (MFA 강제 관리자) · orbit-devs (ReadOnly)
+# [팀원 사람 계정 분리]
+#   - orbit-admins     : 관리자(sunga). AdministratorAccess + MFA 강제 (+ SSM 포트 포워딩)
+#   - orbit-developers : 팀원. S3·RDS 전체 권한 + 본인 자격 증명 셀프서비스, MFA 강제 없음
+#   ※ 팀원 콘솔 비밀번호(로그인 프로필)·액세스 키는 state에 평문이 남지 않도록 Terraform 밖에서 관리
 # ---------------------------------------------------------------------------
 resource "aws_iam_account_password_policy" "strict" {
   count = var.enable_team_iam_groups ? 1 : 0
@@ -443,21 +437,58 @@ resource "aws_iam_group_policy_attachment" "admins_ssm" {
   policy_arn = aws_iam_policy.admin_ssm_port_forward[0].arn
 }
 
+# 팀원 그룹 (콘솔에서 2026-12-09 생성한 orbit-developers를 import로 편입)
 resource "aws_iam_group" "devs" {
   count = var.enable_team_iam_groups ? 1 : 0
-  name  = "orbit-devs"
+  name  = "orbit-developers"
 }
 
-resource "aws_iam_group_policy_attachment" "devs_readonly" {
-  count      = var.enable_team_iam_groups ? 1 : 0
-  group      = aws_iam_group.devs[0].name
-  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+# 팀원 셀프서비스: 본인 비밀번호 변경, 본인 MFA 등록, 본인 액세스 키 관리만 허용
+# (콘솔에서 생성한 OrbitSelfServiceCredentials 정책과 동일한 내용)
+resource "aws_iam_policy" "self_service" {
+  count = var.enable_team_iam_groups ? 1 : 0
+  name  = "OrbitSelfServiceCredentials"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "iam:ChangePassword", "iam:GetUser", "iam:GetLoginProfile",
+          "iam:EnableMFADevice", "iam:ListMFADevices", "iam:ResyncMFADevice", "iam:GetMFADevice",
+          "iam:CreateAccessKey", "iam:ListAccessKeys", "iam:UpdateAccessKey", "iam:DeleteAccessKey"
+        ]
+        Resource = "arn:aws:iam::262501350099:user/$${aws:username}"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["iam:CreateVirtualMFADevice"]
+        Resource = "arn:aws:iam::262501350099:mfa/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["iam:GetAccountPasswordPolicy", "iam:ListVirtualMFADevices"]
+        Resource = "*"
+      }
+    ]
+  })
 }
 
-resource "aws_iam_group_policy_attachment" "devs_mfa" {
-  count      = var.enable_team_iam_groups ? 1 : 0
+locals {
+  # 정책 ARN은 문자열로 고정: 리소스를 참조하면 -target 시 의존 리소스(점프 서버 등)까지 끌려옴
+  dev_group_policies = var.enable_team_iam_groups ? {
+    s3           = "arn:aws:iam::aws:policy/AmazonS3FullAccess"
+    rds          = "arn:aws:iam::aws:policy/AmazonRDSFullAccess"
+    self_service = "arn:aws:iam::262501350099:policy/OrbitSelfServiceCredentials"
+    ssm_jump     = "arn:aws:iam::262501350099:policy/OrbitAdminSsmPortForwardPolicy"
+  } : {}
+}
+
+resource "aws_iam_group_policy_attachment" "devs" {
+  for_each   = local.dev_group_policies
   group      = aws_iam_group.devs[0].name
-  policy_arn = aws_iam_policy.force_mfa[0].arn
+  policy_arn = each.value
 }
 
 locals {
