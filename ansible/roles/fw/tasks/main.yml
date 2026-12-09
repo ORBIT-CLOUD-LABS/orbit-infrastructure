@@ -76,6 +76,53 @@
         mode: "0600"
         validate: nft -c -f %s
       notify: reload nftables
+      when: ansible_check_mode or fw_deploy_run_id is not defined
+
+    - name: 실행 ID가 있는 방화벽 정책 배포
+      when: not ansible_check_mode and fw_deploy_run_id is defined
+      block:
+        - name: 배포 입력 검사
+          ansible.builtin.assert:
+            that:
+              - fw_deploy_run_id is match('^[a-f0-9-]{36}$')
+              - fw_deploy_git_commit is match('^[a-f0-9]{40}$')
+
+        - name: 배포 기록 파일 준비
+          ansible.builtin.copy:
+            content: ''
+            dest: /var/log/orbit-fw-policy-deploy.jsonl
+            force: false
+            owner: root
+            group: root
+            mode: '0600'
+
+        - name: 렌더링 작업 디렉터리 준비
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: orbit-fw-
+          register: fw_deploy_temp
+
+        - name: 배포 후보 렌더링
+          ansible.builtin.template:
+            src: nftables.conf.j2
+            dest: "{{ fw_deploy_temp.path }}/nftables.conf"
+            mode: '0600'
+
+        - name: 정책 설치 및 배포 기록 저장
+          ansible.builtin.script:
+            cmd: >-
+              fw-policy-install.py {{ (fw_deploy_temp.path ~ '/nftables.conf') | quote }}
+              {{ fw_deploy_run_id | quote }} {{ fw_deploy_git_commit | quote }}
+              {{ inventory_hostname | quote }}
+            executable: /usr/bin/python3
+          register: fw_deploy_install
+          changed_when: "'policy changed' in fw_deploy_install.stdout"
+      always:
+        - name: 배포 후보 정리
+          ansible.builtin.file:
+            path: "{{ fw_deploy_temp.path }}"
+            state: absent
+          when: fw_deploy_temp.path is defined
 
     - name: 상태 전환 스크립트 (keepalived가 실행)
       ansible.builtin.template:
