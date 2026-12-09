@@ -8,14 +8,14 @@ terraform {
     }
   }
 
-  # [부트스트랩 이후 활성화] 새 계정에 state 전용 S3 버킷 생성 후 주석을 해제하고 terraform init -migrate-state 실행
-  # backend "s3" {
-  #   bucket       = "<TFSTATE_BUCKET_NAME>"
-  #   key          = "orbit/aws/terraform.tfstate"
-  #   region       = "ap-northeast-2"
-  #   encrypt      = true
-  #   use_lockfile = true
-  # }
+  # state는 S3에 둔다. 로컬 state로 plan하면 모든 리소스를 새로 만드는 결과가 나온다
+  backend "s3" {
+    bucket       = "orbit-tfstate-prod-262501350099"
+    key          = "orbit/aws/terraform.tfstate"
+    region       = "ap-northeast-2"
+    encrypt      = true
+    use_lockfile = true
+  }
 }
 
 provider "aws" {
