@@ -407,3 +407,58 @@
           ansible.builtin.systemd_service:
             name: wazuh-agent
             state: restarted
+- name: 방화벽 운영 정책 변경 출처 수집
+  when: inventory_hostname in ['fw-1', 'fw-2']
+  tags: [never, fw_policy_attribution]
+  block:
+    - name: Linux Audit 설치
+      ansible.builtin.apt:
+        name: auditd
+        state: present
+
+    - name: Linux Audit 기동
+      ansible.builtin.systemd_service:
+        name: auditd
+        enabled: true
+        state: started
+      when: not ansible_check_mode
+
+    - name: 정책 배포 기록 파일 준비
+      ansible.builtin.copy:
+        content: ''
+        dest: /var/log/orbit-fw-policy-deploy.jsonl
+        force: false
+        owner: root
+        group: root
+        mode: '0600'
+
+    - name: 운영 정책 who-data 및 배포 기록 수집 설정
+      ansible.builtin.blockinfile:
+        path: /var/ossec/etc/ossec.conf
+        insertbefore: '^\s*</ossec_config>\s*$'
+        marker: '  <!-- {mark} ANSIBLE MANAGED firewall attribution -->'
+        backup: true
+        block: |
+          <localfile>
+            <location>/var/log/orbit-fw-policy-deploy.jsonl</location>
+            <log_format>json</log_format>
+          </localfile>
+          <syscheck>
+            <directories whodata="yes">/etc/nftables.conf</directories>
+          </syscheck>
+      register: fw_attribution_config
+
+    - name: 변경된 감사 수집 설정 검사 및 적용
+      when: not ansible_check_mode and fw_attribution_config.changed
+      block:
+        - name: 설정 구문 검사
+          ansible.builtin.command: "{{ item }} -t"
+          loop:
+            - /var/ossec/bin/wazuh-logcollector
+            - /var/ossec/bin/wazuh-syscheckd
+          changed_when: false
+
+        - name: Agent 재시작
+          ansible.builtin.systemd_service:
+            name: wazuh-agent
+            state: restarted

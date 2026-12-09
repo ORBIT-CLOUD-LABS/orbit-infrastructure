@@ -10,12 +10,21 @@ rule = str(alert.get("rule", {}).get("id", ""))
 agent = alert.get("agent", {})
 data = alert.get("data", {})
 fim = alert.get("syscheck", {})
-if rule not in {"100160", "100161", "100162"}:
+if rule not in {"100160", "100161", "100162", "100163"}:
     sys.exit(0)
 payload = {
     "rule": rule,
     "agent_id": str(agent.get("id", "")),
-    "path": fim.get("path"),
+    "event_id": alert.get("id"),
+    "path": data.get("path") if rule == "100163" else fim.get("path"),
+    "mode": fim.get("mode"),
+    "audit": fim.get("audit", {}),
+    "sha256_after": data.get("sha256_after") if rule == "100163" else fim.get("sha256_after"),
+    "run_id": data.get("run_id"),
+    "git_commit": data.get("git_commit"),
+    "writer_pid": data.get("writer_pid"),
+    "write_started_at": data.get("write_started_at"),
+    "finished_at": data.get("finished_at"),
     "event": fim.get("event"),
     "timestamp": alert.get("timestamp"),
     "request_id": data.get("request_id"),
