@@ -344,3 +344,66 @@
         - ansible.builtin.systemd_service:
             name: wazuh-agent
             state: restarted
+
+- name: 방화벽 정책 who-data 시험 구성
+  tags: [never, fw_policy_whodata_test]
+  block:
+    - name: 시험 경로와 Audit 서비스 준비
+      when: fw_policy_whodata_test_enabled | default(false) | bool
+      block:
+        - name: auditd 설치
+          ansible.builtin.apt:
+            name: auditd
+            state: present
+
+        - name: Audit 서비스 기동
+          ansible.builtin.systemd_service:
+            name: auditd
+            enabled: true
+            state: started
+          when: not ansible_check_mode
+
+        - name: 시험 디렉터리 생성
+          ansible.builtin.file:
+            path: /var/lib/orbit-fw-whodata-test
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+
+        - name: 시험 파일 준비
+          ansible.builtin.copy:
+            content: "baseline\n"
+            dest: /var/lib/orbit-fw-whodata-test/probe.txt
+            owner: root
+            group: root
+            mode: '0644'
+            force: false
+          when: not ansible_check_mode
+
+    - name: Wazuh Agent 시험 경로 감시 설정
+      ansible.builtin.blockinfile:
+        path: /var/ossec/etc/ossec.conf
+        insertbefore: '^\s*</ossec_config>\s*$'
+        marker: '  <!-- {mark} ANSIBLE MANAGED firewall whodata test -->'
+        state: "{{ 'present' if (fw_policy_whodata_test_enabled | default(false) | bool) else 'absent' }}"
+        block: |
+          <syscheck>
+            <directories whodata="yes">/var/lib/orbit-fw-whodata-test</directories>
+          </syscheck>
+        backup: true
+      register: fw_whodata_test_config
+
+    - name: 변경된 시험 설정 검사 및 반영
+      when:
+        - not ansible_check_mode
+        - fw_whodata_test_config.changed
+      block:
+        - name: FIM 설정 검사
+          ansible.builtin.command: /var/ossec/bin/wazuh-syscheckd -t
+          changed_when: false
+
+        - name: Wazuh Agent 재시작
+          ansible.builtin.systemd_service:
+            name: wazuh-agent
+            state: restarted
