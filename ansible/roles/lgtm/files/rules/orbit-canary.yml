@@ -1,0 +1,35 @@
+# 카나리 자동 판정 알림 (infra#137). 지표는 orbit-server RolloutJudgeMetrics (판정 주기 1분, 모든 파드가 돈다)
+# 임곗값은 처음 값이다. 부하 시험·운영에서 울린 기록을 보고 고친다 (docs/lgtm.md "알림")
+groups:
+  - name: orbit-canary
+    rules:
+      # 실패율이 기준을 넘어 서버가 캠페인을 PAUSED로 바꿨다. 판정은 캠페인 행을 잠그고 하므로 여러 파드가 돌아도 한 번만 센다
+      - alert: OrbitCanaryHalted
+        expr: sum by (cluster) (increase(orbit_campaign_rollout_judgements_total{job="orbit-server",outcome="halted"}[2m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "카나리 자동 중단 ({{ $labels.cluster }})"
+          description: "최근 2분 동안 카나리 캠페인 {{ $value | printf \"%.0f\" }}개가 실패율 기준을 넘어 일시 중지(PAUSED)됐습니다. 어느 캠페인인지는 캠페인 진행 현황과 서버 로그에서 확인합니다."
+
+      # 판정 중 예외나 후보 조회 실패가 5분 넘게 이어진다. 한 번 실패는 다음 주기에 다시 판정하므로 알리지 않는다
+      - alert: OrbitCanaryJudgeFailing
+        expr: sum by (cluster) (increase(orbit_campaign_rollout_judgements_total{job="orbit-server",outcome="failed"}[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "카나리 자동 판정 실패 지속 ({{ $labels.cluster }})"
+          description: "카나리 자동 판정이 5분 넘게 실패하고 있습니다(최근 5분 {{ $value | printf \"%.0f\" }}건). 서버 로그의 '카나리 자동 판정' 오류를 확인합니다."
+
+      # orbit-server 파드가 떠 있는데 판정 주기가 5분 동안 한 번도 돌지 않았다 (주기 1분)
+      - alert: OrbitCanaryJudgeStopped
+        expr: |
+          sum by (cluster) (increase(orbit_campaign_rollout_judge_seconds_count{job="orbit-server"}[5m])) == 0
+            and on (cluster) sum by (cluster) (up{job="orbit-server"}) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "카나리 판정 스케줄러 멈춤 ({{ $labels.cluster }})"
+          description: "orbit-server가 떠 있는데 카나리 판정 주기가 10분 가까이 돌지 않았습니다. 자동 승격·자동 중단이 일어나지 않습니다."

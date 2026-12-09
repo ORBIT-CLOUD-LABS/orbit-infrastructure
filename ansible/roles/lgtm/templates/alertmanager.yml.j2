@@ -1,0 +1,17 @@
+# {{ ansible_managed }}
+# lgtm Alertmanager. Prometheus 룰(/etc/prometheus/rules)이 보낸 알림을 Discord로 (docs/lgtm.md "알림")
+# 웹훅 URL은 Vault {{ hvault_kv_mount }}/{{ lgtm_vault_path }}의 {{ lgtm_discord_webhook_field }}. 이 파일은 root·prometheus만 읽음
+route:
+  receiver: discord
+  group_by: [alertname, cluster]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: discord
+    discord_configs:
+      - webhook_url: "{{ lgtm_secrets[lgtm_discord_webhook_field] }}"
+        send_resolved: true
+        title: '{{ '{{' }} if eq .Status "firing" {{ '}}' }}[알림]{{ '{{' }} else {{ '}}' }}[해소]{{ '{{' }} end {{ '}}' }} {{ '{{' }} .CommonAnnotations.summary {{ '}}' }}'
+        message: '{{ '{{' }} range .Alerts {{ '}}' }}{{ '{{' }} .Annotations.description {{ '}}' }}{{ '{{' }} "\n" {{ '}}' }}{{ '{{' }} end {{ '}}' }}'

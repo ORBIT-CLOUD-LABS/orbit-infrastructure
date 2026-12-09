@@ -33,6 +33,26 @@
         mode: "0644"
       notify: restart prometheus
 
+    # 알림 룰. 수집 설정이 이 폴더의 *.yml을 읽으므로 먼저 둠 (promtool로 검사)
+    - name: 알림 룰 폴더
+      ansible.builtin.file:
+        path: /etc/prometheus/rules
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: 알림 룰
+      ansible.builtin.copy:
+        src: "rules/{{ item }}"
+        dest: "/etc/prometheus/rules/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/bin/promtool check rules %s
+      loop: [orbit-canary.yml]
+      notify: restart prometheus
+
     - name: Prometheus 수집 설정
       ansible.builtin.template:
         src: prometheus.yml.j2
@@ -43,7 +63,7 @@
         validate: /usr/bin/promtool check config %s
       notify: restart prometheus
 
-    # 한 대뿐이라 Alertmanager끼리 묶는 포트(9094)는 열지 않음. 알림 채널과 룰은 이후 이슈에서
+    # 한 대뿐이라 Alertmanager끼리 묶는 포트(9094)는 열지 않음. 수신처(Discord)는 alerting.yml
     - name: Alertmanager 실행 인자
       ansible.builtin.copy:
         content: |

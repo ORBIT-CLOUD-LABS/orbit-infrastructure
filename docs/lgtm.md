@@ -140,6 +140,29 @@ CloudWatch `NumberOfObjects`는 하루 한 번만 계산돼 업로드 직후 개
 - 요금: LIST 요청 1,000건당 0.005달러 안팎이라 버킷 하나를 1분마다 세면 한 달 약 0.2달러다.
 - 확인: metric에서 `systemctl list-timers orbit-s3-objects.timer`, `journalctl -u orbit-s3-objects.service -n 20`, `curl -s http://$(hostname -I | cut -d' ' -f1):9100/metrics | grep orbit_s3_`(node-exporter는 내부망 주소에만 붙음).
 
+### 알림
+
+Prometheus 룰이 울린 알림을 Alertmanager가 Discord 채널로 보낸다. 룰은 `ansible/roles/lgtm/files/rules/`(metric `/etc/prometheus/rules/`, promtool로 검사), 수신처는 `templates/alertmanager.yml.j2`(metric `/etc/prometheus/alertmanager.yml`, root·prometheus만 읽음)다. metric이 fw의 구역 → 인터넷 443 허용으로 Discord에 보낸다. 같은 알림은 4시간마다 다시 보내고, 해소되면 `[해소]`로 한 번 더 보낸다.
+
+| 룰 | 울리는 조건 | 지표 |
+| --- | --- | --- |
+| `OrbitCanaryHalted` | 최근 2분에 카나리 캠페인이 자동 중단(PAUSED)됨 | `orbit_campaign_rollout_judgements_total{outcome="halted"}` |
+| `OrbitCanaryJudgeFailing` | 판정 실패가 5분 넘게 이어짐 | `orbit_campaign_rollout_judgements_total{outcome="failed"}` |
+| `OrbitCanaryJudgeStopped` | orbit-server가 떠 있는데 판정 주기가 5분 넘게 한 번도 안 돎 | `orbit_campaign_rollout_judge_seconds_count`, `up{job="orbit-server"}` |
+
+임곗값은 처음 값이다. 부하 시험·운영에서 울린 기록을 보고 고친다.
+
+- 웹훅: Discord 채널의 웹훅 URL을 Vault `secret/orbit/infra/lgtm`의 `discord_webhook_url`에 손으로 넣는다. 없으면 lgtm 플레이북이 멈춘다. URL을 가진 사람은 누구나 그 채널에 보낼 수 있으므로 Git·문서·대화에 적지 않는다. 새로 만들면 Vault 값만 바꾸고 플레이북을 다시 돌린다.
+
+  ```bash
+  export VAULT_TOKEN=$(cat ~/.orbit/vault-token)
+  export VAULT_ADDR=https://vault.orbit-labs.space:8200 VAULT_CACERT=/opt/vault/tls/vault-ca.crt
+  read -rsp 'discord webhook url: ' WH; echo
+  printf %s "$WH" | vault kv patch -mount=secret orbit/infra/lgtm discord_webhook_url=- && unset WH
+  ```
+
+- 확인: Prometheus `http://<metric>:9090/alerts`에 룰 3개, Alertmanager `http://<metric>:9093`에 수신처 `discord`. 시험 알림은 metric에서 `amtool alert add OrbitTest cluster=test --annotation=summary="시험 알림" --annotation=description="시험입니다" --alertmanager.url=http://127.0.0.1:9093`.
+
 ## 방화벽
 
 체인 `ORBIT-METRICS`가 아래 포트를 허용한 출발지에서만 받고 나머지는 버린다. 다른 포트는 건드리지 않는다. 연결은 INPUT 맨 뒤에 붙인다(vault의 `ORBIT-VAULT`, log의 `ORBIT-EFK`는 맨 앞). fw 쌍에는 이 체인을 두지 않고 fw role의 nftables가 metric의 9100만 받는다.
