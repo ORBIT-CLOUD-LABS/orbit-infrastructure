@@ -9,6 +9,7 @@
 | [100160](#방화벽-정책-변경-승인-기반-조사)           | Wazuh FIM      | `/etc/nftables.conf` 수정·삭제                          | Discord       |
 | [100161](#방화벽-정책-변경-승인-기반-조사)           | Agent 조사 결과 로그 | 승인 후 방화벽 조사 결과                                      | Discord 카드 갱신 |
 | [100162](#방화벽-정책-변경-승인-기반-조사)           | Wazuh FIM      | 시험 모드의 `/var/lib/wazuh-fw-policy-test/probe.txt` 수정 | Discord       |
+| [100163](#방화벽-정책-변경-승인-기반-조사) | Agent 배포 기록 | Ansible 방화벽 정책 배포 결과 | Discord 카드 갱신 |
 
 ## 규칙 추가 및 검증
 
@@ -123,7 +124,7 @@ ansible-playbook playbooks/wazuh-central.yml \
 
 ## 방화벽 정책 변경 승인 기반 조사
 
-[#160](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/160)은 방화벽 정책 파일의 변경을 Discord로 알리고, 승인 시 지정 Agent에서 읽기 전용 조사를 실행한다. 현재 봇의 동작 대상은 `fw-1 (010)`이다.
+[#160](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/160)은 방화벽 정책 파일의 변경을 Discord로 알리고, 승인 시 지정 Agent에서 읽기 전용 조사를 실행한다. 변경 알림 대상은 `fw-1 (010)`과 `fw-2 (011)`이다. 승인 기반 조사는 기존 Wazuh API 권한이 확인된 `fw-1`에 제공한다.
 
 ### 탐지 조건
 
@@ -132,6 +133,7 @@ ansible-playbook playbooks/wazuh-central.yml \
 | 운영 | `/etc/nftables.conf` 수정·삭제 | `100160` |
 | 시험 모드 | `/var/lib/wazuh-fw-policy-test/probe.txt` 수정 | `100162` |
 | 조사 결과 | Agent의 조사 결과 로그 | `100161` |
+| 배포 기록 | `/var/log/orbit-fw-policy-deploy.jsonl` | `100163` |
 
 [규칙 XML](../ansible/roles/wazuh_central/files/fw-policy-rules.xml) · [조사 스크립트](../ansible/roles/wazuh_agent/files/fw-policy-response.py)
 
@@ -165,7 +167,18 @@ ansible-playbook playbooks/wazuh-agent.yml \
 | 결과 수신 | ✅ 조사 완료 또는 ❌ 조사 실패 | 초록 또는 빨강 |
 | 승인 만료 또는 결과 대기 초과 | ⌛ 승인 만료 또는 조사 결과 대기 초과 | 회색 |
 
-카드에는 감지 파일 경로, 대상 Agent, 이벤트, KST 감지 시각, 요청 ID가 표시된다. 지정된 Discord 역할이 **🔎 조사 실행 승인**을 누르면 봇은 원래 카드를 갱신하고 승인자 ID를 표시한다. 조사 결과에는 `/etc/nftables.conf`의 SHA-256과 `nft -s list ruleset` 출력의 SHA-256을 표시한다. 각 해시는 이전 정상 배포 시점의 같은 항목과 대조할 수 있다. 변경 출처 판정은 배포 기록과 파일 변경 감사 기록을 대조하는 후속 작업이다.
+카드에는 감지 파일 경로, 대상 Agent, 이벤트, KST 감지 시각, 요청 ID가 표시된다. 지정된 Discord 역할이 **🔎 조사 실행 승인**을 누르면 봇은 원래 카드를 갱신하고 승인자 ID를 표시한다. 조사 결과에는 `/etc/nftables.conf`의 SHA-256과 `nft -s list ruleset` 출력의 SHA-256을 표시한다. 각 해시는 이전 정상 배포 시점의 같은 항목과 대조할 수 있다.
+
+### 변경 출처 판정
+
+`fw_policy_attribution` 태그로 두 방화벽의 Agent에 운영 파일 who-data와 배포 기록 수집을 구성한다. Manager와 봇은 기존 `fw_policy_response` 태그로 먼저 갱신한다. astra의 `~/orbit-infrastructure/ansible`에서 한 호스트씩 적용하고 Agent가 다시 연결됐는지 확인한다.
+
+```bash
+ansible-playbook playbooks/wazuh-agent.yml --limit fw-2 --tags fw_policy_attribution -K --check
+ansible-playbook playbooks/wazuh-agent.yml --limit fw-2 --tags fw_policy_attribution -K
+```
+
+승인된 정책 배포는 astra의 같은 디렉터리에서 `bash ../scripts/orbit-fw-deploy.sh -K`로 실행한다. 이 명령은 Git 커밋과 배포 ID를 전달한다. 같은 Agent와 경로에서 who-data의 변경 PID, 시각, 변경 후 SHA-256이 성공한 배포 기록과 일치하면 정상 배포로 표시한다. 확인된 sudo 파일 변경 패턴은 직접 수정 정황으로 표시한다. 나머지는 판정 보류로 표시한다. 봇이 실행 중이면 최대 10분 동안 늦게 도착한 기록으로 기존 카드를 갱신한다. 운영 적용과 Discord 검증 결과는 실제 시험 후 추가한다.
 
 ### 검증 결과
 
