@@ -1583,6 +1583,364 @@
             }
           }
         }
+      },
+      "panel-14": {
+        "kind": "Panel",
+        "spec": {
+          "id": 14,
+          "title": "orbit-server 파드 수",
+          "description": "HPA가 원하는 파드 수, 준비된 파드 수, HPA 최대 수 (OTA 클러스터만, orbit-server는 CDN 클러스터에 없음)",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "kube_horizontalpodautoscaler_status_desired_replicas{horizontalpodautoscaler=\"orbit-server\",cluster=\"ota-main\"}",
+                        "legendFormat": "OTA(M) 원하는 수",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "kube_deployment_status_replicas_available{deployment=\"orbit-server\",cluster=\"ota-main\"}",
+                        "legendFormat": "OTA(M) 준비된 파드",
+                        "range": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "kube_horizontalpodautoscaler_spec_max_replicas{horizontalpodautoscaler=\"orbit-server\",cluster=\"ota-main\"}",
+                        "legendFormat": "OTA(M) 최대",
+                        "range": true
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "kube_horizontalpodautoscaler_status_desired_replicas{horizontalpodautoscaler=\"orbit-server\",cluster=\"ota-sub\"}",
+                        "legendFormat": "OTA(S) 원하는 수",
+                        "range": true
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "kube_deployment_status_replicas_available{deployment=\"orbit-server\",cluster=\"ota-sub\"}",
+                        "legendFormat": "OTA(S) 준비된 파드",
+                        "range": true
+                      }
+                    },
+                    "refId": "E",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "kube_horizontalpodautoscaler_spec_max_replicas{horizontalpodautoscaler=\"orbit-server\",cluster=\"ota-sub\"}",
+                        "legendFormat": "OTA(S) 최대",
+                        "range": true
+                      }
+                    },
+                    "refId": "F",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 9,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 3,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-15": {
+        "kind": "Panel",
+        "spec": {
+          "id": 15,
+          "title": "ORBIT 서비스 파드 수",
+          "description": "ORBIT 서비스 파드 수",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(sum by (deployment) (kube_deployment_status_replicas_available{cluster=\"ota-main\",namespace=~\"ota|cdn\"}), \"svc\", \"$1\", \"deployment\", \"(.*)\"), \"svc\", \"OTA 서버\", \"deployment\", \"orbit-server\"), \"svc\", \"캠페인 대시보드\", \"deployment\", \"orbit-visualization\")",
+                        "legendFormat": "OTA(M) · {{svc}}",
+                        "instant": false,
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(sum by (deployment) (kube_deployment_status_replicas_available{cluster=\"ota-sub\",namespace=~\"ota|cdn\"}), \"svc\", \"$1\", \"deployment\", \"(.*)\"), \"svc\", \"OTA 서버\", \"deployment\", \"orbit-server\"), \"svc\", \"캠페인 대시보드\", \"deployment\", \"orbit-visualization\")",
+                        "legendFormat": "OTA(S) · {{svc}}",
+                        "instant": false,
+                        "range": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(sum by (deployment) (kube_deployment_status_replicas_available{cluster=\"cdn-main\",namespace=~\"ota|cdn\"}), \"svc\", \"$1\", \"deployment\", \"(.*)\"), \"svc\", \"OTA 서버\", \"deployment\", \"orbit-server\"), \"svc\", \"캠페인 대시보드\", \"deployment\", \"orbit-visualization\")",
+                        "legendFormat": "CDN(M) · {{svc}}",
+                        "instant": false,
+                        "range": true
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(sum by (deployment) (kube_deployment_status_replicas_available{cluster=\"cdn-sub\",namespace=~\"ota|cdn\"}), \"svc\", \"$1\", \"deployment\", \"(.*)\"), \"svc\", \"OTA 서버\", \"deployment\", \"orbit-server\"), \"svc\", \"캠페인 대시보드\", \"deployment\", \"orbit-visualization\")",
+                        "legendFormat": "CDN(S) · {{svc}}",
+                        "instant": false,
+                        "range": true
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "colorMode": "value",
+                "graphMode": "area",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "purple"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds",
+                    "fixedColor": "#ad46ff"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -1620,6 +1978,19 @@
             "spec": {
               "x": 12,
               "y": 0,
+              "width": 12,
+              "height": 10,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-15"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 5,
               "width": 6,
               "height": 5,
               "element": {
@@ -1631,8 +2002,8 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 18,
-              "y": 0,
+              "x": 6,
+              "y": 5,
               "width": 6,
               "height": 5,
               "element": {
@@ -1645,22 +2016,22 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 5,
-              "width": 7,
-              "height": 16,
+              "y": 10,
+              "width": 11,
+              "height": 14,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-10"
+                "name": "panel-14"
               }
             }
           },
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 7,
-              "y": 5,
-              "width": 8,
-              "height": 16,
+              "x": 11,
+              "y": 10,
+              "width": 13,
+              "height": 14,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-5"
@@ -1670,10 +2041,23 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 15,
-              "y": 5,
-              "width": 9,
-              "height": 16,
+              "x": 0,
+              "y": 24,
+              "width": 11,
+              "height": 13,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-10"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 11,
+              "y": 24,
+              "width": 13,
+              "height": 13,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-6"
@@ -1683,35 +2067,9 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 7,
-              "y": 21,
-              "width": 17,
-              "height": 9,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-9"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
               "x": 0,
-              "y": 21,
-              "width": 7,
-              "height": 19,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-12"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 7,
-              "y": 30,
-              "width": 8,
+              "y": 37,
+              "width": 11,
               "height": 10,
               "element": {
                 "kind": "ElementReference",
@@ -1722,9 +2080,9 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 15,
-              "y": 30,
-              "width": 9,
+              "x": 11,
+              "y": 37,
+              "width": 13,
               "height": 10,
               "element": {
                 "kind": "ElementReference",
@@ -1736,7 +2094,33 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 40,
+              "y": 47,
+              "width": 12,
+              "height": 9,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-12"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 12,
+              "y": 47,
+              "width": 12,
+              "height": 9,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-9"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 56,
               "width": 12,
               "height": 9,
               "element": {
@@ -1749,7 +2133,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 40,
+              "y": 56,
               "width": 12,
               "height": 9,
               "element": {
