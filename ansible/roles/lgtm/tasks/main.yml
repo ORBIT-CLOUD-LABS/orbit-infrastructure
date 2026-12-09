@@ -13,5 +13,9 @@
 - name: Prometheus, Alertmanager
   ansible.builtin.include_tasks: prometheus.yml
 
+- name: 알림 (Alertmanager → Discord)
+  ansible.builtin.include_tasks: alerting.yml
+  when: lgtm_secrets_ready
+
 - name: Grafana
   ansible.builtin.include_tasks: grafana.yml

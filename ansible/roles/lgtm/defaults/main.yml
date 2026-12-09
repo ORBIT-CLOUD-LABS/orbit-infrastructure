@@ -47,6 +47,9 @@ lgtm_cloudwatch_billing_region: us-east-1          # 비용 지표(AWS/Billing)�
 lgtm_cloudwatch_access_key_field: cloudwatch_access_key_id
 lgtm_cloudwatch_secret_key_field: cloudwatch_secret_access_key
 
+# 알림 수신처 Discord 웹훅 (docs/lgtm.md "알림"). 손으로 lgtm 경로(lgtm_vault_path)에 넣음. 자동으로 만들지 않음
+lgtm_discord_webhook_field: discord_webhook_url
+
 # S3 객체 수 (1분). CloudWatch 객체 수는 하루 한 번이라 metric VM 타이머가 목록을 세어 node-exporter textfile로 씀
 # 키는 위 CloudWatch 키를 같이 씀. 그 IAM 사용자에 아래 버킷의 s3:ListBucket이 있어야 함 (docs/lgtm.md "S3 객체 수")
 lgtm_s3_count_buckets: [orbit-firmware-origin-prod]

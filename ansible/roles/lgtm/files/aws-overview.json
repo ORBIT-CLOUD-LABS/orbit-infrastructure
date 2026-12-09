@@ -266,8 +266,8 @@
         "kind": "Panel",
         "spec": {
           "id": 3,
-          "title": "RDS 연결 수",
-          "description": "RDS에 열린 DB 연결 수(1분 최대)",
+          "title": "RDS 연결 수 (한도 150)",
+          "description": "RDS에 열린 DB 연결 수(1분 최대)와 최대 연결 수(max_connections 150, aws/terraform/rds.tf) 대비 비율. 70% 주황, 85% 빨강. 한도를 바꾸면 이 패널과 RDS 연결 수 그래프의 150도 함께 고친다",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -312,15 +312,13 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "stat",
+            "group": "gauge",
             "version": "13.2.6",
             "spec": {
               "options": {
-                "colorMode": "value",
-                "graphMode": "none",
-                "justifyMode": "auto",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
                 "orientation": "auto",
-                "percentChangeColorMode": "standard",
                 "reduceOptions": {
                   "calcs": [
                     "lastNotNull"
@@ -328,26 +326,36 @@
                   "fields": "",
                   "values": false
                 },
-                "showPercentChange": false,
-                "textMode": "auto",
-                "wideLayout": true
+                "showThresholdLabels": false,
+                "showThresholdMarkers": true,
+                "sizing": "auto"
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "none",
                   "thresholds": {
-                    "mode": "absolute",
+                    "mode": "percentage",
                     "steps": [
                       {
                         "value": 0,
                         "color": "green"
+                      },
+                      {
+                        "value": 70,
+                        "color": "orange"
+                      },
+                      {
+                        "value": 85,
+                        "color": "red"
                       }
                     ]
                   },
                   "color": {
                     "mode": "thresholds"
                   },
-                  "decimals": 0
+                  "decimals": 0,
+                  "min": 0,
+                  "max": 150
                 },
                 "overrides": []
               }
@@ -849,7 +857,7 @@
         "spec": {
           "id": 8,
           "title": "RDS 연결 수",
-          "description": "RDS DB 연결 수(1분 최대)",
+          "description": "RDS DB 연결 수(1분 최대). 빨간 점선은 최대 연결 수(max_connections 150, aws/terraform/rds.tf)",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -922,6 +930,10 @@
                       {
                         "value": 0,
                         "color": "green"
+                      },
+                      {
+                        "value": 150,
+                        "color": "red"
                       }
                     ]
                   },
@@ -959,7 +971,7 @@
                       "mode": "none"
                     },
                     "thresholdsStyle": {
-                      "mode": "off"
+                      "mode": "dashed"
                     }
                   },
                   "decimals": 0
