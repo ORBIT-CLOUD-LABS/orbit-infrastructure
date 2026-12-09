@@ -2835,6 +2835,120 @@
             }
           }
         }
+      },
+      "panel-23": {
+        "kind": "Panel",
+        "spec": {
+          "id": 23,
+          "title": "5xx 응답 (API·상태 코드별, 최근 5분)",
+          "description": "orbit-server가 5xx로 끝낸 요청을 API(메서드·경로)와 상태 코드별로 센 최근 5분 건수(/actuator 제외). 예: DB 커넥션 고갈 503과 트랜잭션 시간 초과 500을 나눠 본다. 경로 UNKNOWN은 핸들러에 닿기 전에 실패한 요청이다. 지금은 GlobalExceptionHandler가 예외를 응답으로 바꿔 exception 라벨이 모두 none이라, 예외별 구분은 서버가 예외를 지표에 남기게 된 뒤에 더한다",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(label_replace(label_replace(label_replace(round(sum by (cluster, method, uri, status) (increase(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"}[5m]))), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "legendFormat": "{{cluster}} {{method}} {{uri}} {{status}}",
+                        "range": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max",
+                    "sum"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -2989,6 +3103,19 @@
             "spec": {
               "x": 0,
               "y": 43,
+              "width": 24,
+              "height": 10,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-23"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 53,
               "width": 11,
               "height": 10,
               "element": {
@@ -3001,7 +3128,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 11,
-              "y": 43,
+              "y": 53,
               "width": 13,
               "height": 10,
               "element": {
@@ -3014,7 +3141,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 53,
+              "y": 63,
               "width": 12,
               "height": 9,
               "element": {
@@ -3027,7 +3154,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 53,
+              "y": 63,
               "width": 12,
               "height": 9,
               "element": {
@@ -3040,7 +3167,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 62,
+              "y": 72,
               "width": 12,
               "height": 9,
               "element": {
@@ -3053,7 +3180,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 62,
+              "y": 72,
               "width": 12,
               "height": 9,
               "element": {
@@ -3066,7 +3193,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 71,
+              "y": 81,
               "width": 12,
               "height": 9,
               "element": {
@@ -3079,7 +3206,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 12,
-              "y": 71,
+              "y": 81,
               "width": 12,
               "height": 9,
               "element": {
@@ -3092,7 +3219,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 80,
+              "y": 90,
               "width": 6,
               "height": 9,
               "element": {
@@ -3105,7 +3232,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 6,
-              "y": 80,
+              "y": 90,
               "width": 9,
               "height": 9,
               "element": {
@@ -3118,7 +3245,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 15,
-              "y": 80,
+              "y": 90,
               "width": 9,
               "height": 9,
               "element": {
