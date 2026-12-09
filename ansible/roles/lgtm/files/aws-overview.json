@@ -174,300 +174,6 @@
           }
         }
       },
-      "panel-2": {
-        "kind": "Panel",
-        "spec": {
-          "id": 2,
-          "title": "RDS CPU",
-          "description": "RDS CPU 사용률(1분 평균). 70% 주황, 85% 빨강",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "cloudwatch",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "cloudwatch"
-                      },
-                      "spec": {
-                        "queryMode": "Metrics",
-                        "region": "default",
-                        "namespace": "AWS/RDS",
-                        "metricName": "CPUUtilization",
-                        "dimensions": {
-                          "DBInstanceIdentifier": "*"
-                        },
-                        "matchExact": true,
-                        "statistic": "Average",
-                        "period": "",
-                        "metricQueryType": 0,
-                        "metricEditorMode": 0,
-                        "id": "",
-                        "expression": "",
-                        "label": "${PROP('Dim.DBInstanceIdentifier')}"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "stat",
-            "version": "13.2.6",
-            "spec": {
-              "options": {
-                "colorMode": "value",
-                "graphMode": "none",
-                "justifyMode": "auto",
-                "orientation": "auto",
-                "percentChangeColorMode": "standard",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "showPercentChange": false,
-                "textMode": "auto",
-                "wideLayout": true
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "percent",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 70,
-                        "color": "orange"
-                      },
-                      {
-                        "value": 85,
-                        "color": "red"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
-                  }
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-3": {
-        "kind": "Panel",
-        "spec": {
-          "id": 3,
-          "title": "RDS 연결 수 (한도 150)",
-          "description": "RDS에 열린 DB 연결 수(1분 최대)와 최대 연결 수(max_connections 150, aws/terraform/rds.tf) 대비 비율. 70% 주황, 85% 빨강. 한도를 바꾸면 이 패널과 RDS 연결 수 그래프의 150도 함께 고친다",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "cloudwatch",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "cloudwatch"
-                      },
-                      "spec": {
-                        "queryMode": "Metrics",
-                        "region": "default",
-                        "namespace": "AWS/RDS",
-                        "metricName": "DatabaseConnections",
-                        "dimensions": {
-                          "DBInstanceIdentifier": "*"
-                        },
-                        "matchExact": true,
-                        "statistic": "Maximum",
-                        "period": "",
-                        "metricQueryType": 0,
-                        "metricEditorMode": 0,
-                        "id": "",
-                        "expression": "",
-                        "label": "${PROP('Dim.DBInstanceIdentifier')}"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "gauge",
-            "version": "13.2.6",
-            "spec": {
-              "options": {
-                "minVizHeight": 75,
-                "minVizWidth": 75,
-                "orientation": "auto",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "showThresholdLabels": false,
-                "showThresholdMarkers": true,
-                "sizing": "auto"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "none",
-                  "thresholds": {
-                    "mode": "percentage",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 70,
-                        "color": "orange"
-                      },
-                      {
-                        "value": 85,
-                        "color": "red"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "decimals": 0,
-                  "min": 0,
-                  "max": 150
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-4": {
-        "kind": "Panel",
-        "spec": {
-          "id": 4,
-          "title": "이번 달 예상 비용",
-          "description": "AWS 계정 이번 달 예상 비용(USD). us-east-1 Billing 지표라 몇 시간에 한 번 바뀜",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "cloudwatch",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "cloudwatch-billing"
-                      },
-                      "spec": {
-                        "queryMode": "Metrics",
-                        "region": "default",
-                        "namespace": "AWS/Billing",
-                        "metricName": "EstimatedCharges",
-                        "dimensions": {
-                          "Currency": "USD"
-                        },
-                        "matchExact": true,
-                        "statistic": "Maximum",
-                        "period": "21600",
-                        "metricQueryType": 0,
-                        "metricEditorMode": 0,
-                        "id": "",
-                        "expression": "",
-                        "label": "합계"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "stat",
-            "version": "13.2.6",
-            "spec": {
-              "options": {
-                "colorMode": "value",
-                "graphMode": "none",
-                "justifyMode": "auto",
-                "orientation": "auto",
-                "percentChangeColorMode": "standard",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "showPercentChange": false,
-                "textMode": "auto",
-                "wideLayout": true
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "currencyUSD",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "decimals": 2
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
       "panel-5": {
         "kind": "Panel",
         "spec": {
@@ -585,150 +291,6 @@
                   "color": {
                     "mode": "thresholds",
                     "fixedColor": "#ad46ff"
-                  }
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-6": {
-        "kind": "Panel",
-        "spec": {
-          "id": 6,
-          "title": "VPC 엔드포인트 처리량",
-          "description": "S3·SSM 인터페이스 엔드포인트가 처리한 바이트(1분 합계). 범례는 서비스 이름",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "cloudwatch",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "cloudwatch"
-                      },
-                      "spec": {
-                        "queryMode": "Metrics",
-                        "region": "default",
-                        "namespace": "AWS/PrivateLinkEndpoints",
-                        "metricName": "BytesProcessed",
-                        "dimensions": {
-                          "Service Name": "*"
-                        },
-                        "matchExact": false,
-                        "statistic": "Sum",
-                        "period": "",
-                        "metricQueryType": 0,
-                        "metricEditorMode": 0,
-                        "id": "",
-                        "expression": "",
-                        "label": "${PROP('Dim.Service Name')}"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [
-                {
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "regex": "^com\\.amazonaws\\.[^.]+\\.s3$",
-                      "renamePattern": "S3"
-                    }
-                  },
-                  "group": "renameByRegex"
-                },
-                {
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "regex": "^com\\.amazonaws\\.[^.]+\\.ssm$",
-                      "renamePattern": "SSM"
-                    }
-                  },
-                  "group": "renameByRegex"
-                },
-                {
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "regex": "^com\\.amazonaws\\.[^.]+\\.ssmmessages$",
-                      "renamePattern": "SSM 메시지"
-                    }
-                  },
-                  "group": "renameByRegex"
-                },
-                {
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "regex": "^com\\.amazonaws\\.[^.]+\\.ec2messages$",
-                      "renamePattern": "EC2 메시지"
-                    }
-                  },
-                  "group": "renameByRegex"
-                }
-              ],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "gauge",
-            "version": "13.2.6",
-            "spec": {
-              "options": {
-                "barShape": "flat",
-                "barWidthFactor": 0.3,
-                "effects": {
-                  "barGlow": false,
-                  "centerGlow": false,
-                  "gradient": true
-                },
-                "endpointMarker": "point",
-                "minVizHeight": 75,
-                "minVizWidth": 75,
-                "orientation": "auto",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "segmentCount": 1,
-                "segmentSpacing": 0.3,
-                "shape": "gauge",
-                "showThresholdLabels": false,
-                "showThresholdMarkers": false,
-                "sizing": "auto",
-                "sparkline": true,
-                "textMode": "auto"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "bytes",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
                   }
                 },
                 "overrides": []
@@ -998,132 +560,6 @@
           }
         }
       },
-      "panel-9": {
-        "kind": "Panel",
-        "spec": {
-          "id": 9,
-          "title": "RDS 남은 저장 공간",
-          "description": "RDS 남은 디스크(1분 최소)",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "cloudwatch",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "cloudwatch"
-                      },
-                      "spec": {
-                        "queryMode": "Metrics",
-                        "region": "default",
-                        "namespace": "AWS/RDS",
-                        "metricName": "FreeStorageSpace",
-                        "dimensions": {
-                          "DBInstanceIdentifier": "*"
-                        },
-                        "matchExact": true,
-                        "statistic": "Minimum",
-                        "period": "",
-                        "metricQueryType": 0,
-                        "metricEditorMode": 0,
-                        "id": "",
-                        "expression": "",
-                        "label": "${PROP('Dim.DBInstanceIdentifier')}"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "timeseries",
-            "version": "13.2.6",
-            "spec": {
-              "options": {
-                "legend": {
-                  "calcs": [
-                    "lastNotNull",
-                    "max"
-                  ],
-                  "displayMode": "table",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "multi",
-                  "sort": "desc"
-                }
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "bytes",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "",
-                    "axisPlacement": "auto",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "line",
-                    "fillOpacity": 10,
-                    "gradientMode": "none",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 2,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "never",
-                    "showValues": false,
-                    "spanNulls": true,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "none"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
-                  },
-                  "decimals": 2
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
       "panel-10": {
         "kind": "Panel",
         "spec": {
@@ -1281,421 +717,6 @@
           }
         }
       },
-      "panel-11": {
-        "kind": "Panel",
-        "spec": {
-          "id": 11,
-          "title": "RDS 남은 메모리",
-          "description": "RDS 남은 메모리(1분 최대)",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "cloudwatch",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "cloudwatch"
-                      },
-                      "spec": {
-                        "queryMode": "Metrics",
-                        "region": "default",
-                        "namespace": "AWS/RDS",
-                        "metricName": "FreeableMemory",
-                        "dimensions": {
-                          "DBInstanceIdentifier": "*"
-                        },
-                        "matchExact": true,
-                        "statistic": "Maximum",
-                        "period": "",
-                        "metricQueryType": 0,
-                        "metricEditorMode": 0,
-                        "id": "",
-                        "expression": "",
-                        "label": "${PROP('Dim.DBInstanceIdentifier')}"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "timeseries",
-            "version": "13.2.6",
-            "spec": {
-              "options": {
-                "legend": {
-                  "calcs": [],
-                  "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "single",
-                  "sort": "none"
-                }
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "bytes",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "",
-                    "axisPlacement": "auto",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "line",
-                    "fillOpacity": 25,
-                    "gradientMode": "none",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 1,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "auto",
-                    "showValues": false,
-                    "spanNulls": false,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "none"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
-                  }
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-12": {
-        "kind": "Panel",
-        "spec": {
-          "id": 12,
-          "title": "VPC 엔드포인트 연결 수",
-          "description": "엔드포인트에 열린 연결 수(1분 최대). 범례는 서비스 이름",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "cloudwatch",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "cloudwatch"
-                      },
-                      "spec": {
-                        "queryMode": "Metrics",
-                        "region": "default",
-                        "namespace": "AWS/PrivateLinkEndpoints",
-                        "metricName": "ActiveConnections",
-                        "dimensions": {
-                          "Service Name": "*"
-                        },
-                        "matchExact": false,
-                        "statistic": "Maximum",
-                        "period": "",
-                        "metricQueryType": 0,
-                        "metricEditorMode": 0,
-                        "id": "",
-                        "expression": "",
-                        "label": "${PROP('Dim.Service Name')}"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [
-                {
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "regex": "^com\\.amazonaws\\.[^.]+\\.s3$",
-                      "renamePattern": "S3"
-                    }
-                  },
-                  "group": "renameByRegex"
-                },
-                {
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "regex": "^com\\.amazonaws\\.[^.]+\\.ssm$",
-                      "renamePattern": "SSM"
-                    }
-                  },
-                  "group": "renameByRegex"
-                },
-                {
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "regex": "^com\\.amazonaws\\.[^.]+\\.ssmmessages$",
-                      "renamePattern": "SSM 메시지"
-                    }
-                  },
-                  "group": "renameByRegex"
-                },
-                {
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "regex": "^com\\.amazonaws\\.[^.]+\\.ec2messages$",
-                      "renamePattern": "EC2 메시지"
-                    }
-                  },
-                  "group": "renameByRegex"
-                }
-              ],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "stat",
-            "version": "13.2.6",
-            "spec": {
-              "options": {
-                "colorMode": "value",
-                "graphMode": "area",
-                "justifyMode": "auto",
-                "orientation": "auto",
-                "percentChangeColorMode": "standard",
-                "reduceOptions": {
-                  "calcs": [
-                    "lastNotNull"
-                  ],
-                  "fields": "",
-                  "values": false
-                },
-                "showPercentChange": false,
-                "textMode": "auto",
-                "wideLayout": true
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "none",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "decimals": 0
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-13": {
-        "kind": "Panel",
-        "spec": {
-          "id": 13,
-          "title": "S3 버킷 크기",
-          "description": "버킷별 Standard 저장 크기(하루 한 번 갱신, 최근 7일 고정)",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "cloudwatch",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "cloudwatch"
-                      },
-                      "spec": {
-                        "queryMode": "Metrics",
-                        "region": "default",
-                        "namespace": "AWS/S3",
-                        "metricName": "BucketSizeBytes",
-                        "dimensions": {
-                          "BucketName": "*",
-                          "StorageType": "StandardStorage"
-                        },
-                        "matchExact": true,
-                        "statistic": "Average",
-                        "period": "86400",
-                        "metricQueryType": 0,
-                        "metricEditorMode": 0,
-                        "id": "",
-                        "expression": "",
-                        "label": "${PROP('Dim.BucketName')}"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [
-                {
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "regex": "^.*firmware-origin.*$",
-                      "renamePattern": "펌웨어 Origin"
-                    }
-                  },
-                  "group": "renameByRegex"
-                },
-                {
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "regex": "^.*vault-snapshot.*$",
-                      "renamePattern": "Vault 스냅샷"
-                    }
-                  },
-                  "group": "renameByRegex"
-                },
-                {
-                  "kind": "Transformation",
-                  "spec": {
-                    "options": {
-                      "regex": "^.*cloudtrail.*$",
-                      "renamePattern": "CloudTrail 로그"
-                    }
-                  },
-                  "group": "renameByRegex"
-                }
-              ],
-              "queryOptions": {
-                "timeFrom": "7d"
-              }
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "timeseries",
-            "version": "13.2.6",
-            "spec": {
-              "options": {
-                "legend": {
-                  "calcs": [
-                    "lastNotNull",
-                    "max"
-                  ],
-                  "displayMode": "table",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "multi",
-                  "sort": "desc"
-                }
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "bytes",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "",
-                    "axisPlacement": "auto",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "line",
-                    "fillOpacity": 10,
-                    "gradientMode": "none",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 2,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "always",
-                    "showValues": false,
-                    "spanNulls": true,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "none"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
-                  }
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
       "panel-14": {
         "kind": "Panel",
         "spec": {
@@ -1836,154 +857,6 @@
                   "decimals": 0
                 },
                 "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-15": {
-        "kind": "Panel",
-        "spec": {
-          "id": 15,
-          "title": "서비스별 예상 비용",
-          "description": "AWS 서비스별 이번 달 예상 비용(USD, us-east-1 Billing, 몇 시간에 한 번 갱신). 조회 기간 동안 $0인 서비스는 숨김(Billing은 한 번 켜진 서비스를 $0이어도 올림)",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "cloudwatch",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "cloudwatch-billing"
-                      },
-                      "spec": {
-                        "queryMode": "Metrics",
-                        "region": "default",
-                        "namespace": "AWS/Billing",
-                        "metricName": "EstimatedCharges",
-                        "dimensions": {
-                          "Currency": "USD",
-                          "ServiceName": "*"
-                        },
-                        "matchExact": true,
-                        "statistic": "Minimum",
-                        "period": "21600",
-                        "metricQueryType": 0,
-                        "metricEditorMode": 0,
-                        "id": "",
-                        "expression": "",
-                        "label": "${PROP('Dim.ServiceName')}"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "timeseries",
-            "version": "13.2.6",
-            "spec": {
-              "options": {
-                "legend": {
-                  "calcs": [
-                    "lastNotNull",
-                    "max"
-                  ],
-                  "displayMode": "table",
-                  "placement": "bottom",
-                  "showLegend": true
-                },
-                "tooltip": {
-                  "hideZeros": false,
-                  "mode": "multi",
-                  "sort": "desc"
-                }
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "unit": "currencyUSD",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "palette-classic"
-                  },
-                  "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "",
-                    "axisPlacement": "auto",
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "line",
-                    "fillOpacity": 10,
-                    "gradientMode": "none",
-                    "hideFrom": {
-                      "legend": false,
-                      "tooltip": false,
-                      "viz": false
-                    },
-                    "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 2,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "never",
-                    "showValues": false,
-                    "spanNulls": true,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "none"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
-                  },
-                  "decimals": 2
-                },
-                "overrides": [
-                  {
-                    "matcher": {
-                      "id": "byValue",
-                      "options": {
-                        "reducer": "max",
-                        "op": "lte",
-                        "value": 0
-                      }
-                    },
-                    "properties": [
-                      {
-                        "id": "custom.hideFrom",
-                        "value": {
-                          "legend": true,
-                          "tooltip": true,
-                          "viz": true
-                        }
-                      }
-                    ]
-                  }
-                ]
               }
             }
           }
@@ -2838,8 +1711,8 @@
             "spec": {
               "x": 0,
               "y": 0,
-              "width": 3,
-              "height": 8,
+              "width": 4,
+              "height": 6,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-1"
@@ -2849,166 +1722,23 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 3,
+              "x": 4,
               "y": 0,
-              "width": 4,
-              "height": 8,
+              "width": 5,
+              "height": 6,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-5"
+                "name": "panel-20"
               }
             }
           },
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 7,
+              "x": 9,
               "y": 0,
-              "width": 10,
-              "height": 5,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-6"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 17,
-              "y": 0,
-              "width": 7,
-              "height": 3,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-4"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 17,
-              "y": 3,
-              "width": 7,
-              "height": 18,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-15"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 7,
-              "y": 5,
-              "width": 10,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-8"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 8,
-              "width": 3,
-              "height": 5,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-3"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 3,
-              "y": 8,
-              "width": 4,
-              "height": 5,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-2"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 13,
-              "width": 7,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-12"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 7,
-              "y": 13,
-              "width": 10,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-11"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 21,
-              "width": 8,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-10"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 8,
-              "y": 21,
-              "width": 9,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-7"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 17,
-              "y": 21,
-              "width": 7,
-              "height": 8,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-9"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 29,
-              "width": 3,
-              "height": 12,
+              "width": 5,
+              "height": 6,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-16"
@@ -3018,23 +1748,23 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 3,
-              "y": 29,
-              "width": 9,
-              "height": 12,
+              "x": 14,
+              "y": 0,
+              "width": 10,
+              "height": 6,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-18"
+                "name": "panel-5"
               }
             }
           },
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 12,
-              "y": 29,
+              "x": 0,
+              "y": 6,
               "width": 12,
-              "height": 12,
+              "height": 9,
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-17"
@@ -3044,34 +1774,8 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 0,
-              "y": 41,
-              "width": 12,
-              "height": 13,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-14"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
               "x": 12,
-              "y": 41,
-              "width": 12,
-              "height": 13,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-13"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 12,
-              "y": 54,
+              "y": 6,
               "width": 12,
               "height": 9,
               "element": {
@@ -3083,13 +1787,65 @@
           {
             "kind": "GridLayoutItem",
             "spec": {
-              "x": 4,
-              "y": 54,
-              "width": 5,
-              "height": 6,
+              "x": 0,
+              "y": 15,
+              "width": 12,
+              "height": 9,
               "element": {
                 "kind": "ElementReference",
-                "name": "panel-20"
+                "name": "panel-18"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 12,
+              "y": 15,
+              "width": 12,
+              "height": 9,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-14"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 24,
+              "width": 8,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-8"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 8,
+              "y": 24,
+              "width": 8,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-7"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 16,
+              "y": 24,
+              "width": 8,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-10"
               }
             }
           }
