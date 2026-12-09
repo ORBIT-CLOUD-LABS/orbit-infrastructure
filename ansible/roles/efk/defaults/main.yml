@@ -172,6 +172,8 @@ efk_index_mappings:
             campaign_id: { type: keyword }    # 로그 key-value campaignId
             artifact_id: { type: keyword }    # 로그 key-value artifactId
             edge_id: { type: keyword }        # 로그 key-value edgeId
+            failure_reason: { type: keyword } # 로그 key-value failureReason. 업데이트 실패 사유 (DOWNLOAD_FAILED 등). 실패 결과에만 있음
+            failure_detail: { type: keyword } # 로그 key-value failureDetail. 차량이 보낸 실패 상세 (최대 500자, URL 쿼리는 서버가 ?****로 가림)
             error_type: { type: keyword }     # 예외 클래스 (error.type)
             error_message: { type: match_only_text }  # 예외 메시지 (error.message). 스택은 message 뒤에 붙음
 
