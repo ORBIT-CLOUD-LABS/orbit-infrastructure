@@ -2501,6 +2501,332 @@
             }
           }
         }
+      },
+      "panel-19": {
+        "kind": "Panel",
+        "spec": {
+          "id": 19,
+          "title": "Origin 첫 바이트 지연",
+          "description": "펌웨어 Origin 버킷이 요청을 받고 첫 바이트를 보내기까지 걸린 시간(S3 FirstByteLatency, 1분). 평균과 최대. Edge MISS가 Origin에서 받기 시작하는 데 걸리는 시간이라, 차량이 캐시 안 된 펌웨어를 받기 시작하는 지연에 더해진다",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "cloudwatch",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "cloudwatch"
+                      },
+                      "spec": {
+                        "queryMode": "Metrics",
+                        "region": "default",
+                        "namespace": "AWS/S3",
+                        "metricName": "FirstByteLatency",
+                        "dimensions": {
+                          "BucketName": "*",
+                          "FilterId": "EntireBucket"
+                        },
+                        "matchExact": true,
+                        "statistic": "Average",
+                        "period": "60",
+                        "metricQueryType": 0,
+                        "metricEditorMode": 0,
+                        "id": "",
+                        "expression": "",
+                        "label": "평균"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "cloudwatch",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "cloudwatch"
+                      },
+                      "spec": {
+                        "queryMode": "Metrics",
+                        "region": "default",
+                        "namespace": "AWS/S3",
+                        "metricName": "FirstByteLatency",
+                        "dimensions": {
+                          "BucketName": "*",
+                          "FilterId": "EntireBucket"
+                        },
+                        "matchExact": true,
+                        "statistic": "Maximum",
+                        "period": "60",
+                        "metricQueryType": 0,
+                        "metricEditorMode": 0,
+                        "id": "",
+                        "expression": "",
+                        "label": "최대"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "ms",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 10,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 2,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "decimals": 0
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-20": {
+        "kind": "Panel",
+        "spec": {
+          "id": 20,
+          "title": "Origin 오프로드율 (조회 기간)",
+          "description": "조회 기간 동안 CDN Edge가 내려준 다운로드(Traefik, Edge 서비스 2xx, CDN 클러스터 2개 합) 가운데 Origin(S3 GET)까지 가지 않은 비율. 1 - Origin GET ÷ Edge 다운로드. 다운로드가 없으면 비어 있다. Range로 나눠 받으면 조각마다 요청으로 센다",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "expr": "sum(increase(traefik_service_requests_total{service=~\"cdn-edge-(seoul|daejeon|busan)-http@kubernetes\",code=~\"2..\"}[$__range]))",
+                        "legendFormat": "Edge 다운로드",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": true
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "cloudwatch",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "cloudwatch"
+                      },
+                      "spec": {
+                        "queryMode": "Metrics",
+                        "region": "default",
+                        "namespace": "AWS/S3",
+                        "metricName": "GetRequests",
+                        "dimensions": {
+                          "BucketName": "*",
+                          "FilterId": "EntireBucket"
+                        },
+                        "matchExact": true,
+                        "statistic": "Sum",
+                        "period": "60",
+                        "metricQueryType": 0,
+                        "metricEditorMode": 0,
+                        "id": "",
+                        "expression": "",
+                        "label": "Origin GET"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": true
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "__expr__",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "__expr__"
+                      },
+                      "spec": {
+                        "type": "reduce",
+                        "expression": "B",
+                        "reducer": "sum",
+                        "settings": {
+                          "mode": "dropNN"
+                        }
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": true
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "__expr__",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "__expr__"
+                      },
+                      "spec": {
+                        "type": "math",
+                        "expression": "1 - $C / $A"
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "auto",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "red"
+                      },
+                      {
+                        "value": 0.5,
+                        "color": "orange"
+                      },
+                      {
+                        "value": 0.9,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "decimals": 1,
+                  "min": 0,
+                  "max": 1
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -2738,6 +3064,32 @@
               "element": {
                 "kind": "ElementReference",
                 "name": "panel-13"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 12,
+              "y": 54,
+              "width": 12,
+              "height": 9,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-19"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 4,
+              "y": 54,
+              "width": 5,
+              "height": 6,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-20"
               }
             }
           }
