@@ -72,6 +72,15 @@ resource "aws_db_parameter_group" "mysql8" {
     value = "1"
   }
 
+  # 최대 연결 수를 기본 공식({DBInstanceClassMemory/12582880}) 대신 고정한다. 인스턴스 클래스를 바꿔도 한도가 변하지 않고,
+  # Grafana 한도선(aws-overview.json RDS 연결 수, orbit-server.json DB 커넥션 수와 RDS 한도)과 같은 값을 유지한다.
+  # orbit-server 풀 최대 합(파드당 5 × HPA 최대 4 × OTA 클러스터 2 = 40)보다 넉넉하다. 바꾸면 위 두 대시보드의 150도 함께 고친다
+  parameter {
+    name         = "max_connections"
+    value        = "150"
+    apply_method = "immediate"
+  }
+
   tags = {
     Name      = "orbit-mysql84-tls"
     Component = "database"
