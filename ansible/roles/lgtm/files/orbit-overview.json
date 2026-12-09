@@ -46,6 +46,31 @@
           "iconColor": "orange",
           "name": "부하 시험"
         }
+      },
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "query": {
+            "kind": "DataQuery",
+            "group": "grafana",
+            "version": "v0",
+            "datasource": {
+              "name": "-- Grafana --"
+            },
+            "spec": {
+              "type": "tags",
+              "tags": [
+                "loadtest-pin"
+              ],
+              "matchAny": false,
+              "limit": 200
+            }
+          },
+          "enable": true,
+          "hide": false,
+          "iconColor": "purple",
+          "name": "부하 시험 핀"
+        }
       }
     ],
     "cursorSync": "Crosshair",
@@ -1881,12 +1906,136 @@
             }
           }
         }
+      },
+      "panel-18": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "orbit-loadtest 관리 앱이 남긴 부하 시험 구간(태그 loadtest) 목록이다. 하나를 누르면 대시보드 시간 범위가 그 구간의 시작~끝으로 바뀐다. 아직 진행 중인 시험은 끝이 정해지지 않아 시작 시각 한 점으로 이동한다. 원래 범위로 돌아가려면 시간 선택기의 뒤로(또는 브라우저 뒤로)를 쓴다.",
+          "id": 18,
+          "links": [],
+          "title": "부하 시험 구간",
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "annolist",
+            "version": "13.2.6",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "onlyFromThisDashboard": false,
+                "onlyInTimeRange": false,
+                "tags": [
+                  "loadtest"
+                ],
+                "limit": 20,
+                "showUser": false,
+                "showTime": true,
+                "showTags": true,
+                "navigateToPanel": false,
+                "navigateBefore": "0m",
+                "navigateAfter": "0m"
+              }
+            }
+          }
+        }
+      },
+      "panel-19": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "부하 시험 중 관리 앱에서 찍은 시점 핀(태그 loadtest-pin) 목록이다. 분류는 pin:point·pin:server·pin:cdn·pin:aws·pin:agent·pin:network 태그와 글 앞의 [SERVER] 같은 머리말로 보인다. 태그를 누르면 그 분류만 걸러 보고, 핀을 누르면 시간 범위가 그 시점 앞뒤 5분으로 바뀐다.",
+          "id": 19,
+          "links": [],
+          "title": "부하 시험 핀",
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "annolist",
+            "version": "13.2.6",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "onlyFromThisDashboard": false,
+                "onlyInTimeRange": false,
+                "tags": [
+                  "loadtest-pin"
+                ],
+                "limit": 50,
+                "showUser": false,
+                "showTime": true,
+                "showTags": true,
+                "navigateToPanel": false,
+                "navigateBefore": "5m",
+                "navigateAfter": "5m"
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
       "kind": "RowsLayout",
       "spec": {
         "rows": [
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "부하 시험 구간·핀",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 12,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-18"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 12,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-19"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
           {
             "kind": "RowsLayoutRow",
             "spec": {
