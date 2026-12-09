@@ -81,6 +81,22 @@ resource "aws_db_parameter_group" "mysql8" {
     apply_method = "immediate"
   }
 
+  # 슬로우 쿼리 로그. 콘솔에서 켜 둔 값을 코드로 옮긴 것이다. 빼면 terraform apply가 로그를 끈다
+  parameter {
+    name  = "slow_query_log"
+    value = "1"
+  }
+
+  parameter {
+    name  = "long_query_time"
+    value = "1"
+  }
+
+  parameter {
+    name  = "log_output"
+    value = "FILE"
+  }
+
   tags = {
     Name      = "orbit-mysql84-tls"
     Component = "database"
