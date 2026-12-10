@@ -153,3 +153,5 @@ table inet orbit_fw {
 		oifname $OUTER ip saddr @zone_nets ip daddr != @private_nets snat ip to {{ fw_outer_vip }}
 	}
 }
+
+# ORBIT #169 fw-2 배포 알림 검증
