@@ -95,7 +95,7 @@ def expire_attribution_cache(now):
 def digest(value):
     return value if isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) else "없음"
 
-async def dispatch(request_id):
+async def dispatch(request_id, agent_id):
     auth = aiohttp.BasicAuth(credentials["WAZUH_USERNAME"], credentials["WAZUH_PASSWORD"])
     async with aiohttp.ClientSession(
         connector=aiohttp.TCPConnector(ssl=TLS),
@@ -109,7 +109,7 @@ async def dispatch(request_id):
             token = (await response.json())["data"]["token"]
         async with session.put(
             API + "/active-response",
-            params={"agents_list": AGENT},
+            params={"agents_list": agent_id},
             headers={"Authorization": f"Bearer {token}"},
             json={
                 "command": "!fw-policy-response.py",
@@ -122,7 +122,7 @@ async def dispatch(request_id):
     data = payload["data"]
     return (
         payload["error"] == 0 and data["total_failed_items"] == 0
-        and data["affected_items"] == [AGENT]
+        and data["affected_items"] == [agent_id]
     )
 
 def detection_time(value):
@@ -136,9 +136,10 @@ def detection_time(value):
 
 
 class Approval(discord.ui.View):
-    def __init__(self, request_id, path, event, timestamp, source=None):
+    def __init__(self, request_id, agent_id, path, event, timestamp, source=None):
         super().__init__(timeout=300)
         self.request_id = request_id
+        self.agent_id = agent_id
         self.message = None
         self.source = source
         self.last_embed = None
@@ -147,7 +148,7 @@ class Approval(discord.ui.View):
         event_label = {"modified": "수정됨", "deleted": "삭제됨"}[event]
         self.summary = (
             f"`{path}`\n\n"
-            f"**대상** {HOSTS[source['agent_id']] if source else 'fw-1'} (`{source['agent_id'] if source else AGENT}`) · **이벤트** {event_label}\n"
+            f"**대상** {HOSTS[self.agent_id]} (`{self.agent_id}`) · **이벤트** {event_label}\n"
             f"**감지 시각** {detection_time(timestamp)}\n"
             f"**요청 ID** `{request_id}`"
         )
@@ -213,7 +214,7 @@ class Approval(discord.ui.View):
                 view=self,
             )
         try:
-            sent = await dispatch(self.request_id)
+            sent = await dispatch(self.request_id, self.agent_id)
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, KeyError):
             sent = False
         async with lock:
@@ -265,10 +266,10 @@ async def receive(request):
                     await view.message.edit(embed=embed)
                     view.last_embed = embed
         return web.Response(status=204)
-    if agent == AGENT and event.get("rule") == "100161":
+    if event.get("rule") == "100161":
         async with lock:
             view = requests.get(event.get("request_id"))
-            if view and view.state in {"dispatching", "sent", "unknown"}:
+            if view and view.agent_id == agent and view.state in {"dispatching", "sent", "unknown"}:
                 success = event.get("status") == "success"
                 file_state = {"present": "있음", "missing": "없음"}.get(
                     event.get("file_state"), "미확인"
@@ -302,19 +303,14 @@ async def receive(request):
         if key and key in changes:
             return web.Response(status=204)
         source = event if path == POLICY else None
-        view = Approval(uuid4().hex, path, event["event"], event.get("timestamp"), source)
-        can_investigate = agent == AGENT
-        status = (
-            "⏳ **승인 대기** · 승인하면 현재 설정 파일과 적용 룰셋을 조회합니다."
-            if can_investigate else "이 Agent의 승인 기반 조사는 설정 전입니다."
-        )
+        view = Approval(uuid4().hex, agent, path, event["event"], event.get("timestamp"), source)
+        status = "⏳ **승인 대기** · 승인하면 현재 설정 파일과 적용 룰셋을 조회합니다."
         view.message = await channel.send(
             embed=view.card(status),
-            view=view if can_investigate else None,
+            view=view,
             allowed_mentions=discord.AllowedMentions.none(),
         )
-        if can_investigate:
-            requests[view.request_id] = view
+        requests[view.request_id] = view
         if source and key:
             changes[key] = (now, view)
     return web.Response(status=204)

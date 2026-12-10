@@ -274,7 +274,7 @@
     - wazuh_agent_package.rc == 0
 
 - name: 지정 방화벽의 조사 기능 배포
-  when: inventory_hostname == 'fw-1'
+  when: inventory_hostname in ['fw-1', 'fw-2']
   tags:
     - never
     - fw_policy_response
