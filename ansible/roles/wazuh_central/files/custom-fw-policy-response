@@ -33,6 +33,7 @@ payload = {
     "file_sha256": data.get("file_sha256"),
     "ruleset_sha256": data.get("ruleset_sha256"),
     "error": data.get("error"),
+    "host": data.get("host"),
 }
 key = Path("/var/ossec/etc/fw-response-ingest-key").read_text().strip()
 if not key:
