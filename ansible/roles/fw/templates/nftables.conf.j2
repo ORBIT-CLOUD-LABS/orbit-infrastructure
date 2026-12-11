@@ -153,4 +153,3 @@ table inet orbit_fw {
 		oifname $OUTER ip saddr @zone_nets ip daddr != @private_nets snat ip to {{ fw_outer_vip }}
 	}
 }
-
