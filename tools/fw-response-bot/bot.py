@@ -4,6 +4,7 @@ import json
 import os
 import re
 import ssl
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -30,11 +31,71 @@ if not KEY or not re.fullmatch(r"[0-9]{3,}", AGENT) or not API.startswith("https
 TLS = ssl.create_default_context(cafile=os.environ["WAZUH_CA_FILE"])
 requests = {}
 lock = asyncio.Lock()
+POLICY = "/etc/nftables.conf"
+HOSTS = {AGENT: "fw-1", "011": "fw-2"}
+RECHECK_SECONDS = 600
+deployments = {}
+changes = {}
+
+
+def utc_time(value):
+    try:
+        parsed = datetime.fromisoformat(str(value))
+        return parsed if parsed.tzinfo is not None else None
+    except ValueError:
+        return None
+
+
+def audit_value(event, *keys):
+    value = event.get("audit")
+    for key in keys:
+        value = value.get(key) if isinstance(value, dict) else None
+    return str(value) if isinstance(value, (str, int)) else ""
+
+
+def attribution(event):
+    detected = utc_time(event.get("timestamp"))
+    pid = audit_value(event, "process", "id")
+    sha = digest(event.get("sha256_after"))
+    matches = []
+    if detected and pid.isdecimal() and event.get("mode") == "whodata" and sha != "없음":
+        for (_, agent), (_, record) in deployments.items():
+            start = utc_time(record.get("write_started_at"))
+            end = utc_time(record.get("finished_at"))
+            if (
+                agent == event["agent_id"] and record.get("status") == "success"
+                and record.get("host") == HOSTS[agent]
+                and record.get("path") == event["path"]
+                and str(record.get("writer_pid")) == pid
+                and record.get("sha256_after") == sha
+                and start and end and start <= detected <= end + timedelta(seconds=5)
+            ):
+                matches.append(record)
+    if len(matches) == 1:
+        record = matches[0]
+        return f"✅ 정상 배포 · 실행 ID `{record['run_id']}` · 커밋 `{record['git_commit'][:12]}`"
+    login = audit_value(event, "login_user", "name")
+    process = audit_value(event, "process", "name")
+    if (
+        not matches and event.get("mode") == "whodata" and login
+        and audit_value(event, "process", "parent_name") == "/usr/bin/sudo"
+        and process in {"/usr/bin/tee", "/usr/bin/rm"}
+    ):
+        return "⚠️ 직접 수정 정황 · sudo 실행 계정과 파일 변경 프로세스 확인"
+    return "⏳ 판정 보류 · 일치하는 배포 기록 또는 변경 주체 확인 필요"
+
+
+def expire_attribution_cache(now):
+    for cache in (changes, deployments):
+        for key, (created, _) in list(cache.items()):
+            if now - created > RECHECK_SECONDS:
+                del cache[key]
+
 
 def digest(value):
     return value if isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) else "없음"
 
-async def dispatch(request_id):
+async def dispatch(request_id, agent_id):
     auth = aiohttp.BasicAuth(credentials["WAZUH_USERNAME"], credentials["WAZUH_PASSWORD"])
     async with aiohttp.ClientSession(
         connector=aiohttp.TCPConnector(ssl=TLS),
@@ -48,7 +109,7 @@ async def dispatch(request_id):
             token = (await response.json())["data"]["token"]
         async with session.put(
             API + "/active-response",
-            params={"agents_list": AGENT},
+            params={"agents_list": agent_id},
             headers={"Authorization": f"Bearer {token}"},
             json={
                 "command": "!fw-policy-response.py",
@@ -61,7 +122,7 @@ async def dispatch(request_id):
     data = payload["data"]
     return (
         payload["error"] == 0 and data["total_failed_items"] == 0
-        and data["affected_items"] == [AGENT]
+        and data["affected_items"] == [agent_id]
     )
 
 def detection_time(value):
@@ -75,16 +136,19 @@ def detection_time(value):
 
 
 class Approval(discord.ui.View):
-    def __init__(self, request_id, path, event, timestamp):
+    def __init__(self, request_id, agent_id, path, event, timestamp, source=None):
         super().__init__(timeout=300)
         self.request_id = request_id
+        self.agent_id = agent_id
         self.message = None
+        self.source = source
+        self.last_embed = None
         self.state = "pending"
         self.approver_id = None
         event_label = {"modified": "수정됨", "deleted": "삭제됨"}[event]
         self.summary = (
             f"`{path}`\n\n"
-            f"**대상** fw-1 (`{AGENT}`) · **이벤트** {event_label}\n"
+            f"**대상** {HOSTS[self.agent_id]} (`{self.agent_id}`) · **이벤트** {event_label}\n"
             f"**감지 시각** {detection_time(timestamp)}\n"
             f"**요청 ID** `{request_id}`"
         )
@@ -98,6 +162,16 @@ class Approval(discord.ui.View):
             description=description,
             color=color,
         )
+        if self.source:
+            embed.add_field(name="변경 출처", value=attribution(self.source), inline=False)
+            login = discord.utils.escape_markdown(audit_value(self.source, "login_user", "name")[:128])
+            process = discord.utils.escape_markdown(audit_value(self.source, "process", "name")[:256])
+            sha = digest(self.source.get("sha256_after"))
+            embed.add_field(
+                name="변경 근거",
+                value=f"로그인 계정 {login or '미확인'} · 프로세스 {process or '미확인'}\nSHA-256 `{sha}`",
+                inline=False,
+            )
         embed.add_field(name="조사 상태", value=status, inline=False)
         if result is not None:
             embed.add_field(
@@ -106,6 +180,7 @@ class Approval(discord.ui.View):
             embed.add_field(
                 name="적용 룰셋 SHA-256", value=f"`{digest(result.get('ruleset_sha256'))}`", inline=False
             )
+        self.last_embed = embed
         return embed
 
     async def on_timeout(self):
@@ -139,7 +214,7 @@ class Approval(discord.ui.View):
                 view=self,
             )
         try:
-            sent = await dispatch(self.request_id)
+            sent = await dispatch(self.request_id, self.agent_id)
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, KeyError):
             sent = False
         async with lock:
@@ -167,12 +242,34 @@ async def receive(request):
     if not hmac.compare_digest(request.headers.get("Authorization", ""), f"Bearer {KEY}"):
         raise web.HTTPUnauthorized()
     event = await request.json()
-    if event.get("agent_id") != AGENT:
+    agent = event.get("agent_id")
+    if agent not in HOSTS:
+        return web.Response(status=204)
+    if event.get("rule") == "100163":
+        if (
+            not re.fullmatch(r"[a-f0-9-]{36}", str(event.get("run_id", "")))
+            or not re.fullmatch(r"[a-f0-9]{40}", str(event.get("git_commit", "")))
+        ):
+            return web.Response(status=204)
+        async with lock:
+            now = time.monotonic()
+            expire_attribution_cache(now)
+            key = (event["run_id"], agent)
+            deployments[key] = (now, event)
+            for _, view in changes.values():
+                if view.source["agent_id"] != agent:
+                    continue
+                embed = view.last_embed.copy()
+                value = attribution(view.source)
+                if embed.fields[0].value != value:
+                    embed.set_field_at(0, name="변경 출처", value=value, inline=False)
+                    await view.message.edit(embed=embed)
+                    view.last_embed = embed
         return web.Response(status=204)
     if event.get("rule") == "100161":
         async with lock:
             view = requests.get(event.get("request_id"))
-            if view and view.state in {"dispatching", "sent", "unknown"}:
+            if view and view.agent_id == agent and view.state in {"dispatching", "sent", "unknown"}:
                 success = event.get("status") == "success"
                 file_state = {"present": "있음", "missing": "없음"}.get(
                     event.get("file_state"), "미확인"
@@ -185,9 +282,9 @@ async def receive(request):
                 view.state = "done"
         return web.Response(status=204)
     path = event.get("path")
-    if event.get("rule") == "100160" and path == "/etc/nftables.conf":
+    if event.get("rule") == "100160" and path == POLICY:
         pass
-    elif TEST and event.get("rule") == "100162" and path == "/var/lib/wazuh-fw-policy-test/probe.txt":
+    elif agent == AGENT and TEST and event.get("rule") == "100162" and path == "/var/lib/wazuh-fw-policy-test/probe.txt":
         pass
     else:
         return web.Response(status=204)
@@ -198,14 +295,24 @@ async def receive(request):
     channel = client.get_channel(CHANNEL)
     if channel is None or channel.guild.id != GUILD:
         raise web.HTTPServiceUnavailable()
-    request_id = uuid4().hex
-    view = Approval(request_id, path, event["event"], event.get("timestamp"))
-    view.message = await channel.send(
-        embed=view.card("⏳ **승인 대기** · 승인하면 현재 설정 파일과 적용 룰셋을 조회합니다."),
-        view=view,
-        allowed_mentions=discord.AllowedMentions.none(),
-    )
-    requests[request_id] = view
+    async with lock:
+        now = time.monotonic()
+        expire_attribution_cache(now)
+        event_id = event.get("event_id")
+        key = (agent, event_id) if isinstance(event_id, str) and event_id else None
+        if key and key in changes:
+            return web.Response(status=204)
+        source = event if path == POLICY else None
+        view = Approval(uuid4().hex, agent, path, event["event"], event.get("timestamp"), source)
+        status = "⏳ **승인 대기** · 승인하면 현재 설정 파일과 적용 룰셋을 조회합니다."
+        view.message = await channel.send(
+            embed=view.card(status),
+            view=view,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+        requests[view.request_id] = view
+        if source and key:
+            changes[key] = (now, view)
     return web.Response(status=204)
 
 class Bot(discord.Client):

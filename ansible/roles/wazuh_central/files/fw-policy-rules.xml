@@ -14,4 +14,9 @@
     <field name="file" type="pcre2">^/var/lib/wazuh-fw-policy-test/probe[.]txt$</field>
     <description>Firewall policy investigation test trigger</description>
   </rule>
+  <rule id="100163" level="7">
+    <decoded_as>json</decoded_as>
+    <field name="event_type" type="pcre2">^fw_policy_deploy$</field>
+    <description>Firewall policy deployment record</description>
+  </rule>
 </group>

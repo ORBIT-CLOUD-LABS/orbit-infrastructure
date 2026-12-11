@@ -96,7 +96,7 @@
     block: |
       <integration>
         <name>custom-fw-policy-response</name>
-        <rule_id>100160,100161,100162</rule_id>
+        <rule_id>100160,100161,100162,100163</rule_id>
         <alert_format>json</alert_format>
       </integration>
     backup: true
