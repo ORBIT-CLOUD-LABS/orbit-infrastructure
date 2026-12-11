@@ -24,11 +24,15 @@
   when: not ansible_check_mode   # 미리보기 첫 실행에서는 아직 설치되지 않음
 
 # 내부망 주소에만 붙임. astra는 와이파이에도 붙어 있음
-- name: 받는 주소
+# lgtm_node_exporter_hwmon_chip_exclude_by_host에 있는 호스트만 hwmon 장치를 뺌 (vesper 팬)
+- name: 받는 주소와 수집기 옵션
+  vars:
+    lgtm_ne_hwmon_exclude: "{{ lgtm_node_exporter_hwmon_chip_exclude_by_host[inventory_hostname] | default('') }}"
+    lgtm_ne_hwmon_arg: "{{ (' --collector.hwmon.chip-exclude=' ~ lgtm_ne_hwmon_exclude) if lgtm_ne_hwmon_exclude else '' }}"
   ansible.builtin.copy:
     content: |
       # Ansible managed (roles/lgtm)
-      ARGS="--web.listen-address={{ lan_ip }}:{{ lgtm_node_exporter_port }}"
+      ARGS="--web.listen-address={{ lan_ip }}:{{ lgtm_node_exporter_port }}{{ lgtm_ne_hwmon_arg }}"
     dest: /etc/default/prometheus-node-exporter
     owner: root
     group: root
