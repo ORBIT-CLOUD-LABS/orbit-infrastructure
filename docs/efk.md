@@ -121,18 +121,33 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 
 | 대시보드 (ID) | 데이터 뷰 | 패널 |
 | --- | --- | --- |
-| `[Infra] 호스트 로그` (`orbit-host-logs`) | `orbit-host` | 호스트별 로그량, SSH 로그인 실패(숫자·추이), warning 이상(추이·출처 상위), SSH 로그인 성공, sudo 사용, k3s·keepalived 경고, API VIP 전환, 네트워크 변경, 인프라 서비스 경고, 최근 warning 이상 로그. 필터: 클러스터, 호스트, 유닛 |
-| `[Service] k3s 로그·이벤트` (`orbit-k8s-logs`) | `orbit-k8s` | Pod 로그: 클러스터·네임스페이스별 로그량, 에러 로그 추이, 에러가 많은 Pod, stderr 추이, 로그가 많은 Pod, 최근 에러 로그. 이벤트: BackOff·FailedScheduling·Unhealthy·Evicted·FailedMount 건수, Warning 이벤트 추이·이유별·대상별, 최근 Warning 이벤트. 업데이트 실패: 실패 사유별 추이, 실패 상세 상위(실패 사유·건수·차량 수). 필터: 클러스터, 네임스페이스, 컨테이너, 캠페인 |
-| `[Service] CDN Edge 접근 로그` (`orbit-cdn-edge-logs`) | `orbit-k8s` | 요청 수, 5xx·4xx 비율, 캐시 HIT 비율, 거부 요청, 전송량, 상태 코드별·Edge별 요청, 캐시 결과, Edge별 현황(HIT·5xx 비율, 전송량), 거부·실패 이유, Origin 응답(Origin까지 간 요청), Origin 5xx(502·504·그 밖), 요청 처리 시간 p50·p95·p99, 요청 많은 경로(전송량·p95·p50), 4xx·5xx가 많은 경로, 최근 4xx·5xx 요청. 필터: 클러스터, Edge, 캐시, 메서드 |
+| `[Infra] 호스트 로그` (`orbit-host-logs`) | `orbit-host` | 호스트별 로그량, SSH 로그인 실패(숫자·추이), warning 이상(추이·출처 상위), SSH 로그인 성공, sudo 사용(실행 명령), k3s·keepalived 경고, etcd 지연 경고, API VIP를 가져간 노드(keepalived MASTER), API 확인 실패(keepalived FAULT), 네트워크 변경, 인프라 서비스 경고, 최근 warning 이상 로그. 필터: 클러스터, 호스트, 유닛 |
+| `[Service] k3s 로그·이벤트` (`orbit-k8s-logs`) | `orbit-k8s` | Pod 로그: 클러스터·네임스페이스별 로그량, 에러 로그 추이, 에러가 많은 Pod, 컨테이너별 경고·에러, 로그가 많은 Pod, 최근 에러 로그. 이벤트: BackOff·FailedScheduling·Unhealthy·Evicted·FailedMount 기록 수, Warning 이벤트 추이·이유별(최대 반복 횟수)·대상별, 최근 Warning 이벤트. 업데이트 실패: 실패 사유별 추이, 실패 상세 상위(실패 사유·건수·차량 수). 필터: 클러스터, 네임스페이스, 컨테이너, 캠페인 |
+| `[Service] CDN Edge 접근 로그` (`orbit-cdn-edge-logs`) | `orbit-k8s` | 요청 수, 5xx 비율, 4xx 비율(410 제외), 캐시 HIT 비율, 거부 요청, 전송량, 상태 코드별·Edge별 요청, 캐시 결과, Edge별 현황(HIT·5xx 비율, 전송량), 거부·실패 이유(클라이언트 끊김 499 포함), Origin 응답(Origin까지 간 요청), Origin 5xx(502·504·그 밖), 요청 처리 시간 p50·p95·p99, 요청 많은 경로(전송량·p95·p50), 4xx·5xx가 많은 경로, 최근 4xx·5xx 요청. 필터: 클러스터, Edge, 캐시, 메서드 |
 
 - 기본 시간 범위는 최근 24시간이다(보관 7일).
 - Pod 로그와 이벤트는 같은 인덱스에 있어 패널마다 `NOT kubernetes.event.reason : *`(Pod 로그)와 `kubernetes.event.reason : *`(이벤트)로 나눈다.
-- 에러 로그는 `level : "error"` 또는 `message`에 `ERROR`·`Exception`·`FATAL`이 있는 Pod 로그다. `level`은 지금 CDN Edge만 채운다(orbit-gitops#89). 서버 로그 파싱이 들어오면 키워드 조건을 줄인다.
+- 레벨이 들어간 패널은 `level` 필드를 먼저 본다(#187).
+  - 호스트 로그는 호스트 Fluent Bit이 모든 문서에 `level`을 채운다([로그 레벨](#로그-레벨-level)). warning 이상은 `level : ("warn" or "error")`다. journald PRIORITY는 서비스가 오류도 6(info)으로 남기는 경우가 많아 쓰지 않는다.
+  - Pod 로그는 orbit-server와 CDN Edge만 `level`을 채운다. 나머지는 본문의 레벨 표기로 찾는다. 에러는 `level=error`·`level=fatal`·`level=panic`·CoreDNS `ERROR plugin/errors`, 경고는 `level=warn`·`level=warning`을 더한다. 검색은 문장부호·대소문자를 무시해서 `level=error` 한 문구로 logfmt `level=ERROR`와 JSON `"level":"error"`가 같이 잡힌다.
+  - 단어 `ERROR`·`Exception`은 쓰지 않는다. Prometheus WARN 줄의 `Error on ingesting ...`과 orbit-server WARN 줄의 예외 이름이 에러로 잡혀, 에러 패널의 9할 이상이 경고였다. `level`이 있는 문서는 본문을 보지 않는다.
+  - `[WARN]`처럼 대괄호로만 레벨을 쓰는 로그(traefik 등)는 단어 warn과 구별할 수 없어 빠진다.
+- stderr는 Go 앱(Argo CD, Prometheus 등)이 일반 로그도 남겨 오류를 뜻하지 않는다. 그래서 stderr 패널 대신 컨테이너별 경고·에러를 둔다.
+- Kubernetes 이벤트 문서는 이벤트가 갱신될 때마다 그때까지의 누적 횟수(`kubernetes.event.count`)를 담아 새로 생긴다. 그래서 숫자 패널은 기록(문서) 수를 세고, 이유별 표는 횟수 합이 아니라 최대 반복 횟수를 보인다. 합하면 같은 반복이 여러 번 더해진다.
+- 호스트 대시보드 조건:
+  - k3s·keepalived 경고는 etcd의 느린 요청 경고(`apply request took too long`, `request stats`, `waiting for ReadIndex response took too long`, `ignored out-of-date read index response`)를 빼고, 이것만 etcd 지연 경고 패널에서 센다. 7일 15만 건 대부분이 cdn-main이라 같이 두면 다른 경고가 묻힌다.
+  - SSH 로그인 실패는 `sshd`의 `Certificate invalid`·`Failed password`·`Invalid user` 줄이다. 인증서 실패 한 번에 남는 `Connection closed ... [preauth]` 줄은 세지 않는다.
+  - sudo 사용은 실행 명령 줄(`COMMAND`)만 센다. PAM 세션 열기·닫기 줄은 빠진다.
+  - keepalived는 `Entering MASTER STATE`(VIP를 가져감)와 `Entering FAULT STATE`(API 확인 실패)를 나눠 센다.
+  - 인프라 서비스 경고에는 Elasticsearch 서버 로그 파일(`orbit-efk_server.json`)도 들어간다. 파일 로그는 `systemd.unit`이 없어 유닛 칸이 `(null)`로 나온다.
+  - 레벨 패널은 `fluent-bit.yml`을 적용한 뒤 들어온 로그부터 채워진다. 그 전 로그는 `level`이 없어 빠진다.
 - `message`는 검색만 되고 집계는 안 된다. SSH·keepalived 패널은 문구로 걸러 건수만 센다.
 - 업데이트 실패 패널은 orbit-server 업데이트 결과 로그 중 `parsed.server.failure_reason`이 있는 문서(실패)만 센다(#175). 차량 수는 `parsed.server.vehicle_id` 고유 수(근삿값)다. 실패 상세는 문자열 그대로 묶어서, 같은 원인이라도 URL의 Edge·차종·버전이 다르면 다른 줄로 나온다. 캠페인 필터로 좁혀 본다.
 - 캠페인 필터를 고르면 `campaign_id`가 없는 Pod 로그·이벤트 패널은 비어 보인다.
 - `cluster`, `kubernetes.event.*`는 템플릿 변경 뒤 인덱스(`*-2026.12.05`)부터 있다. 그 전 기간은 빈 칸으로 나온다. `parsed.server.failure_reason`·`failure_detail`도 템플릿을 적용한 다음 날 인덱스부터 집계된다.
 - CDN Edge 대시보드는 패널마다 `parsed.nginx.status : *`로 접근 로그만 센다. 같은 컨테이너의 Nginx 오류 로그는 `parsed.nginx`가 없어 빠진다(#174).
+- 4xx 비율은 410(`expired`·`revoked`)을 뺀다. 폐기·만료된 펌웨어를 정상적으로 거부한 것이라 거부 요청·거부·실패 이유에서 본다. 분모는 전체 접근 로그다.
+- 거부·실패 이유는 `reason` 값을 목록(`signature`, `expired`, `revoked`, `unknown_kid`, `method`, `origin_not_found`)으로 나눈다. orbit-cdn-edge에 새 값이 생기면 "그 밖의 이유"로 묶여 나오므로 생성기의 목록(`REASONS`)에 더한다. 499(응답 전에 클라이언트가 끊음)는 `reason`이 없어 "클라이언트 끊김 (499)"로 따로 센다. MISS 요청이 캐시 잠금을 오래 기다리다 끊긴 경우 등이다.
 - 캐시 HIT 비율의 분모는 `parsed.nginx.cache`가 있는 요청이다. 서명·만료·차단 등으로 거부된 요청은 캐시를 거치지 않아 빠진다.
 - 요청 처리 시간(`request_time`)은 응답을 다 보낼 때까지라 큰 펌웨어 파일은 전송 시간이 포함된다. 느린 순으로 뽑으면 큰 파일만 올라오므로 느린 경로 순위는 두지 않고, 요청 많은 경로의 p95·p50을 같은 경로끼리 비교한다.
 - Origin 5xx는 `upstream_status` 기준이다(Edge가 돌려준 `status`가 아님). 재시도하면 `502, 200`처럼 한 문자열로 와서 `*502*`처럼 와일드카드로 센다. 재시도해 성공한 요청도 502·504에 들어간다.
@@ -226,7 +241,24 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 
 - 처음 제외: Vault 감사 로그(Wazuh 연동 계획), astra의 PostgreSQL·Samba·Docker, `systemd-resolved`, 백업 작업. wazuh 스택 로그는 스택을 설치할 때 `roles/fluent_bit/defaults/main.yml`에 추가한다(lgtm은 #43에서 추가). astra에는 `orbit-gw-watch`가 없다(워커 노드에만 있어 k3s 쪽에서 수집).
 - journald 조건은 OR로 묶인다. 커널은 `_TRANSPORT=kernel`로 받고, PRIORITY 5~7은 버린다.
-- 보내는 필드는 `message`, `host.name`, `systemd.unit`, `syslog.identifier`, `syslog.priority`, `file.path`뿐이다. 나머지 journald 필드는 버린다.
+- 보내는 필드는 `message`, `level`, `host.name`, `systemd.unit`, `syslog.identifier`, `syslog.priority`, `file.path`뿐이다. 나머지 journald 필드는 버린다.
+
+### 로그 레벨 (`level`)
+
+Lua 필터 `/etc/fluent-bit/log_level.lua`(`roles/fluent_bit/files/log_level.lua`)가 모든 호스트 로그에 `level`을 채운다(#187). 많은 서비스가 오류도 journald PRIORITY 6(info)으로 남겨 레벨이 본문에만 있기 때문이다. 아래 순서로 처음 알아본 값을 쓴다.
+
+| 순서 | 출처 | 예 |
+| --- | --- | --- |
+| 1 | Elasticsearch 서버 로그 JSON의 `log.level` | `"log.level":"WARN"` |
+| 2 | klog 접두사 (k3s, kubelet 등) | `E1209 02:08:11.123 ...` |
+| 3 | Vault | `2026-12-09T02:08:11Z [ERROR] ...` |
+| 4 | Kibana | `[2026-12-09T02:08:11][WARN ][plugins] ...` |
+| 5 | 맨 앞 대문자 단어와 콜론 | `ERROR: ...` |
+| 6 | 본문의 logfmt `level=` 또는 JSON `"level":` 중 앞에 나온 것 | `level=warn msg=...`, `{"level":"error",...}` |
+| 7 | journald PRIORITY | 0~3 error, 4 warn, 5~6 info, 7 debug |
+
+- 값은 `debug`, `info`, `warn`, `error` 네 가지로 맞춘다. `warning`→`warn`, `err`·`fatal`·`panic`·`crit`·`alert`·`emerg`→`error`, `notice`→`info`, `trace`→`debug`. 알 수 없는 값은 다음 순서로 넘어간다.
+- 클러스터 VM의 노드 journald(`node.journal`)에도 같은 규칙을 넣는다(orbit-gitops#125).
 - 버퍼: `/var/lib/fluent-bit` (읽기 위치 DB와 파일 버퍼). 상한 512M, log만 64M. 재시도는 제한 없음. 상한에 닿으면 오래된 청크부터 버린다. 처음 시작할 때 이전 journal은 읽지 않는다.
 - 비밀번호는 `/etc/default/fluent-bit`(root `0600`) 환경 변수로만 넣는다. 설정 파일 `/etc/fluent-bit/fluent-bit.conf`에는 값이 없다.
 - 상태: 각 호스트 안에서 `curl -s http://127.0.0.1:2020/api/v1/health` → `ok`. 오류는 `sudo journalctl -u fluent-bit -n 50 --no-pager`.

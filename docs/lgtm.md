@@ -36,6 +36,8 @@ astra의 추가 지표는 `prometheus-node-exporter-collectors` 패키지의 타
 
 대상을 추가할 때는 `roles/lgtm/templates/prometheus.yml.j2`에 job을 더한다. node-exporter를 둘 호스트는 `lgtm_node_exporter_hosts`로 정한다.
 
+호스트별로 hwmon 수집기에서 장치를 뺄 수 있다(`lgtm_node_exporter_hwmon_chip_exclude_by_host`, chip 라벨 정규식, `--collector.hwmon.chip-exclude`). vesper는 팬 장치(`acpi_fan`, `0000:00:1f_0_pnp0c0b:00`)를 뺀다(#187). BIOS 버그로 팬 상태(ACPI `FAN0._FST`)를 읽을 때마다 실패해 커널이 오류 덤프를 남기는데, 긁는 간격(5초)마다 쌓여 하루 약 14만 줄이었다. 팬 속도(`node_hwmon_fan_rpm`)는 원래 읽히지 않아 빠지는 지표는 없고, 냉각 장치 지표(`node_cooling_device_*`)는 남는다.
+
 ### 클러스터에서 받는 지표
 
 클러스터 안 지표(파드, orbit-server, Traefik)는 metric이 긁지 않고, 클러스터마다 orbit-gitops의 Prometheus agent(namespace `monitoring`)가 모아 `http://10.10.30.2:9090/api/v1/write`로 보낸다. 모든 지표에 라벨 `cluster`가 붙는다. 수집 대상과 간격은 orbit-gitops `docs/monitoring.md`에서 관리한다.
