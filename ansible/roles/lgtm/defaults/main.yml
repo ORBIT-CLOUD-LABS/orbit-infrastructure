@@ -23,6 +23,11 @@ lgtm_node_exporter_hosts: "{{ groups['vm_hosts'] + groups['vms'] }}"   # 순서�
 # 이 호스트에는 Ubuntu의 추가 수집기도 둠. 타이머가 디스크(SMART, NVMe)와 apt 대기 업데이트 지표를 textfile로 씀
 # astra만: 가장 많은 VM의 디스크를 들고 있는 물리 디스크. VM은 가상 디스크라 뺌
 lgtm_node_exporter_collectors_hosts: [astra]
+# hwmon 수집기에서 뺄 장치 (호스트별, chip 라벨 정규식). 이 호스트만 --collector.hwmon.chip-exclude를 붙임
+# vesper 팬(acpi_fan): BIOS 버그로 팬 상태(ACPI FAN0._FST)를 읽을 때마다 실패하고 커널이 오류 덤프를 남김.
+# 수집 간격(5초)마다 덤프가 쌓여 하루 약 14만 줄이었음. 팬 속도는 원래 읽히지 않아 빠지는 지표 없음 (#187)
+lgtm_node_exporter_hwmon_chip_exclude_by_host:
+  vesper: '^0000:00:1f_0_pnp0c0b:00$'
 
 # 비밀값: Vault KV 인프라 구역. 없는 키는 처음 실행할 때 무작위로 만들어 저장 (efk role의 vault-secret.yml)
 lgtm_vault_path: "{{ hvault_kv_infra_prefix }}/lgtm"          # secret/orbit/infra/lgtm

@@ -79,6 +79,15 @@
       no_log: true
       notify: restart fluent-bit
 
+    - name: 로그 레벨 Lua
+      ansible.builtin.copy:
+        src: log_level.lua
+        dest: "{{ fluentbit_lua_path }}"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: restart fluent-bit
+
     - name: Fluent Bit 설정
       ansible.builtin.template:
         src: fluent-bit.conf.j2

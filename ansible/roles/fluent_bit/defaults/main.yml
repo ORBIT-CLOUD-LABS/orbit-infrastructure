@@ -55,5 +55,8 @@ fluentbit_files_by_host:
     # efk_cluster_name(orbit-efk)_server.json. Elasticsearch 서버 로그는 journald가 아니라 이 파일에만 남음
     - { path: "/var/log/elasticsearch/orbit-efk_server.json", db: elasticsearch, json: true }
 
+# 로그 레벨을 정하는 Lua (files/log_level.lua). orbit-gitops 클러스터 Fluent Bit 노드 journald와 같은 규칙 (orbit-gitops#125)
+fluentbit_lua_path: "{{ fluentbit_conf_dir }}/log_level.lua"
+
 # Elasticsearch로 보낼 필드 (efk role 인덱스 템플릿 이름). 나머지 journald 필드는 버림
-fluentbit_keep_keys: [message, host.name, systemd.unit, syslog.identifier, syslog.priority, file.path]
+fluentbit_keep_keys: [message, level, host.name, systemd.unit, syslog.identifier, syslog.priority, file.path]
