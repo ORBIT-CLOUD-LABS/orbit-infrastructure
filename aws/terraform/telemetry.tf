@@ -352,7 +352,7 @@ resource "aws_lambda_permission" "telemetry_processor_s3" {
 }
 
 # ---------------------------------------------------------------------------
-# 적재: Firehose (Direct PUT → S3 raw/year=/month=/day=, 60초·1MiB 버퍼, 압축 없음)
+# 적재: Firehose (Direct PUT → S3 raw/year=/month=/day=, 60초·1MiB 버퍼, GZIP)
 # ---------------------------------------------------------------------------
 resource "aws_cloudwatch_log_group" "telemetry_firehose" {
   name = "/aws/kinesisfirehose/orbit-telemetry-stream"
@@ -487,7 +487,8 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
     error_output_prefix = "errors/!{firehose:error-output-type}/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/"
     buffering_size      = 1
     buffering_interval  = 60
-    compression_format  = "UNCOMPRESSED"
+    # Athena 는 .gz 확장자를 보고 자동으로 풀어 읽는다. 이전에 쌓인 비압축 파일도 그대로 함께 조회된다
+    compression_format  = "GZIP"
     custom_time_zone    = "UTC"
 
     cloudwatch_logging_options {
