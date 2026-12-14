@@ -1,0 +1,77 @@
+# 이미지 렌더러: Grafana /render 요청을 받아 headless Chrome으로 패널·대시보드를 PNG로 그림
+# 단독 실행 파일(GitHub Releases)은 브라우저를 담지 않아 Google Chrome을 따로 둠. Ubuntu noble의 chromium은 snap이라 쓰지 않음
+- name: Chrome 설치 때 apt 저장소를 따로 더하지 않게 (아래 저장소 파일과 겹치지 않도록)
+  ansible.builtin.copy:
+    content: |
+      # Ansible managed (roles/lgtm). 저장소는 /etc/apt/sources.list.d/google-chrome.list
+      repo_add_once="false"
+      repo_reenable_on_distupgrade="false"
+    dest: /etc/default/google-chrome
+    mode: "0644"
+
+- name: Google Chrome apt 저장소 키
+  ansible.builtin.get_url:
+    url: "{{ lgtm_chrome_repo_key_url }}"
+    dest: "{{ lgtm_chrome_keyring }}"
+    mode: "0644"
+
+- name: Google Chrome apt 저장소
+  ansible.builtin.apt_repository:
+    repo: "deb [arch=amd64 signed-by={{ lgtm_chrome_keyring }}] {{ lgtm_chrome_repo_url }} stable main"
+    filename: google-chrome
+    state: present
+  register: lgtm_chrome_repo
+
+# 미리보기에서 저장소를 처음 등록하면 apt가 패키지를 못 찾으므로 설치를 건너뜀
+- name: 설치와 버전 고정
+  when: not (ansible_check_mode and lgtm_chrome_repo is changed)
+  block:
+    # 저장소에는 최신 판만 있어 판을 지정하지 않음. 설치된 판에서 멈춤
+    # fonts-noto-cjk: 패널의 한글 제목·범례
+    - name: Google Chrome, 한글 글꼴
+      ansible.builtin.apt:
+        name: [google-chrome-stable, fonts-noto-cjk]
+        state: present
+        update_cache: true
+      notify: restart grafana-image-renderer
+
+    - name: apt upgrade로 Chrome 판이 바뀌지 않게 고정
+      ansible.builtin.dpkg_selections:
+        name: google-chrome-stable
+        selection: hold
+      when: not ansible_check_mode
+
+- name: 렌더러 실행 파일 {{ lgtm_renderer_version }}
+  ansible.builtin.get_url:
+    url: "{{ lgtm_renderer_url }}"
+    dest: "{{ lgtm_renderer_bin }}"
+    checksum: "{{ lgtm_renderer_checksum }}"
+    mode: "0755"
+  notify: restart grafana-image-renderer
+
+- name: 렌더러 토큰 (root만 읽음, systemd가 읽어 넘김)
+  ansible.builtin.copy:
+    content: |
+      AUTH_TOKEN={{ lgtm_secrets.grafana_renderer_token }}
+    dest: "{{ lgtm_renderer_env }}"
+    owner: root
+    group: root
+    mode: "0600"
+  diff: false
+  no_log: true
+  notify: restart grafana-image-renderer
+
+- name: 렌더러 서비스
+  ansible.builtin.template:
+    src: grafana-image-renderer.service.j2
+    dest: /etc/systemd/system/grafana-image-renderer.service
+    mode: "0644"
+  notify: restart grafana-image-renderer
+
+- name: 렌더러 켜기
+  ansible.builtin.systemd_service:
+    name: grafana-image-renderer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode

@@ -87,6 +87,26 @@
   failed_when: lgtm_dash.status != 200 or (lgtm_dash.json | length) < (lgtm_dashboards | length)
   no_log: true
 
+- name: 이미지 렌더러 상태
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ lgtm_renderer_port }}/healthz"
+  register: lgtm_renderer_health
+  retries: 12
+  delay: 5
+  until: lgtm_renderer_health.status == 200
+
+# Grafana → 렌더러 → Chrome이 다시 Grafana를 여는 전체 경로. 첫 대시보드를 작게 그려 PNG가 오는지
+- name: 대시보드를 PNG로 그리는지 ({{ lgtm_dash.json[0].title }})
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ lgtm_grafana_port }}/render/d/{{ lgtm_dash.json[0].uid }}/x?width=800&height=400&from=now-1h&to=now"
+    url_username: admin
+    url_password: "{{ lgtm_secrets.grafana_admin_password }}"
+    force_basic_auth: true
+    timeout: 90
+  register: lgtm_render
+  failed_when: lgtm_render.status != 200 or not (lgtm_render.content_type | default('')).startswith('image/png')
+  no_log: true
+
 # 방화벽: 허용한 곳에서는 열리고, 허용하지 않은 곳에서는 막히는지 (다른 호스트에서 접속해 봄)
 - name: astra에서 Grafana·Prometheus·Alertmanager 열림
   ansible.builtin.wait_for:

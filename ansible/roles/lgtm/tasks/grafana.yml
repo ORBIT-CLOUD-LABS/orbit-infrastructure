@@ -70,6 +70,18 @@
       no_log: true
       when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
 
+    - name: 렌더러 토큰 파일 (grafana 계정만 읽음)
+      ansible.builtin.copy:
+        content: "{{ lgtm_secrets.grafana_renderer_token }}\n"
+        dest: "{{ lgtm_grafana_renderer_token_file }}"
+        owner: root
+        group: grafana
+        mode: "0640"
+      diff: false
+      no_log: true
+      when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
+      notify: restart grafana
+
     - name: Grafana 설정
       ansible.builtin.template:
         src: grafana.ini.j2

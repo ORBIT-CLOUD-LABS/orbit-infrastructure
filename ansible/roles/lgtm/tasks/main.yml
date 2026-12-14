@@ -17,5 +17,10 @@
   ansible.builtin.include_tasks: alerting.yml
   when: lgtm_secrets_ready
 
+# Grafana 설정이 렌더러 주소를 가리키므로 먼저
+- name: 이미지 렌더러
+  ansible.builtin.include_tasks: renderer.yml
+  when: lgtm_secrets_ready
+
 - name: Grafana
   ansible.builtin.include_tasks: grafana.yml
