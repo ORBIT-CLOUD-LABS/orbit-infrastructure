@@ -517,7 +517,7 @@
         "spec": {
           "id": 107,
           "title": "vault",
-          "description": "",
+          "description": "디스크는 / 사용률",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -560,6 +560,26 @@
                       }
                     },
                     "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "(1 - node_filesystem_avail_bytes{job=\"node\",mountpoint=\"/\",fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{job=\"node\",mountpoint=\"/\",fstype!~\"tmpfs|overlay\"}) * 100 * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\",nodename=\"vault\"}[1d]))",
+                        "instant": true,
+                        "legendFormat": "디스크"
+                      }
+                    },
+                    "refId": "C",
                     "hidden": false
                   }
                 }
@@ -1723,7 +1743,7 @@
         "spec": {
           "id": 118,
           "title": "secure (wazuh)",
-          "description": "",
+          "description": "디스크는 / 사용률",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1766,6 +1786,26 @@
                       }
                     },
                     "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "(1 - node_filesystem_avail_bytes{job=\"node\",mountpoint=\"/\",fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{job=\"node\",mountpoint=\"/\",fstype!~\"tmpfs|overlay\"}) * 100 * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\",nodename=\"secure\"}[1d]))",
+                        "instant": true,
+                        "legendFormat": "디스크"
+                      }
+                    },
+                    "refId": "C",
                     "hidden": false
                   }
                 }
@@ -3988,7 +4028,7 @@
         "spec": {
           "id": 141,
           "title": "log (kibana)",
-          "description": "",
+          "description": "디스크는 / 사용률",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4031,6 +4071,26 @@
                       }
                     },
                     "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "(1 - node_filesystem_avail_bytes{job=\"node\",mountpoint=\"/\",fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{job=\"node\",mountpoint=\"/\",fstype!~\"tmpfs|overlay\"}) * 100 * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\",nodename=\"log\"}[1d]))",
+                        "instant": true,
+                        "legendFormat": "디스크"
+                      }
+                    },
+                    "refId": "C",
                     "hidden": false
                   }
                 }
@@ -4108,7 +4168,7 @@
         "spec": {
           "id": 142,
           "title": "metric (grafana)",
-          "description": "",
+          "description": "디스크는 / 사용률",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4151,6 +4211,26 @@
                       }
                     },
                     "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "(1 - node_filesystem_avail_bytes{job=\"node\",mountpoint=\"/\",fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{job=\"node\",mountpoint=\"/\",fstype!~\"tmpfs|overlay\"}) * 100 * on(instance) group_left(nodename) max by (instance, nodename) (max_over_time(node_uname_info{job=\"node\",nodename=\"metric\"}[1d]))",
+                        "instant": true,
+                        "legendFormat": "디스크"
+                      }
+                    },
+                    "refId": "C",
                     "hidden": false
                   }
                 }
