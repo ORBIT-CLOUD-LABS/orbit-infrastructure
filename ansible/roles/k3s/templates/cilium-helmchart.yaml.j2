@@ -28,8 +28,8 @@ spec:
       replicas: 2
     tls:
       ca:
-        cert: {{ hostvars[groups['k3s'][0]].k3s_cilium_ca.crt | b64encode }}
-        key: {{ hostvars[groups['k3s'][0]].k3s_cilium_ca.key | b64encode }}
+        cert: {{ hostvars[k3s_cluster_hosts[0]].k3s_cilium_ca.crt | b64encode }}
+        key: {{ hostvars[k3s_cluster_hosts[0]].k3s_cilium_ca.key | b64encode }}
     hubble:
       relay:
         enabled: true

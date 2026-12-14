@@ -11,7 +11,7 @@
   ansible.builtin.assert:
     that:
       - hostvars[k3s_cluster_hosts[0]].k3s_token is defined
-      - hostvars[groups['k3s'][0]].k3s_cilium_ca is defined
+      - hostvars[k3s_cluster_hosts[0]].k3s_cilium_ca is defined
     fail_msg: "join 토큰이나 Cilium CA를 Vault에서 읽지 않았음. playbooks/cluster.yml은 비밀값 단계부터 순서대로 실행함"
     quiet: true
 
