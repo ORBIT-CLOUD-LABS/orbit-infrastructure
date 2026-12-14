@@ -74,3 +74,8 @@
     state: started
     daemon_reload: true
   when: not ansible_check_mode
+
+# keepalived 쌍은 VIP 보유 여부도 textfile로 냄
+- name: VIP 보유 여부 (fw, rp 쌍, 클러스터 server)
+  ansible.builtin.include_tasks: vip-state.yml
+  when: inventory_hostname in groups['fw'] + groups['rp_core'] + groups['rp_ota'] + groups['rp_cdn'] + groups['k3s']

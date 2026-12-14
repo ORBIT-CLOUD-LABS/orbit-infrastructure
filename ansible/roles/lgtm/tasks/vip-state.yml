@@ -1,0 +1,79 @@
+# keepalived 쌍(fw, rp 쌍 3개, 클러스터 server 3대)에서 VIP를 지금 이 호스트가 가지고 있는지 5초마다 textfile로 냄
+# 지표 orbit_vip_owner{pair="..."} 1이면 가지고 있음, 0이면 없음. Grafana 구성도 기반 배치의 활성·대기 표시가 이 값을 씀 (docs/lgtm.md)
+# 쌍마다 VIP 하나만 봄. 한 인스턴스의 VIP는 함께 넘어가므로 하나로 충분함 (fw는 관리 구역 게이트웨이 .254, rp-core는 첫 VIP)
+- name: 확인할 VIP와 쌍 이름
+  ansible.builtin.set_fact:
+    lgtm_vip_check: >-
+      {%- if inventory_hostname in groups['fw'] -%}
+      {{ {'pair': 'fw', 'vip': lan_ip | regex_replace('\.[0-9]+$', '.254')} }}
+      {%- elif inventory_hostname in groups['k3s'] -%}
+      {{ {'pair': k3s_cluster_name, 'vip': k3s_vip} }}
+      {%- else -%}
+      {{ {'pair': (group_names | intersect(['rp_core', 'rp_ota', 'rp_cdn']) | first) | replace('_', '-'), 'vip': rproxy_vips[0]} }}
+      {%- endif -%}
+
+- name: textfile 폴더 (node-exporter 기본 경로)
+  ansible.builtin.file:
+    path: "{{ lgtm_node_exporter_textfile_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: VIP 확인 스크립트
+  ansible.builtin.copy:
+    content: |
+      #!/bin/sh
+      # Ansible managed (roles/lgtm). 이 호스트가 {{ lgtm_vip_check.pair }} VIP를 가지고 있으면 1
+      f={{ lgtm_node_exporter_textfile_dir }}/orbit_vip.prom
+      if ip -o -4 addr show | grep -q " inet {{ lgtm_vip_check.vip }}/"; then v=1; else v=0; fi
+      printf '# HELP orbit_vip_owner 1 if this host holds the keepalived VIP of the pair\n# TYPE orbit_vip_owner gauge\norbit_vip_owner{pair="%s"} %s\n' "{{ lgtm_vip_check.pair }}" "$v" > "$f.tmp"
+      mv "$f.tmp" "$f"
+    dest: /usr/local/sbin/orbit-vip-state.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: systemd 서비스와 타이머
+  ansible.builtin.copy:
+    content: "{{ item.content }}"
+    dest: "/etc/systemd/system/{{ item.name }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - name: orbit-vip-state.service
+      content: |
+        # Ansible managed (roles/lgtm)
+        [Unit]
+        Description=keepalived VIP 보유 여부를 node-exporter textfile로 기록
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/orbit-vip-state.sh
+        NoNewPrivileges=yes
+        ProtectSystem=strict
+        ReadWritePaths={{ lgtm_node_exporter_textfile_dir }}
+        PrivateTmp=yes
+    - name: orbit-vip-state.timer
+      content: |
+        # Ansible managed (roles/lgtm)
+        [Unit]
+        Description=keepalived VIP 보유 여부 기록 (5초마다)
+
+        [Timer]
+        OnBootSec=10s
+        OnUnitActiveSec=5s
+        AccuracySec=1s
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+  register: lgtm_vip_units
+
+- name: 타이머 켜기
+  ansible.builtin.systemd_service:
+    name: orbit-vip-state.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ lgtm_vip_units is changed }}"
+  when: not ansible_check_mode
