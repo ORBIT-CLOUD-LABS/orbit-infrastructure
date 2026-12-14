@@ -613,7 +613,7 @@ resource "aws_glue_catalog_table" "vehicle_telemetry" {
 
 # ---------------------------------------------------------------------------
 # 알림: SQS(이상 요약) → notifier Lambda → Discord
-# 이벤트 소스 매핑은 콘솔에서 꺼 둔(Disabled) 상태 그대로 옮긴다.
+# processor 는 실패·좌표 이탈·카나리 변경·펌웨어 폐기가 있는 배치에만 요약 1건을 보낸다.
 # ---------------------------------------------------------------------------
 resource "aws_sqs_queue" "telemetry_alert_dlq" {
   name                      = "orbit-telemetry-alert-dlq"
@@ -696,7 +696,8 @@ resource "aws_lambda_function" "telemetry_notifier" {
   handler       = "lambda_function.lambda_handler"
   architectures = ["x86_64"]
   memory_size   = 128
-  timeout       = 3
+  # Discord 요청 제한 시간(8초)보다 길게 둔다. 콘솔 기본값 3초는 응답이 늦으면 전송 중에 끊긴다
+  timeout       = 15
 
   filename         = data.archive_file.telemetry_notifier.output_path
   source_code_hash = data.archive_file.telemetry_notifier.output_base64sha256
@@ -720,5 +721,5 @@ resource "aws_lambda_event_source_mapping" "telemetry_notifier" {
   function_name                      = aws_lambda_function.telemetry_notifier.arn
   batch_size                         = 1
   maximum_batching_window_in_seconds = 0
-  enabled                            = false
+  enabled                            = true
 }
