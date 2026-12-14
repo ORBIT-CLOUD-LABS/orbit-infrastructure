@@ -329,9 +329,8 @@ resource "aws_lambda_function" "telemetry_processor" {
   environment {
     variables = {
       FIREHOSE_STREAM = aws_kinesis_firehose_delivery_stream.telemetry.name
-      # [콘솔 값 그대로] us-east-1 큐를 가리킨다. 위 IAM 정책은 서울 큐만 허용하고,
-      # notifier 는 서울 큐를 읽으므로 이 값은 잘못돼 있다 — 이관 후 별도 커밋에서 고친다.
-      ALERT_QUEUE_URL = "https://sqs.us-east-1.amazonaws.com/${local.account_id}/orbit-telemetry-alert-queue"
+      # notifier 가 읽는 서울 큐. IAM 정책(OrbitTelemetryProcessorPolicy)도 이 큐만 허용한다
+      ALERT_QUEUE_URL = aws_sqs_queue.telemetry_alert.url
     }
   }
 
