@@ -1,0 +1,51 @@
+---
+- name: 같은 이름의 Monitor 검색 및 배치
+  vars:
+    ota_monitor_api: "{{ ota_signature_indexer_url | regex_replace('/$', '') }}/_plugins/_alerting/monitors"
+    ota_monitor_name: "orbit-211-ota-signature-{{ ota_signature_type.key }}"
+    ota_monitor_credentials: "{{ ota_monitor_secret.json.data.data }}"
+  module_defaults:
+    ansible.builtin.uri:
+      url_username: "{{ ota_monitor_credentials.username }}"
+      url_password: "{{ ota_monitor_credentials.password }}"
+      force_basic_auth: true
+      ca_path: "{{ ota_signature_indexer_ca }}"
+      validate_certs: true
+      follow_redirects: none
+      use_netrc: false
+      use_proxy: false
+      body_format: json
+  block:
+    - name: 기존 Monitor 검색
+      ansible.builtin.uri:
+        url: "{{ ota_monitor_api }}/_search"
+        method: GET
+        body:
+          size: 200
+          query:
+            match_phrase:
+              monitor.name: "{{ ota_monitor_name }}"
+      register: ota_monitor_search
+      check_mode: false
+      changed_when: false
+      no_log: true
+
+    - name: 정확히 같은 이름의 Monitor 추출
+      ansible.builtin.set_fact:
+        ota_monitor_matches: "{{ ota_monitor_search.json.hits.hits | selectattr('_source.name', 'equalto', ota_monitor_name) | list }}"
+
+    - name: 정확히 같은 이름의 Monitor가 하나 이하인지 확인
+      ansible.builtin.assert:
+        that:
+          - ota_monitor_search.json.hits.hits | length < 200
+          - ota_monitor_matches | length <= 1
+
+    - name: Monitor 생성 또는 기존 ID에 갱신
+      ansible.builtin.uri:
+        url: "{{ ota_monitor_api ~ ('/' ~ ota_monitor_matches[0]._id if ota_monitor_matches else '') }}"
+        method: "{{ 'PUT' if ota_monitor_matches else 'POST' }}"
+        body: "{{ lookup('ansible.builtin.template', 'ota-signature-monitor.json.j2') | from_json }}"
+        status_code: [200, 201]
+      when: not ansible_check_mode
+      no_log: true
+      changed_when: true
