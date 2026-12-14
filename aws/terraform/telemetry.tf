@@ -620,12 +620,22 @@ resource "aws_sqs_queue" "telemetry_alert_dlq" {
   name                      = "orbit-telemetry-alert-dlq"
   message_retention_seconds = 345600
   sqs_managed_sse_enabled   = true
+
+  # 콘솔 큐는 1 MiB 로 만들어졌고 고정된 프로바이더(5.100)는 256 KiB 까지만 받는다. 줄어들지 않도록 이 값은 관리하지 않는다.
+  lifecycle {
+    ignore_changes = [max_message_size]
+  }
 }
 
 resource "aws_sqs_queue" "telemetry_alert" {
   name                      = "orbit-telemetry-alert-queue"
   message_retention_seconds = 345600
   sqs_managed_sse_enabled   = true
+
+  # 콘솔 큐는 1 MiB 로 만들어졌고 고정된 프로바이더(5.100)는 256 KiB 까지만 받는다. 줄어들지 않도록 이 값은 관리하지 않는다.
+  lifecycle {
+    ignore_changes = [max_message_size]
+  }
 
   redrive_policy = jsonencode({
     deadLetterTargetArn = aws_sqs_queue.telemetry_alert_dlq.arn
