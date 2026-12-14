@@ -64,6 +64,8 @@ metric이 긁는 것(node-exporter, Argo CD 등)과 Grafana 데이터 소스 간
 
 대시보드의 원본은 `roles/lgtm`의 JSON이다 (provisioning). 화면에서 고쳐 저장할 수 있지만(`allowUiUpdates: true`) 임시다. 저장한 내용은 Grafana DB에만 남고, 그 JSON 파일이 바뀌면(lgtm 적용으로 새 파일이 배치되면) 파일 내용으로 덮어쓴다. 남길 변경은 화면에서 JSON을 내보내 `roles/lgtm/files/`에 반영한다.
 
+`allowUiUpdates`를 바꾼 뒤에는 Grafana를 재시작해도 이미 올라간 대시보드에는 반영되지 않는다. Grafana는 파일 내용(체크섬)이 바뀌어 대시보드를 다시 불러올 때 대시보드마다 화면 저장 허용 표시(`grafana.app/managerAllowsEdits`)를 붙이기 때문이다. 바로 반영하려면 metric에서 대시보드 파일 끝에 빈 줄을 붙여(`echo | sudo tee -a /var/lib/grafana/dashboards/<파일>.json`) 다시 불러오게 한 뒤, lgtm을 다시 적용해 파일을 원래대로 돌린다.
+
 - 화면에서 만든 대시보드를 파일로 옮길 때는 내보낸 JSON의 UID를 그대로 쓴다. 그 경로가 다른 대시보드에 묶여 있지 않으면 Grafana가 같은 UID의 화면 대시보드를 파일 버전으로 가져간다.
 - 검증용 UID로 따로 프로비전하지 않는다. 같은 파일 경로에 다른 UID를 올렸다가 바꾸면 그 경로가 앞의 대시보드에 묶인 채 남아, 새 UID 저장이 거부되고(`failed to save dashboard ... A dashboard with the same uid already exists`) 앞의 대시보드는 화면에서 지울 수 없다. 이렇게 됐으면 metric에서 그 파일을 지워 Grafana가 묶음을 풀게 한 뒤(약 10초) lgtm을 다시 적용하고, 남은 검증용 대시보드를 화면에서 지운다. 배포 확인은 `--check --diff`, metric의 파일, Grafana 로그로 한다.
 - 적용 뒤에는 Grafana 로그에 대시보드 저장 오류가 없는지 확인한다 ([확인](#확인)).
