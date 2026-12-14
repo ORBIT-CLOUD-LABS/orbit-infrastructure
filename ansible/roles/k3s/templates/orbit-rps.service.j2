@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# 수신 패킷 처리(RPS)를 CPU {{ k3s_rps_cpus }}에 나눔. 부팅 때마다 NIC가 생긴 뒤 다시 씀 (docs/k3s.md)
+[Unit]
+Description=ORBIT RPS for {{ k3s_vrrp_iface }}
+BindsTo=sys-subsystem-net-devices-{{ k3s_vrrp_iface }}.device
+After=sys-subsystem-net-devices-{{ k3s_vrrp_iface }}.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'for f in /sys/class/net/{{ k3s_vrrp_iface }}/queues/rx-*/rps_cpus; do echo {{ k3s_rps_cpus }} > "$f"; done'
+
+[Install]
+WantedBy=multi-user.target

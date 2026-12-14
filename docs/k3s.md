@@ -74,6 +74,25 @@ ip -br addr show dev enp1s0      # 10.10.41.100이 붙어 있는 노드가 지�
 sudo journalctl -u keepalived -n 20
 ```
 
+## 수신 패킷 분산
+
+CDN 클러스터(`cdn_main`·`cdn_sub`)만 켠다(`k3s_rps_enabled: true`). VM NIC(virtio)의 수신 큐가 1개라 받은 패킷 처리(softirq)가 CPU0 하나에 몰린다. 12/9 부하 시험에서 `cdn-main-1`의 CPU0 softirq가 99.9%, 나머지 코어는 2~11%였고 패킷을 버리면서 다운로드 처리량이 떨어졌다.
+
+| 항목 | 값 |
+| --- | --- |
+| RPS | `/sys/class/net/enp1s0/queues/rx-*/rps_cpus`를 `e`(CPU1~3)로. 이 파일은 재부팅하면 0으로 돌아가므로 `orbit-rps.service`(oneshot)가 NIC가 생긴 뒤 매번 다시 씀 (`k3s_rps_cpus`) |
+| 수신 대기열 | `net.core.netdev_max_backlog` 1000 → 5000, `/etc/sysctl.d/90-orbit-netdev.conf` (`k3s_netdev_max_backlog`) |
+| 적용 | `cluster.yml`의 k3s role. k3s를 재시작하지 않음 |
+
+```bash
+cat /sys/class/net/enp1s0/queues/rx-*/rps_cpus     # e
+sysctl -n net.core.netdev_max_backlog              # 5000
+systemctl is-enabled orbit-rps                     # enabled
+grep -E "CPU|NET_RX" /proc/softirqs                # 부하 중 CPU1~3의 NET_RX도 늘어남
+```
+
+[커널 문서 Scaling in the Linux Networking Stack](https://docs.kernel.org/networking/scaling.html)
+
 ## 한 대가 멈췄을 때
 
 - `-1`을 멈추면 keepalived가 VIP를 `-2`로 넘긴다. kubeconfig, Vault TokenReview, rp-ota·rp-cdn은 VIP로 접속하므로 그대로 동작한다.
