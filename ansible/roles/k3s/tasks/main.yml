@@ -89,6 +89,10 @@
 - name: 클러스터 입구·API VIP (keepalived)
   ansible.builtin.include_tasks: keepalived.yml
 
+- name: 수신 패킷 처리 분산 (RPS, CDN 클러스터)
+  ansible.builtin.include_tasks: rps.yml
+  when: k3s_rps_enabled
+
 - name: kubeconfig를 astra로 (-1에서만, 서버 주소는 VIP)
   when: k3s_init and not ansible_check_mode
   block:
