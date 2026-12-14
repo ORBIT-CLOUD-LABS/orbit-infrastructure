@@ -129,9 +129,10 @@ resource "aws_db_instance" "orbit" {
   username = var.db_username
   password = var.db_password
 
-  db_subnet_group_name   = aws_db_subnet_group.orbit.name
-  vpc_security_group_ids = [aws_security_group.rds.id]
-  parameter_group_name   = aws_db_parameter_group.mysql8.name
+  db_subnet_group_name            = aws_db_subnet_group.orbit.name
+  vpc_security_group_ids          = [aws_security_group.rds.id]
+  parameter_group_name            = aws_db_parameter_group.mysql8.name
+  enabled_cloudwatch_logs_exports = ["error", "slowquery"]
 
   publicly_accessible     = false
   multi_az                = var.db_multi_az
