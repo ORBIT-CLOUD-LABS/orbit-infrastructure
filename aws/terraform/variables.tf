@@ -231,3 +231,19 @@ variable "dev_group_members" {
     error_message = "동일한 IAM 사용자를 admin_group_members와 dev_group_members에 중복 지정할 수 없습니다."
   }
 }
+
+# ---------------------------------------------------------------------------
+# 콘솔에서 옮겨 온 텔레메트리 Lambda 의 환경 변수 (telemetry.tf)
+# 값은 로컬 terraform.tfvars 에만 둔다. sensitive 값은 plan 출력에 가려지지만 state 에는 저장된다.
+# ---------------------------------------------------------------------------
+variable "telemetry_db_password" {
+  description = "텔레메트리 collector 가 쓰는 RDS 읽기 전용 계정(telemetry_ro) 비밀번호"
+  type        = string
+  sensitive   = true
+}
+
+variable "telemetry_discord_webhook_url" {
+  description = "텔레메트리 이상 요약을 보내는 Discord Webhook URL (orbit-telemetry-alert-notifier 의 DISCORD_WEBHOOK_URL)"
+  type        = string
+  sensitive   = true
+}

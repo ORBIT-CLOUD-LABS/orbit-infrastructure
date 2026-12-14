@@ -33,3 +33,7 @@ db_password       = "CHANGE_ME_STRONG_PASSWORD"
 # 4. 예산 및 VPN 터널 알람 수신 이메일
 budget_limit_usd   = "200"
 budget_alert_email = ""
+
+# 텔레메트리 Lambda 환경 변수 (콘솔 Lambda > 구성 > 환경 변수에서 현재 값을 복사)
+telemetry_db_password         = "CHANGE_ME_TELEMETRY_RO_PASSWORD"
+telemetry_discord_webhook_url = "CHANGE_ME_DISCORD_WEBHOOK_URL"

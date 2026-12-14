@@ -39,3 +39,7 @@ enable_security_baseline = true
 cloudtrail_bucket_name   = "orbit-cloudtrail-logs-prod"
 budget_limit_usd         = "100"
 budget_alert_email       = ""
+
+# 텔레메트리 Lambda 환경 변수 (콘솔 Lambda > 구성 > 환경 변수에서 현재 값을 복사)
+telemetry_db_password         = "CHANGE_ME_TELEMETRY_RO_PASSWORD"
+telemetry_discord_webhook_url = "CHANGE_ME_DISCORD_WEBHOOK_URL"
