@@ -29,6 +29,9 @@ Phase 2 AWS 저장소(S3, RDS) 및 사설 네트워크 구성을 기록한다.
 | `aws/terraform/network.tf` | `orbit-vpc`, 프라이빗 서브넷(`2a`, `2c`), Site-to-Site VPN, `S3`·`SSM` 인터페이스 엔드포인트, `admin-jump` EC2 |
 | `aws/terraform/rds.tf` | 사설 RDS for MySQL 8.4 LTS(`orbit-vehicle-mysql`), 파라미터 그룹(`require_secure_transport=1`), 최소 권한 보안 그룹 |
 | `aws/terraform/s3_iam.tf` | 기존/신규 계정 S3·IAM 분기, 펌웨어 버킷 `aws:SourceVpce` 정책, 서비스 최소 권한 정책 |
+| `aws/terraform/finops.tf` | 일일 비용 리포트 봇(`orbit-daily-finops-report`) Lambda·EventBridge 스케줄·실행 역할·로그 그룹 |
+| `aws/terraform/telemetry.tf` | 차량 텔레메트리 파이프라인(collector·processor·notifier Lambda, Firehose, S3 데이터 레이크, Glue 테이블, SQS) |
+| `aws/lambda/<함수 이름>/` | 위 Lambda 의 소스 코드 (`archive_file` 로 묶어 배포) |
 | `aws/terraform/governance_outputs.tf` | 보안·예산 기본선 리소스 및 연동 출력값(VPN 터널 주소·사전 공유 키 `sensitive` 처리) |
 | `aws/terraform/terraform.tfvars.example` | 로컬 `.tfvars` 작성용 예시 파일 (실제 `terraform.tfvars` 및 `.tfstate`는 `.gitignore`로 제외) |
 | `aws/iam/orbit-origin-backup-policy.json` | `orbit-origin-backup` 최소 권한 정책 정의 (`s3:DeleteObject` 포함) |
@@ -260,3 +263,19 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\orbit-aws-cutover-check.ps1 -Mode cleanup -Profile <기존-계정-프로파일>
    ```
+
+## 콘솔에서 옮겨 온 서버리스 리소스 (`finops.tf`, `telemetry.tf`)
+
+콘솔에서 먼저 만들어 검증한 비용봇과 텔레메트리 파이프라인을 `import` 블록(`imports_console.tf`)으로 state 에 편입했다. 새로 만들지 않고 콘솔 설정값을 그대로 코드로 옮겼으며, 콘솔이 붙인 이름(역할 접미사, 자동 생성 정책 이름, 보안 그룹 이름 `orbit-telemery-lambda-sg`)은 바꾸면 교체되므로 유지한다.
+
+| 묶음 | 흐름 |
+|---|---|
+| 비용봇 | EventBridge `orbit-daily-finops-9am-kst`(KST 07·10·13·16·19시) → `orbit-daily-finops-report` → Discord |
+| 텔레메트리 수집 | EventBridge `orbit-rds-telemetry-schedule`(10분) → `orbit-rds-telemetry-collector`(VPC 안, `telemetry_ro`) → S3 `landing/` |
+| 텔레메트리 정제·적재 | S3 이벤트 → `orbit-telemetry-processor` → Firehose `orbit-telemetry-stream` → S3 `raw/year=/month=/day=/` → Athena `orbit_telemetry.vehicle_telemetry` |
+| 이상 알림 | processor → SQS `orbit-telemetry-alert-queue`(DLQ 3회) → `orbit-telemetry-alert-notifier` → Discord (이벤트 소스 매핑 비활성) |
+
+- Lambda 환경 변수 중 Webhook URL·DB 비밀번호는 `sensitive` 변수로 받고 값은 로컬 `terraform.tfvars` 에만 둔다.
+- `orbit-pymysql-layer` 는 버전을 바꿀 수 없는 리소스라 데이터 소스로 참조만 한다.
+- collector 의 RDS(3306)·S3 엔드포인트(443) 인바운드와 엔드포인트 정책의 데이터 레이크 버킷은 `rds.tf`, `network.tf` 에 함께 선언한다.
+- 빌드 산출물(`aws/terraform/.build/`)은 커밋하지 않는다.
