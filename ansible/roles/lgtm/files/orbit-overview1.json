@@ -6917,8 +6917,8 @@
         "kind": "Panel",
         "spec": {
           "id": 216,
-          "title": "서비스별 현황",
-          "description": "orbit-server(ota namespace)와 CDN Edge(cdn namespace)를 클러스터마다 한 줄로 본다. Running 파드 수, 파드 CPU 합(코어)·메모리 합(working set), 초당 요청 수(orbit-server는 /actuator 뺀 API 요청, CDN Edge는 Traefik이 Edge로 넘긴 요청, 헬스체크 제외), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균",
+          "title": "OTA(M) 클러스터 사용률",
+          "description": "OTA(M) 클러스터 노드 3대의 allocatable 합 대비 모든 컨테이너 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -6935,9 +6935,8 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(count by (cluster) (kube_pod_status_phase{phase=\"Running\",namespace=\"ota\",pod=~\"orbit-server-.+\"} == 1), \"svc\", \"orbit-server\", \"\", \"\") or label_replace(count by (cluster) (kube_pod_status_phase{phase=\"Running\",namespace=\"cdn\",pod=~\"cdn-edge-.+\"} == 1), \"svc\", \"CDN Edge\", \"\", \"\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "legendFormat": "",
-                        "format": "table",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-main\",container!=\"\"}[2m])) / sum (kube_node_status_allocatable{cluster=\"ota-main\",resource=\"cpu\"}) * 100",
+                        "legendFormat": "CPU",
                         "instant": true
                       }
                     },
@@ -6956,9 +6955,128 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (rate(container_cpu_usage_seconds_total{container!=\"\",namespace=\"ota\",pod=~\"orbit-server-.+\"}[2m])), \"svc\", \"orbit-server\", \"\", \"\") or label_replace(sum by (cluster) (rate(container_cpu_usage_seconds_total{container!=\"\",namespace=\"cdn\",pod=~\"cdn-edge-.+\"}[2m])), \"svc\", \"CDN Edge\", \"\", \"\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "legendFormat": "",
-                        "format": "table",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-main\",container!=\"\"}) / sum (kube_node_status_allocatable{cluster=\"ota-main\",resource=\"memory\"}) * 100",
+                        "legendFormat": "메모리",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "gauge",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "barShape": "flat",
+                "barWidthFactor": 0.5,
+                "effects": {
+                  "barGlow": false,
+                  "centerGlow": false,
+                  "gradient": false
+                },
+                "endpointMarker": "point",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "orientation": "vertical",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "segmentCount": 1,
+                "segmentSpacing": 0.3,
+                "shape": "gauge",
+                "showThresholdLabels": false,
+                "showThresholdMarkers": false,
+                "sizing": "auto",
+                "sparkline": false,
+                "textMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "decimals": 0,
+                  "min": 0,
+                  "max": 100,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 70,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 85,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "noValue": "-"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-217": {
+        "kind": "Panel",
+        "spec": {
+          "id": 217,
+          "title": "OTA(M) 클러스터 사용 / 한도",
+          "description": "OTA(M) 클러스터에서 지금 쓰는 양과 쓸 수 있는 양(노드 allocatable 합). CPU는 코어",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-main\",container!=\"\"}[2m]))",
+                        "legendFormat": "CPU 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_node_status_allocatable{cluster=\"ota-main\",resource=\"cpu\"})",
+                        "legendFormat": "CPU 한도",
                         "instant": true
                       }
                     },
@@ -6977,9 +7095,8 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (container_memory_working_set_bytes{container!=\"\",namespace=\"ota\",pod=~\"orbit-server-.+\"}), \"svc\", \"orbit-server\", \"\", \"\") or label_replace(sum by (cluster) (container_memory_working_set_bytes{container!=\"\",namespace=\"cdn\",pod=~\"cdn-edge-.+\"}), \"svc\", \"CDN Edge\", \"\", \"\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "legendFormat": "",
-                        "format": "table",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-main\",container!=\"\"})",
+                        "legendFormat": "메모리 사용",
                         "instant": true
                       }
                     },
@@ -6998,9 +7115,329 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"}[2m])), \"svc\", \"orbit-server\", \"\", \"\") or label_replace(sum by (cluster) (rate(traefik_service_requests_total{service=~\"cdn-edge-.*-http@kubernetes\",service!~\".*-health-.*\"}[2m])), \"svc\", \"CDN Edge\", \"\", \"\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "legendFormat": "",
-                        "format": "table",
+                        "expr": "sum (kube_node_status_allocatable{cluster=\"ota-main\",resource=\"memory\"})",
+                        "legendFormat": "메모리 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "textMode": "value_and_name",
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "wideLayout": true,
+                "showPercentChange": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "-",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "text"
+                      }
+                    ]
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-218": {
+        "kind": "Panel",
+        "spec": {
+          "id": 218,
+          "title": "OTA(M) orbit-server 사용률",
+          "description": "OTA(M)의 orbit-server 파드(ota namespace) limit 합 대비 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}[2m])) / sum (kube_pod_container_resource_limits{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"cpu\"}) * 100",
+                        "legendFormat": "CPU",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}) / sum (kube_pod_container_resource_limits{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"memory\"}) * 100",
+                        "legendFormat": "메모리",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "gauge",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "barShape": "flat",
+                "barWidthFactor": 0.5,
+                "effects": {
+                  "barGlow": false,
+                  "centerGlow": false,
+                  "gradient": false
+                },
+                "endpointMarker": "point",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "orientation": "vertical",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "segmentCount": 1,
+                "segmentSpacing": 0.3,
+                "shape": "gauge",
+                "showThresholdLabels": false,
+                "showThresholdMarkers": false,
+                "sizing": "auto",
+                "sparkline": false,
+                "textMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "decimals": 0,
+                  "min": 0,
+                  "max": 100,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 70,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 85,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "noValue": "-"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-219": {
+        "kind": "Panel",
+        "spec": {
+          "id": 219,
+          "title": "OTA(M) orbit-server 사용 / 한도",
+          "description": "OTA(M)의 orbit-server: Running 파드 수, CPU·메모리 사용과 한도(파드 limit 합), 초당 요청 수(/actuator를 뺀 API 요청), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "count (kube_pod_status_phase{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",phase=\"Running\"} == 1)",
+                        "legendFormat": "파드",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}[2m]))",
+                        "legendFormat": "CPU 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"cpu\"})",
+                        "legendFormat": "CPU 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"})",
+                        "legendFormat": "메모리 사용",
                         "instant": true
                       }
                     },
@@ -7019,121 +7456,111 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (rate(container_network_transmit_bytes_total{namespace=\"ota\",pod=~\"orbit-server-.+\"}[2m])) * 8, \"svc\", \"orbit-server\", \"\", \"\") or label_replace(sum by (cluster) (rate(container_network_transmit_bytes_total{namespace=\"cdn\",pod=~\"cdn-edge-.+\"}[2m])) * 8, \"svc\", \"CDN Edge\", \"\", \"\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
-                        "legendFormat": "",
-                        "format": "table",
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"memory\"})",
+                        "legendFormat": "메모리 한도",
                         "instant": true
                       }
                     },
                     "refId": "E",
                     "hidden": false
                   }
-                }
-              ],
-              "transformations": [
-                {
-                  "kind": "Transformation",
-                  "group": "merge",
-                  "spec": {
-                    "options": {}
-                  }
                 },
                 {
-                  "kind": "Transformation",
-                  "group": "organize",
+                  "kind": "PanelQuery",
                   "spec": {
-                    "options": {
-                      "excludeByName": {
-                        "Time": true
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
                       },
-                      "indexByName": {
-                        "svc": 0,
-                        "cluster": 1,
-                        "Value #A": 2,
-                        "Value #B": 3,
-                        "Value #C": 4,
-                        "Value #D": 5,
-                        "Value #E": 6
-                      },
-                      "renameByName": {
-                        "svc": "서비스",
-                        "cluster": "클러스터",
-                        "Value #A": "파드 수",
-                        "Value #B": "CPU(코어)",
-                        "Value #C": "메모리",
-                        "Value #D": "요청/초",
-                        "Value #E": "송신 처리량"
+                      "spec": {
+                        "expr": "sum (rate(http_server_requests_seconds_count{job=\"orbit-server\",cluster=\"ota-main\",uri!~\"/actuator.*\"}[2m]))",
+                        "legendFormat": "요청/초",
+                        "instant": true
                       }
-                    }
+                    },
+                    "refId": "F",
+                    "hidden": false
                   }
                 },
                 {
-                  "kind": "Transformation",
-                  "group": "sortBy",
+                  "kind": "PanelQuery",
                   "spec": {
-                    "options": {
-                      "sort": [
-                        {
-                          "field": "서비스",
-                          "desc": true
-                        }
-                      ]
-                    }
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_network_transmit_bytes_total{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\"}[2m])) * 8",
+                        "legendFormat": "송신",
+                        "instant": true
+                      }
+                    },
+                    "refId": "G",
+                    "hidden": false
                   }
                 }
               ],
+              "transformations": [],
               "queryOptions": {}
             }
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "table",
+            "group": "stat",
             "version": "13.2.6",
             "spec": {
               "options": {
-                "showHeader": true,
-                "cellHeight": "sm",
-                "footer": {
-                  "show": false,
-                  "reducer": [
-                    "sum"
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
                   ],
-                  "countRows": false,
-                  "fields": ""
-                }
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "textMode": "value_and_name",
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "wideLayout": true,
+                "showPercentChange": false
               },
               "fieldConfig": {
                 "defaults": {
-                  "custom": {
-                    "align": "auto",
-                    "cellOptions": {
-                      "type": "auto"
-                    },
-                    "inspect": false
-                  },
-                  "noValue": "-"
+                  "noValue": "-",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "text"
+                      }
+                    ]
+                  }
                 },
                 "overrides": [
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "파드 수"
+                      "options": "파드"
                     },
                     "properties": [
                       {
                         "id": "decimals",
                         "value": 0
-                      },
-                      {
-                        "id": "custom.align",
-                        "value": "center"
                       }
                     ]
                   },
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "CPU(코어)"
+                      "options": "CPU 사용"
                     },
                     "properties": [
                       {
@@ -7142,14 +7569,30 @@
                       },
                       {
                         "id": "decimals",
-                        "value": 2
+                        "value": 1
                       }
                     ]
                   },
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "메모리"
+                      "options": "CPU 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 사용"
                     },
                     "properties": [
                       {
@@ -7158,7 +7601,23 @@
                       },
                       {
                         "id": "decimals",
-                        "value": 0
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
                       }
                     ]
                   },
@@ -7181,7 +7640,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "송신 처리량"
+                      "options": "송신"
                     },
                     "properties": [
                       {
@@ -7200,10 +7659,2248 @@
           }
         }
       },
-      "panel-217": {
+      "panel-220": {
         "kind": "Panel",
         "spec": {
-          "id": 217,
+          "id": 220,
+          "title": "OTA(S) 클러스터 사용률",
+          "description": "OTA(S) 클러스터 노드 3대의 allocatable 합 대비 모든 컨테이너 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-sub\",container!=\"\"}[2m])) / sum (kube_node_status_allocatable{cluster=\"ota-sub\",resource=\"cpu\"}) * 100",
+                        "legendFormat": "CPU",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-sub\",container!=\"\"}) / sum (kube_node_status_allocatable{cluster=\"ota-sub\",resource=\"memory\"}) * 100",
+                        "legendFormat": "메모리",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "gauge",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "barShape": "flat",
+                "barWidthFactor": 0.5,
+                "effects": {
+                  "barGlow": false,
+                  "centerGlow": false,
+                  "gradient": false
+                },
+                "endpointMarker": "point",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "orientation": "vertical",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "segmentCount": 1,
+                "segmentSpacing": 0.3,
+                "shape": "gauge",
+                "showThresholdLabels": false,
+                "showThresholdMarkers": false,
+                "sizing": "auto",
+                "sparkline": false,
+                "textMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "decimals": 0,
+                  "min": 0,
+                  "max": 100,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 70,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 85,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "noValue": "-"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-221": {
+        "kind": "Panel",
+        "spec": {
+          "id": 221,
+          "title": "OTA(S) 클러스터 사용 / 한도",
+          "description": "OTA(S) 클러스터에서 지금 쓰는 양과 쓸 수 있는 양(노드 allocatable 합). CPU는 코어",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-sub\",container!=\"\"}[2m]))",
+                        "legendFormat": "CPU 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_node_status_allocatable{cluster=\"ota-sub\",resource=\"cpu\"})",
+                        "legendFormat": "CPU 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-sub\",container!=\"\"})",
+                        "legendFormat": "메모리 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_node_status_allocatable{cluster=\"ota-sub\",resource=\"memory\"})",
+                        "legendFormat": "메모리 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "textMode": "value_and_name",
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "wideLayout": true,
+                "showPercentChange": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "-",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "text"
+                      }
+                    ]
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-222": {
+        "kind": "Panel",
+        "spec": {
+          "id": 222,
+          "title": "OTA(S) orbit-server 사용률",
+          "description": "OTA(S)의 orbit-server 파드(ota namespace) limit 합 대비 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}[2m])) / sum (kube_pod_container_resource_limits{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"cpu\"}) * 100",
+                        "legendFormat": "CPU",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}) / sum (kube_pod_container_resource_limits{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"memory\"}) * 100",
+                        "legendFormat": "메모리",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "gauge",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "barShape": "flat",
+                "barWidthFactor": 0.5,
+                "effects": {
+                  "barGlow": false,
+                  "centerGlow": false,
+                  "gradient": false
+                },
+                "endpointMarker": "point",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "orientation": "vertical",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "segmentCount": 1,
+                "segmentSpacing": 0.3,
+                "shape": "gauge",
+                "showThresholdLabels": false,
+                "showThresholdMarkers": false,
+                "sizing": "auto",
+                "sparkline": false,
+                "textMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "decimals": 0,
+                  "min": 0,
+                  "max": 100,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 70,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 85,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "noValue": "-"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-223": {
+        "kind": "Panel",
+        "spec": {
+          "id": 223,
+          "title": "OTA(S) orbit-server 사용 / 한도",
+          "description": "OTA(S)의 orbit-server: Running 파드 수, CPU·메모리 사용과 한도(파드 limit 합), 초당 요청 수(/actuator를 뺀 API 요청), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "count (kube_pod_status_phase{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",phase=\"Running\"} == 1)",
+                        "legendFormat": "파드",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}[2m]))",
+                        "legendFormat": "CPU 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"cpu\"})",
+                        "legendFormat": "CPU 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"})",
+                        "legendFormat": "메모리 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"memory\"})",
+                        "legendFormat": "메모리 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "E",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(http_server_requests_seconds_count{job=\"orbit-server\",cluster=\"ota-sub\",uri!~\"/actuator.*\"}[2m]))",
+                        "legendFormat": "요청/초",
+                        "instant": true
+                      }
+                    },
+                    "refId": "F",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_network_transmit_bytes_total{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\"}[2m])) * 8",
+                        "legendFormat": "송신",
+                        "instant": true
+                      }
+                    },
+                    "refId": "G",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "textMode": "value_and_name",
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "wideLayout": true,
+                "showPercentChange": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "-",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "text"
+                      }
+                    ]
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "파드"
+                    },
+                    "properties": [
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "요청/초"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "reqps"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "송신"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bps"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-224": {
+        "kind": "Panel",
+        "spec": {
+          "id": 224,
+          "title": "CDN(M) 클러스터 사용률",
+          "description": "CDN(M) 클러스터 노드 3대의 allocatable 합 대비 모든 컨테이너 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-main\",container!=\"\"}[2m])) / sum (kube_node_status_allocatable{cluster=\"cdn-main\",resource=\"cpu\"}) * 100",
+                        "legendFormat": "CPU",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-main\",container!=\"\"}) / sum (kube_node_status_allocatable{cluster=\"cdn-main\",resource=\"memory\"}) * 100",
+                        "legendFormat": "메모리",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "gauge",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "barShape": "flat",
+                "barWidthFactor": 0.5,
+                "effects": {
+                  "barGlow": false,
+                  "centerGlow": false,
+                  "gradient": false
+                },
+                "endpointMarker": "point",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "orientation": "vertical",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "segmentCount": 1,
+                "segmentSpacing": 0.3,
+                "shape": "gauge",
+                "showThresholdLabels": false,
+                "showThresholdMarkers": false,
+                "sizing": "auto",
+                "sparkline": false,
+                "textMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "decimals": 0,
+                  "min": 0,
+                  "max": 100,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 70,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 85,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "noValue": "-"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-225": {
+        "kind": "Panel",
+        "spec": {
+          "id": 225,
+          "title": "CDN(M) 클러스터 사용 / 한도",
+          "description": "CDN(M) 클러스터에서 지금 쓰는 양과 쓸 수 있는 양(노드 allocatable 합). CPU는 코어",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-main\",container!=\"\"}[2m]))",
+                        "legendFormat": "CPU 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_node_status_allocatable{cluster=\"cdn-main\",resource=\"cpu\"})",
+                        "legendFormat": "CPU 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-main\",container!=\"\"})",
+                        "legendFormat": "메모리 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_node_status_allocatable{cluster=\"cdn-main\",resource=\"memory\"})",
+                        "legendFormat": "메모리 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "textMode": "value_and_name",
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "wideLayout": true,
+                "showPercentChange": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "-",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "text"
+                      }
+                    ]
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-226": {
+        "kind": "Panel",
+        "spec": {
+          "id": 226,
+          "title": "CDN(M) CDN Edge 사용률",
+          "description": "CDN(M)의 CDN Edge 파드(cdn namespace) limit 합 대비 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}[2m])) / sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"cpu\"}) * 100",
+                        "legendFormat": "CPU",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}) / sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"memory\"}) * 100",
+                        "legendFormat": "메모리",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "gauge",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "barShape": "flat",
+                "barWidthFactor": 0.5,
+                "effects": {
+                  "barGlow": false,
+                  "centerGlow": false,
+                  "gradient": false
+                },
+                "endpointMarker": "point",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "orientation": "vertical",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "segmentCount": 1,
+                "segmentSpacing": 0.3,
+                "shape": "gauge",
+                "showThresholdLabels": false,
+                "showThresholdMarkers": false,
+                "sizing": "auto",
+                "sparkline": false,
+                "textMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "decimals": 0,
+                  "min": 0,
+                  "max": 100,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 70,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 85,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "noValue": "-"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-227": {
+        "kind": "Panel",
+        "spec": {
+          "id": 227,
+          "title": "CDN(M) CDN Edge 사용 / 한도",
+          "description": "CDN(M)의 CDN Edge: Running 파드 수, CPU·메모리 사용과 한도(파드 limit 합), 초당 요청 수(Traefik이 Edge로 넘긴 요청, 헬스체크 제외), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "count (kube_pod_status_phase{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",phase=\"Running\"} == 1)",
+                        "legendFormat": "파드",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}[2m]))",
+                        "legendFormat": "CPU 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"cpu\"})",
+                        "legendFormat": "CPU 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"})",
+                        "legendFormat": "메모리 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"memory\"})",
+                        "legendFormat": "메모리 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "E",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(traefik_service_requests_total{cluster=\"cdn-main\",service=~\"cdn-edge-.*-http@kubernetes\",service!~\".*-health-.*\"}[2m]))",
+                        "legendFormat": "요청/초",
+                        "instant": true
+                      }
+                    },
+                    "refId": "F",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_network_transmit_bytes_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\"}[2m])) * 8",
+                        "legendFormat": "송신",
+                        "instant": true
+                      }
+                    },
+                    "refId": "G",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "textMode": "value_and_name",
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "wideLayout": true,
+                "showPercentChange": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "-",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "text"
+                      }
+                    ]
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "파드"
+                    },
+                    "properties": [
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "요청/초"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "reqps"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "송신"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bps"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-228": {
+        "kind": "Panel",
+        "spec": {
+          "id": 228,
+          "title": "CDN(S) 클러스터 사용률",
+          "description": "CDN(S) 클러스터 노드 3대의 allocatable 합 대비 모든 컨테이너 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-sub\",container!=\"\"}[2m])) / sum (kube_node_status_allocatable{cluster=\"cdn-sub\",resource=\"cpu\"}) * 100",
+                        "legendFormat": "CPU",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-sub\",container!=\"\"}) / sum (kube_node_status_allocatable{cluster=\"cdn-sub\",resource=\"memory\"}) * 100",
+                        "legendFormat": "메모리",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "gauge",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "barShape": "flat",
+                "barWidthFactor": 0.5,
+                "effects": {
+                  "barGlow": false,
+                  "centerGlow": false,
+                  "gradient": false
+                },
+                "endpointMarker": "point",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "orientation": "vertical",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "segmentCount": 1,
+                "segmentSpacing": 0.3,
+                "shape": "gauge",
+                "showThresholdLabels": false,
+                "showThresholdMarkers": false,
+                "sizing": "auto",
+                "sparkline": false,
+                "textMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "decimals": 0,
+                  "min": 0,
+                  "max": 100,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 70,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 85,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "noValue": "-"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-229": {
+        "kind": "Panel",
+        "spec": {
+          "id": 229,
+          "title": "CDN(S) 클러스터 사용 / 한도",
+          "description": "CDN(S) 클러스터에서 지금 쓰는 양과 쓸 수 있는 양(노드 allocatable 합). CPU는 코어",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-sub\",container!=\"\"}[2m]))",
+                        "legendFormat": "CPU 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_node_status_allocatable{cluster=\"cdn-sub\",resource=\"cpu\"})",
+                        "legendFormat": "CPU 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-sub\",container!=\"\"})",
+                        "legendFormat": "메모리 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_node_status_allocatable{cluster=\"cdn-sub\",resource=\"memory\"})",
+                        "legendFormat": "메모리 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "textMode": "value_and_name",
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "wideLayout": true,
+                "showPercentChange": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "-",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "text"
+                      }
+                    ]
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-230": {
+        "kind": "Panel",
+        "spec": {
+          "id": 230,
+          "title": "CDN(S) CDN Edge 사용률",
+          "description": "CDN(S)의 CDN Edge 파드(cdn namespace) limit 합 대비 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}[2m])) / sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"cpu\"}) * 100",
+                        "legendFormat": "CPU",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}) / sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"memory\"}) * 100",
+                        "legendFormat": "메모리",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "gauge",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "barShape": "flat",
+                "barWidthFactor": 0.5,
+                "effects": {
+                  "barGlow": false,
+                  "centerGlow": false,
+                  "gradient": false
+                },
+                "endpointMarker": "point",
+                "minVizHeight": 75,
+                "minVizWidth": 75,
+                "orientation": "vertical",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "segmentCount": 1,
+                "segmentSpacing": 0.3,
+                "shape": "gauge",
+                "showThresholdLabels": false,
+                "showThresholdMarkers": false,
+                "sizing": "auto",
+                "sparkline": false,
+                "textMode": "auto"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percent",
+                  "decimals": 0,
+                  "min": 0,
+                  "max": 100,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 70,
+                        "color": "yellow"
+                      },
+                      {
+                        "value": 85,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "noValue": "-"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-231": {
+        "kind": "Panel",
+        "spec": {
+          "id": 231,
+          "title": "CDN(S) CDN Edge 사용 / 한도",
+          "description": "CDN(S)의 CDN Edge: Running 파드 수, CPU·메모리 사용과 한도(파드 limit 합), 초당 요청 수(Traefik이 Edge로 넘긴 요청, 헬스체크 제외), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "count (kube_pod_status_phase{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",phase=\"Running\"} == 1)",
+                        "legendFormat": "파드",
+                        "instant": true
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}[2m]))",
+                        "legendFormat": "CPU 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"cpu\"})",
+                        "legendFormat": "CPU 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"})",
+                        "legendFormat": "메모리 사용",
+                        "instant": true
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"memory\"})",
+                        "legendFormat": "메모리 한도",
+                        "instant": true
+                      }
+                    },
+                    "refId": "E",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(traefik_service_requests_total{cluster=\"cdn-sub\",service=~\"cdn-edge-.*-http@kubernetes\",service!~\".*-health-.*\"}[2m]))",
+                        "legendFormat": "요청/초",
+                        "instant": true
+                      }
+                    },
+                    "refId": "F",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds}"
+                      },
+                      "spec": {
+                        "expr": "sum (rate(container_network_transmit_bytes_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\"}[2m])) * 8",
+                        "legendFormat": "송신",
+                        "instant": true
+                      }
+                    },
+                    "refId": "G",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.2.6",
+            "spec": {
+              "options": {
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "orientation": "horizontal",
+                "textMode": "value_and_name",
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "wideLayout": true,
+                "showPercentChange": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "noValue": "-",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": null,
+                        "color": "text"
+                      }
+                    ]
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "파드"
+                    },
+                    "properties": [
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 사용"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "메모리 한도"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "요청/초"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "reqps"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "송신"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bps"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-232": {
+        "kind": "Panel",
+        "spec": {
+          "id": 232,
           "title": "서비스별 요청/초",
           "description": "orbit-server와 CDN Edge의 클러스터별 초당 요청 수(최근 2분 평균). orbit-server는 /actuator를 뺀 API 요청, CDN Edge는 Traefik이 Edge로 넘긴 요청(헬스체크 제외)",
           "links": [],
@@ -7271,10 +9968,10 @@
           }
         }
       },
-      "panel-218": {
+      "panel-233": {
         "kind": "Panel",
         "spec": {
-          "id": 218,
+          "id": 233,
           "title": "서비스별 송신 처리량",
           "description": "orbit-server와 CDN Edge 파드가 클러스터별로 내보낸 트래픽 합(bps, 최근 2분 평균). CDN Edge는 차량이 받는 펌웨어 다운로드 양에 가깝다",
           "links": [],
@@ -8085,8 +10782,8 @@
                                 "spec": {
                                   "x": 0,
                                   "y": 47,
-                                  "width": 16,
-                                  "height": 5,
+                                  "width": 4,
+                                  "height": 4,
                                   "element": {
                                     "kind": "ElementReference",
                                     "name": "panel-216"
@@ -8096,10 +10793,49 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
+                                  "x": 4,
+                                  "y": 47,
+                                  "width": 4,
+                                  "height": 4,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-220"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 8,
+                                  "y": 47,
+                                  "width": 4,
+                                  "height": 4,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-224"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 47,
+                                  "width": 4,
+                                  "height": 4,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-228"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
                                   "x": 0,
-                                  "y": 52,
-                                  "width": 8,
-                                  "height": 8,
+                                  "y": 51,
+                                  "width": 4,
+                                  "height": 3,
                                   "element": {
                                     "kind": "ElementReference",
                                     "name": "panel-217"
@@ -8109,13 +10845,169 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
+                                  "x": 4,
+                                  "y": 51,
+                                  "width": 4,
+                                  "height": 3,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-221"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
                                   "x": 8,
-                                  "y": 52,
+                                  "y": 51,
+                                  "width": 4,
+                                  "height": 3,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-225"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 51,
+                                  "width": 4,
+                                  "height": 3,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-229"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 54,
+                                  "width": 4,
+                                  "height": 4,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-218"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 4,
+                                  "y": 54,
+                                  "width": 4,
+                                  "height": 4,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-222"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 8,
+                                  "y": 54,
+                                  "width": 4,
+                                  "height": 4,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-226"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 54,
+                                  "width": 4,
+                                  "height": 4,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-230"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 58,
+                                  "width": 4,
+                                  "height": 5,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-219"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 4,
+                                  "y": 58,
+                                  "width": 4,
+                                  "height": 5,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-223"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 8,
+                                  "y": 58,
+                                  "width": 4,
+                                  "height": 5,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-227"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 58,
+                                  "width": 4,
+                                  "height": 5,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-231"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 63,
                                   "width": 8,
                                   "height": 8,
                                   "element": {
                                     "kind": "ElementReference",
-                                    "name": "panel-218"
+                                    "name": "panel-232"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 8,
+                                  "y": 63,
+                                  "width": 8,
+                                  "height": 8,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-233"
                                   }
                                 }
                               }
