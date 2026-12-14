@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.7"
+    }
   }
 
   # state는 S3에 둔다. 로컬 state로 plan하면 모든 리소스를 새로 만드는 결과가 나온다

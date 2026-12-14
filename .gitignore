@@ -13,3 +13,6 @@ override.tf.json
 *_override.tf.json
 .terraformrc
 terraform.rc
+
+# Lambda 배포 패키지 (archive_file 산출물)
+aws/terraform/.build/
