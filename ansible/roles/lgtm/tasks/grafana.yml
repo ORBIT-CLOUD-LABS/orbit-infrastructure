@@ -170,6 +170,16 @@
         mode: "0644"
       when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
 
+    # 서비스(CDN Edge, orbit-server, Traefik 등)를 골라 그 파드들의 CPU·쓰로틀링·메모리·네트워크를 본다
+    - name: "[Cluster] 서비스별 파드 대시보드 배치"
+      ansible.builtin.copy:
+        src: service-pods.json
+        dest: "{{ lgtm_dashboard_dir }}/service-pods.json"
+        owner: root
+        group: grafana
+        mode: "0644"
+      when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
+
     # CloudWatch 데이터 소스 (공개 API, 보는 동안에만 조회 요금)
     - name: "[Infra] AWS 현황 대시보드 배치"
       ansible.builtin.copy:
