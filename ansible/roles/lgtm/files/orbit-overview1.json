@@ -9024,7 +9024,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}[2m])) / sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"cpu\"}) * 100",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"}[2m])) / sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"cpu\"}) * 100",
                         "legendFormat": "CPU",
                         "instant": true
                       }
@@ -9044,7 +9044,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}) / sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"memory\"}) * 100",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"}) / sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"memory\"}) * 100",
                         "legendFormat": "메모리",
                         "instant": true
                       }
@@ -9144,7 +9144,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "count (kube_pod_status_phase{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",phase=\"Running\"} == 1)",
+                        "expr": "count (kube_pod_status_phase{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",phase=\"Running\"} == 1)",
                         "legendFormat": "파드",
                         "instant": true
                       }
@@ -9164,7 +9164,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}[2m]))",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"}[2m]))",
                         "legendFormat": "CPU 사용",
                         "instant": true
                       }
@@ -9184,7 +9184,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"cpu\"})",
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"cpu\"})",
                         "legendFormat": "CPU 한도",
                         "instant": true
                       }
@@ -9204,7 +9204,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"})",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"})",
                         "legendFormat": "메모리 사용",
                         "instant": true
                       }
@@ -9224,7 +9224,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"memory\"})",
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"memory\"})",
                         "legendFormat": "메모리 한도",
                         "instant": true
                       }
@@ -9264,7 +9264,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_network_transmit_bytes_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\"}[2m])) * 8",
+                        "expr": "sum (rate(container_network_transmit_bytes_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\"}[2m])) * 8",
                         "legendFormat": "송신",
                         "instant": true
                       }
@@ -9770,7 +9770,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}[2m])) / sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"cpu\"}) * 100",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"}[2m])) / sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"cpu\"}) * 100",
                         "legendFormat": "CPU",
                         "instant": true
                       }
@@ -9790,7 +9790,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}) / sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"memory\"}) * 100",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"}) / sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"memory\"}) * 100",
                         "legendFormat": "메모리",
                         "instant": true
                       }
@@ -9890,7 +9890,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "count (kube_pod_status_phase{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",phase=\"Running\"} == 1)",
+                        "expr": "count (kube_pod_status_phase{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",phase=\"Running\"} == 1)",
                         "legendFormat": "파드",
                         "instant": true
                       }
@@ -9910,7 +9910,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}[2m]))",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"}[2m]))",
                         "legendFormat": "CPU 사용",
                         "instant": true
                       }
@@ -9930,7 +9930,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"cpu\"})",
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"cpu\"})",
                         "legendFormat": "CPU 한도",
                         "instant": true
                       }
@@ -9950,7 +9950,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"})",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"})",
                         "legendFormat": "메모리 사용",
                         "instant": true
                       }
@@ -9970,7 +9970,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"memory\"})",
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"memory\"})",
                         "legendFormat": "메모리 한도",
                         "instant": true
                       }
@@ -10010,7 +10010,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_network_transmit_bytes_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\"}[2m])) * 8",
+                        "expr": "sum (rate(container_network_transmit_bytes_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\"}[2m])) * 8",
                         "legendFormat": "송신",
                         "instant": true
                       }
@@ -10266,7 +10266,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (rate(container_network_transmit_bytes_total{namespace=\"ota\",pod=~\"orbit-server-.+\"}[2m])) * 8, \"svc\", \"orbit-server\", \"\", \"\") or label_replace(sum by (cluster) (rate(container_network_transmit_bytes_total{namespace=\"cdn\",pod=~\"cdn-edge-.+\"}[2m])) * 8, \"svc\", \"CDN Edge\", \"\", \"\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (rate(container_network_transmit_bytes_total{namespace=\"ota\",pod=~\"orbit-server-.+\"}[2m])) * 8, \"svc\", \"orbit-server\", \"\", \"\") or label_replace(sum by (cluster) (rate(container_network_transmit_bytes_total{namespace=\"cdn\",pod=~\"edge-.+\"}[2m])) * 8, \"svc\", \"CDN Edge\", \"\", \"\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{svc}} · {{cluster}}",
                         "range": true
                       }
