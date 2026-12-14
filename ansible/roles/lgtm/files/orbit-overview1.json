@@ -24,6 +24,56 @@
           "name": "Annotations & Alerts",
           "builtIn": true
         }
+      },
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "query": {
+            "kind": "DataQuery",
+            "group": "grafana",
+            "version": "v0",
+            "datasource": {
+              "name": "-- Grafana --"
+            },
+            "spec": {
+              "type": "tags",
+              "tags": [
+                "loadtest"
+              ],
+              "matchAny": false,
+              "limit": 100
+            }
+          },
+          "enable": true,
+          "hide": false,
+          "iconColor": "orange",
+          "name": "부하 시험"
+        }
+      },
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "query": {
+            "kind": "DataQuery",
+            "group": "grafana",
+            "version": "v0",
+            "datasource": {
+              "name": "-- Grafana --"
+            },
+            "spec": {
+              "type": "tags",
+              "tags": [
+                "loadtest-pin"
+              ],
+              "matchAny": false,
+              "limit": 200
+            }
+          },
+          "enable": true,
+          "hide": false,
+          "iconColor": "purple",
+          "name": "부하 시험 핀"
+        }
       }
     ],
     "cursorSync": "Crosshair",
@@ -7465,7 +7515,7 @@
         "spec": {
           "id": 218,
           "title": "OTA(M) orbit-server 사용률",
-          "description": "OTA(M)의 orbit-server 파드(ota namespace) limit 합 대비 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강",
+          "description": "OTA(M)의 orbit-server 파드(ota namespace) limit 합 대비 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강. 사용량은 limit 지표가 있는 컨테이너만 더해, 파드가 바뀌는 동안 사라진 파드의 사용량이 한도보다 크게 잡히지 않게 한다",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -7482,7 +7532,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}[2m])) / sum (kube_pod_container_resource_limits{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"cpu\"}) * 100",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}[2m]) and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"cpu\"}) / sum (kube_pod_container_resource_limits{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"cpu\"}) * 100",
                         "legendFormat": "CPU",
                         "instant": true
                       }
@@ -7502,7 +7552,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}) / sum (kube_pod_container_resource_limits{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"memory\"}) * 100",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"} and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"memory\"}) / sum (kube_pod_container_resource_limits{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"memory\"}) * 100",
                         "legendFormat": "메모리",
                         "instant": true
                       }
@@ -7585,7 +7635,7 @@
         "spec": {
           "id": 219,
           "title": "OTA(M) orbit-server 사용 / 한도",
-          "description": "OTA(M)의 orbit-server: Running 파드 수, CPU·메모리 사용과 한도(파드 limit 합), 초당 요청 수(/actuator를 뺀 API 요청), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균",
+          "description": "OTA(M)의 orbit-server: Running 파드 수, CPU·메모리 사용과 한도(파드 limit 합), 초당 요청 수(/actuator를 뺀 API 요청), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균. 사용량은 limit 지표가 있는 컨테이너만 더해, 파드가 바뀌는 동안 사라진 파드의 사용량이 한도보다 크게 잡히지 않게 한다",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -7622,7 +7672,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}[2m]))",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}[2m]) and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"cpu\"})",
                         "legendFormat": "CPU 사용",
                         "instant": true
                       }
@@ -7662,7 +7712,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"})",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"} and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"ota-main\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"memory\"})",
                         "legendFormat": "메모리 사용",
                         "instant": true
                       }
@@ -8211,7 +8261,7 @@
         "spec": {
           "id": 222,
           "title": "OTA(S) orbit-server 사용률",
-          "description": "OTA(S)의 orbit-server 파드(ota namespace) limit 합 대비 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강",
+          "description": "OTA(S)의 orbit-server 파드(ota namespace) limit 합 대비 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강. 사용량은 limit 지표가 있는 컨테이너만 더해, 파드가 바뀌는 동안 사라진 파드의 사용량이 한도보다 크게 잡히지 않게 한다",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -8228,7 +8278,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}[2m])) / sum (kube_pod_container_resource_limits{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"cpu\"}) * 100",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}[2m]) and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"cpu\"}) / sum (kube_pod_container_resource_limits{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"cpu\"}) * 100",
                         "legendFormat": "CPU",
                         "instant": true
                       }
@@ -8248,7 +8298,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}) / sum (kube_pod_container_resource_limits{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"memory\"}) * 100",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"} and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"memory\"}) / sum (kube_pod_container_resource_limits{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"memory\"}) * 100",
                         "legendFormat": "메모리",
                         "instant": true
                       }
@@ -8331,7 +8381,7 @@
         "spec": {
           "id": 223,
           "title": "OTA(S) orbit-server 사용 / 한도",
-          "description": "OTA(S)의 orbit-server: Running 파드 수, CPU·메모리 사용과 한도(파드 limit 합), 초당 요청 수(/actuator를 뺀 API 요청), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균",
+          "description": "OTA(S)의 orbit-server: Running 파드 수, CPU·메모리 사용과 한도(파드 limit 합), 초당 요청 수(/actuator를 뺀 API 요청), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균. 사용량은 limit 지표가 있는 컨테이너만 더해, 파드가 바뀌는 동안 사라진 파드의 사용량이 한도보다 크게 잡히지 않게 한다",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -8368,7 +8418,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}[2m]))",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"}[2m]) and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"cpu\"})",
                         "legendFormat": "CPU 사용",
                         "instant": true
                       }
@@ -8408,7 +8458,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"})",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",container!=\"\"} and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"ota-sub\",namespace=\"ota\",pod=~\"orbit-server-.+\",resource=\"memory\"})",
                         "legendFormat": "메모리 사용",
                         "instant": true
                       }
@@ -8957,7 +9007,7 @@
         "spec": {
           "id": 226,
           "title": "CDN(M) CDN Edge 사용률",
-          "description": "CDN(M)의 CDN Edge 파드(cdn namespace) limit 합 대비 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강",
+          "description": "CDN(M)의 CDN Edge 파드(cdn namespace) limit 합 대비 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강. 사용량은 limit 지표가 있는 컨테이너만 더해, 파드가 바뀌는 동안 사라진 파드의 사용량이 한도보다 크게 잡히지 않게 한다",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -8974,7 +9024,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}[2m])) / sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"cpu\"}) * 100",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"}[2m]) and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"cpu\"}) / sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"cpu\"}) * 100",
                         "legendFormat": "CPU",
                         "instant": true
                       }
@@ -8994,7 +9044,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}) / sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"memory\"}) * 100",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"} and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"memory\"}) / sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"memory\"}) * 100",
                         "legendFormat": "메모리",
                         "instant": true
                       }
@@ -9077,7 +9127,7 @@
         "spec": {
           "id": 227,
           "title": "CDN(M) CDN Edge 사용 / 한도",
-          "description": "CDN(M)의 CDN Edge: Running 파드 수, CPU·메모리 사용과 한도(파드 limit 합), 초당 요청 수(Traefik이 Edge로 넘긴 요청, 헬스체크 제외), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균",
+          "description": "CDN(M)의 CDN Edge: Running 파드 수, CPU·메모리 사용과 한도(파드 limit 합), 초당 요청 수(Traefik이 Edge로 넘긴 요청, 헬스체크 제외), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균. 사용량은 limit 지표가 있는 컨테이너만 더해, 파드가 바뀌는 동안 사라진 파드의 사용량이 한도보다 크게 잡히지 않게 한다",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -9094,7 +9144,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "count (kube_pod_status_phase{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",phase=\"Running\"} == 1)",
+                        "expr": "count (kube_pod_status_phase{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",phase=\"Running\"} == 1)",
                         "legendFormat": "파드",
                         "instant": true
                       }
@@ -9114,7 +9164,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}[2m]))",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"}[2m]) and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"cpu\"})",
                         "legendFormat": "CPU 사용",
                         "instant": true
                       }
@@ -9134,7 +9184,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"cpu\"})",
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"cpu\"})",
                         "legendFormat": "CPU 한도",
                         "instant": true
                       }
@@ -9154,7 +9204,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"})",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"} and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"memory\"})",
                         "legendFormat": "메모리 사용",
                         "instant": true
                       }
@@ -9174,7 +9224,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"memory\"})",
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"memory\"})",
                         "legendFormat": "메모리 한도",
                         "instant": true
                       }
@@ -9214,7 +9264,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_network_transmit_bytes_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"cdn-edge-.+\"}[2m])) * 8",
+                        "expr": "sum (rate(container_network_transmit_bytes_total{cluster=\"cdn-main\",namespace=\"cdn\",pod=~\"edge-.+\"}[2m])) * 8",
                         "legendFormat": "송신",
                         "instant": true
                       }
@@ -9703,7 +9753,7 @@
         "spec": {
           "id": 230,
           "title": "CDN(S) CDN Edge 사용률",
-          "description": "CDN(S)의 CDN Edge 파드(cdn namespace) limit 합 대비 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강",
+          "description": "CDN(S)의 CDN Edge 파드(cdn namespace) limit 합 대비 CPU(최근 2분 평균)·메모리(working set) 사용률. 70% 노랑, 85% 빨강. 사용량은 limit 지표가 있는 컨테이너만 더해, 파드가 바뀌는 동안 사라진 파드의 사용량이 한도보다 크게 잡히지 않게 한다",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -9720,7 +9770,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}[2m])) / sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"cpu\"}) * 100",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"}[2m]) and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"cpu\"}) / sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"cpu\"}) * 100",
                         "legendFormat": "CPU",
                         "instant": true
                       }
@@ -9740,7 +9790,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}) / sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"memory\"}) * 100",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"} and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"memory\"}) / sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"memory\"}) * 100",
                         "legendFormat": "메모리",
                         "instant": true
                       }
@@ -9823,7 +9873,7 @@
         "spec": {
           "id": 231,
           "title": "CDN(S) CDN Edge 사용 / 한도",
-          "description": "CDN(S)의 CDN Edge: Running 파드 수, CPU·메모리 사용과 한도(파드 limit 합), 초당 요청 수(Traefik이 Edge로 넘긴 요청, 헬스체크 제외), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균",
+          "description": "CDN(S)의 CDN Edge: Running 파드 수, CPU·메모리 사용과 한도(파드 limit 합), 초당 요청 수(Traefik이 Edge로 넘긴 요청, 헬스체크 제외), 파드가 내보낸 트래픽(bps). 모두 최근 2분 평균. 사용량은 limit 지표가 있는 컨테이너만 더해, 파드가 바뀌는 동안 사라진 파드의 사용량이 한도보다 크게 잡히지 않게 한다",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -9840,7 +9890,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "count (kube_pod_status_phase{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",phase=\"Running\"} == 1)",
+                        "expr": "count (kube_pod_status_phase{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",phase=\"Running\"} == 1)",
                         "legendFormat": "파드",
                         "instant": true
                       }
@@ -9860,7 +9910,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"}[2m]))",
+                        "expr": "sum (rate(container_cpu_usage_seconds_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"}[2m]) and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"cpu\"})",
                         "legendFormat": "CPU 사용",
                         "instant": true
                       }
@@ -9880,7 +9930,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"cpu\"})",
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"cpu\"})",
                         "legendFormat": "CPU 한도",
                         "instant": true
                       }
@@ -9900,7 +9950,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",container!=\"\"})",
+                        "expr": "sum (container_memory_working_set_bytes{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",container!=\"\"} and on (namespace, pod, container) kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"memory\"})",
                         "legendFormat": "메모리 사용",
                         "instant": true
                       }
@@ -9920,7 +9970,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\",resource=\"memory\"})",
+                        "expr": "sum (kube_pod_container_resource_limits{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\",resource=\"memory\"})",
                         "legendFormat": "메모리 한도",
                         "instant": true
                       }
@@ -9960,7 +10010,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum (rate(container_network_transmit_bytes_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"cdn-edge-.+\"}[2m])) * 8",
+                        "expr": "sum (rate(container_network_transmit_bytes_total{cluster=\"cdn-sub\",namespace=\"cdn\",pod=~\"edge-.+\"}[2m])) * 8",
                         "legendFormat": "송신",
                         "instant": true
                       }
@@ -10216,7 +10266,7 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (rate(container_network_transmit_bytes_total{namespace=\"ota\",pod=~\"orbit-server-.+\"}[2m])) * 8, \"svc\", \"orbit-server\", \"\", \"\") or label_replace(sum by (cluster) (rate(container_network_transmit_bytes_total{namespace=\"cdn\",pod=~\"cdn-edge-.+\"}[2m])) * 8, \"svc\", \"CDN Edge\", \"\", \"\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
+                        "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(sum by (cluster) (rate(container_network_transmit_bytes_total{namespace=\"ota\",pod=~\"orbit-server-.+\"}[2m])) * 8, \"svc\", \"orbit-server\", \"\", \"\") or label_replace(sum by (cluster) (rate(container_network_transmit_bytes_total{namespace=\"cdn\",pod=~\"edge-.+\"}[2m])) * 8, \"svc\", \"CDN Edge\", \"\", \"\"), \"cluster\", \"OTA(M)\", \"cluster\", \"ota-main\"), \"cluster\", \"OTA(S)\", \"cluster\", \"ota-sub\"), \"cluster\", \"CDN(M)\", \"cluster\", \"cdn-main\"), \"cluster\", \"CDN(S)\", \"cluster\", \"cdn-sub\")",
                         "legendFormat": "{{svc}} · {{cluster}}",
                         "range": true
                       }
@@ -11647,12 +11697,136 @@
             }
           }
         }
+      },
+      "panel-253": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "orbit-loadtest 관리 앱이 남긴 부하 시험 구간(태그 loadtest) 목록이다. 하나를 누르면 대시보드 시간 범위가 그 구간의 시작~끝으로 바뀐다. 아직 진행 중인 시험은 끝이 정해지지 않아 시작 시각 한 점으로 이동한다. 원래 범위로 돌아가려면 시간 선택기의 뒤로(또는 브라우저 뒤로)를 쓴다.",
+          "id": 253,
+          "links": [],
+          "title": "부하 시험 구간",
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "annolist",
+            "version": "13.2.6",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "onlyFromThisDashboard": false,
+                "onlyInTimeRange": false,
+                "tags": [
+                  "loadtest"
+                ],
+                "limit": 20,
+                "showUser": false,
+                "showTime": true,
+                "showTags": true,
+                "navigateToPanel": false,
+                "navigateBefore": "0m",
+                "navigateAfter": "0m"
+              }
+            }
+          }
+        }
+      },
+      "panel-254": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "부하 시험 중 관리 앱에서 찍은 시점 핀(태그 loadtest-pin) 목록이다. 분류는 pin:point·pin:server·pin:cdn·pin:aws·pin:agent·pin:network 태그와 글 앞의 [SERVER] 같은 머리말로 보인다. 태그를 누르면 그 분류만 걸러 보고, 핀을 누르면 시간 범위가 그 시점 앞뒤 5분으로 바뀐다.",
+          "id": 254,
+          "links": [],
+          "title": "부하 시험 핀",
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "annolist",
+            "version": "13.2.6",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "onlyFromThisDashboard": false,
+                "onlyInTimeRange": false,
+                "tags": [
+                  "loadtest-pin"
+                ],
+                "limit": 50,
+                "showUser": false,
+                "showTime": true,
+                "showTags": true,
+                "navigateToPanel": false,
+                "navigateBefore": "5m",
+                "navigateAfter": "5m"
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
       "kind": "RowsLayout",
       "spec": {
         "rows": [
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "부하 시험 구간·핀",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 12,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-253"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 12,
+                        "height": 6,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-254"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
           {
             "kind": "RowsLayoutRow",
             "spec": {

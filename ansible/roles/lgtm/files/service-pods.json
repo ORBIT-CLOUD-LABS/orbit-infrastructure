@@ -1060,7 +1060,7 @@
         "kind": "CustomVariable",
         "spec": {
           "name": "service",
-          "query": "CDN Edge : cdn-edge-.+,orbit-server : orbit-server-.+,Traefik : traefik-.+,캠페인 대시보드 : orbit-visualization-.+,CoreDNS : coredns-.+",
+          "query": "CDN Edge : edge-.+,orbit-server : orbit-server-.+,Traefik : traefik-.+,캠페인 대시보드 : orbit-visualization-.+,CoreDNS : coredns-.+",
           "current": {
             "text": [
               "CDN Edge",
@@ -1068,7 +1068,7 @@
               "Traefik"
             ],
             "value": [
-              "cdn-edge-.+",
+              "edge-.+",
               "orbit-server-.+",
               "traefik-.+"
             ]
@@ -1076,7 +1076,7 @@
           "options": [],
           "multi": true,
           "includeAll": true,
-          "allValue": "cdn-edge-.+|orbit-server-.+|traefik-.+|orbit-visualization-.+|coredns-.+",
+          "allValue": "edge-.+|orbit-server-.+|traefik-.+|orbit-visualization-.+|coredns-.+",
           "label": "서비스",
           "hide": "dontHide",
           "skipUrlSync": false,
