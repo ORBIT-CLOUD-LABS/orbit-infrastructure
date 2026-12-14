@@ -1,0 +1,28 @@
+# {{ ansible_managed }}
+# Grafana 이미지 렌더러 (docs/lgtm.md "이미지 렌더러"). 127.0.0.1에만 붙어 metric 안의 Grafana만 부름
+[Unit]
+Description=Grafana Image Renderer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+# Chrome 프로필·임시 파일 (/var/lib/grafana-image-renderer)
+StateDirectory=grafana-image-renderer
+Environment=HOME=%S/grafana-image-renderer
+EnvironmentFile={{ lgtm_renderer_env }}
+Environment=SERVER_ADDR=127.0.0.1:{{ lgtm_renderer_port }}
+Environment=BROWSER_PATH={{ lgtm_chrome_bin }}
+Environment=BROWSER_TIMEZONE={{ lgtm_renderer_timezone }}
+Environment=RATE_LIMIT_MAX_LIMIT={{ lgtm_renderer_max_concurrent }}
+Environment=API_SILENCE_REQUEST_LOG_PATH=/healthz
+# Go 힙 상한. 문서 권장대로 메모리 상한 8GB당 1GB 비율
+Environment=GOMEMLIMIT=256MiB
+ExecStart={{ lgtm_renderer_bin }} server
+Restart=on-failure
+RestartSec=5s
+MemoryMax={{ lgtm_renderer_memory_max }}
+CPUWeight=50
+
+[Install]
+WantedBy=multi-user.target

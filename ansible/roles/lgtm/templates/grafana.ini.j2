@@ -19,6 +19,13 @@ allow_sign_up = false
 # Argo CD 대시보드의 Git 확인 초를 1초마다 갱신 (기본 최소 5s)
 min_refresh_interval = 1s
 
+[rendering]
+# 이미지 렌더러 (metric 안 systemd 서비스 grafana-image-renderer). 렌더러가 다시 Grafana를 여는 주소도 metric 안
+server_url = http://127.0.0.1:{{ lgtm_renderer_port }}/render
+callback_url = http://127.0.0.1:{{ lgtm_grafana_port }}/
+renderer_token = $__file{% raw %}{{% endraw %}{{ lgtm_grafana_renderer_token_file }}{% raw %}}{% endraw %}
+concurrent_render_request_limit = {{ lgtm_renderer_max_concurrent }}
+
 [auth.anonymous]
 enabled = false
 

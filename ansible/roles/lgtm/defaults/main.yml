@@ -31,9 +31,26 @@ lgtm_node_exporter_hwmon_chip_exclude_by_host:
 
 # 비밀값: Vault KV 인프라 구역. 없는 키는 처음 실행할 때 무작위로 만들어 저장 (efk role의 vault-secret.yml)
 lgtm_vault_path: "{{ hvault_kv_infra_prefix }}/lgtm"          # secret/orbit/infra/lgtm
-lgtm_secret_keys: [grafana_admin_password]
+lgtm_secret_keys: [grafana_admin_password, grafana_renderer_token]
 lgtm_grafana_secret_dir: /etc/grafana/orbit
 lgtm_grafana_admin_password_file: "{{ lgtm_grafana_secret_dir }}/admin-password"
+lgtm_grafana_renderer_token_file: "{{ lgtm_grafana_secret_dir }}/renderer-token"   # Grafana → 렌더러 요청의 X-Auth-Token
+
+# 이미지 렌더러 (패널·대시보드를 PNG로, Grafana /render). 단독 실행 파일 + Google Chrome, systemd 서비스로 metric 안에서만 받음
+# 판을 바꾸면 checksum도 같이 (GitHub Releases의 grafana-image-renderer-linux-amd64 sha256)
+lgtm_renderer_version: 5.12.14
+lgtm_renderer_url: "https://github.com/grafana/grafana-image-renderer/releases/download/v{{ lgtm_renderer_version }}/grafana-image-renderer-linux-amd64"
+lgtm_renderer_checksum: sha256:972b985bcf5ca5ef8f356c25ca0d0ecb4035ef45bda6ff9651ca3cb658dc4a24
+lgtm_renderer_bin: /usr/local/bin/grafana-image-renderer
+lgtm_renderer_port: 8081                          # 127.0.0.1에만 붙음. 방화벽 변경 없음
+lgtm_renderer_env: /etc/default/grafana-image-renderer   # 토큰이 들어가므로 root만 읽음
+lgtm_renderer_memory_max: 2G                      # metric 10GB 중. 넘으면 서비스만 죽고 Prometheus·Grafana는 그대로
+lgtm_renderer_max_concurrent: 3                   # 동시에 그리는 수. 넘는 요청은 거절
+lgtm_renderer_timezone: Asia/Seoul
+lgtm_chrome_repo_url: https://dl.google.com/linux/chrome/deb/
+lgtm_chrome_repo_key_url: https://dl.google.com/linux/linux_signing_key.pub
+lgtm_chrome_keyring: /etc/apt/keyrings/google-chrome.asc
+lgtm_chrome_bin: /usr/bin/google-chrome-stable
 
 # Elasticsearch 데이터 소스 (docs/efk.md "Grafana (lgtm)에 필요한 값"). 조회 계정은 efk role이 만든 값을 읽기만 함
 lgtm_efk_url: "https://{{ hostvars['log'].lan_ip }}:9200"
