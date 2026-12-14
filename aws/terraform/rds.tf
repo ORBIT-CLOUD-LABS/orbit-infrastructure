@@ -35,6 +35,14 @@ resource "aws_security_group" "rds" {
     }
   }
 
+  # 텔레메트리 collector Lambda(telemetry.tf) 의 증분 조회 경로 — 콘솔에서 추가했던 규칙
+  ingress {
+    from_port       = 3306
+    to_port         = 3306
+    protocol        = "tcp"
+    security_groups = [aws_security_group.telemetry_lambda.id]
+  }
+
   tags = {
     Name      = "orbit-rds-sg"
     Component = "database"

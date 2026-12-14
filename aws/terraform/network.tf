@@ -145,6 +145,14 @@ resource "aws_security_group" "s3_vpce" {
     cidr_blocks = [var.onprem_cidr]
   }
 
+  # 텔레메트리 collector Lambda(telemetry.tf) 가 landing/·state/ 를 쓰는 경로 — 콘솔에서 추가했던 규칙
+  ingress {
+    from_port       = 443
+    to_port         = 443
+    protocol        = "tcp"
+    security_groups = [aws_security_group.telemetry_lambda.id]
+  }
+
   tags = {
     Name      = "orbit-s3-vpce-sg"
     Component = "network"
@@ -166,7 +174,7 @@ resource "aws_vpc_endpoint" "s3_interface" {
     private_dns_only_for_inbound_resolver_endpoint = false
   }
 
-  # 엔드포인트 정책: 우리 프로젝트의 버킷 2개만 통과 허용
+  # 엔드포인트 정책: 우리 프로젝트의 버킷 3개(펌웨어·Vault 스냅샷·텔레메트리 데이터 레이크)만 통과 허용
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -179,7 +187,9 @@ resource "aws_vpc_endpoint" "s3_interface" {
           local.firmware_bucket_arn,
           "${local.firmware_bucket_arn}/*",
           local.vault_bucket_arn,
-          "${local.vault_bucket_arn}/*"
+          "${local.vault_bucket_arn}/*",
+          aws_s3_bucket.telemetry.arn,
+          "${aws_s3_bucket.telemetry.arn}/*"
         ]
       }
     ]
