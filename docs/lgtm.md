@@ -12,6 +12,7 @@
 | Prometheus | Ubuntu 패키지 `prometheus`. 9090. 설정 `/etc/prometheus/prometheus.yml`, 실행 인자 `/etc/default/prometheus`. remote write 수신(`--web.enable-remote-write-receiver`, `/api/v1/write`) |
 | Alertmanager | Ubuntu 패키지 `prometheus-alertmanager`. 9093. Prometheus와 연결만 함. 알림 채널과 룰은 아직 없음 |
 | Grafana | Grafana apt 저장소 `grafana` (버전은 `roles/lgtm/defaults/main.yml`의 `lgtm_grafana_version`). 3000 |
+| 이미지 렌더러 | `grafana-image-renderer` 단독 실행 파일(`lgtm_renderer_version`) + Google Chrome. systemd 서비스, `127.0.0.1:8081`. 아래 [이미지 렌더러](#이미지-렌더러) |
 | node-exporter | Ubuntu 패키지 `prometheus-node-exporter`. 물리 호스트 6대와 클러스터 밖 VM의 `lan_ip` 9100. astra는 `prometheus-node-exporter-collectors`도 둠 (아래 수집 대상) |
 | 버전 고정 | 네 패키지 모두 `apt-mark hold`. Ubuntu 패키지는 설치된 버전에서 멈춤 |
 | 보관 | 60일 또는 30GB 중 먼저 닿는 쪽(5초 수집이라 실제로는 30GB, 약 15일) (`lgtm_metrics_retention`, `lgtm_metrics_retention_size`). 로그(7일)와 따로 둠 |
@@ -172,6 +173,16 @@ Prometheus 룰이 울린 알림을 Alertmanager가 Discord 채널로 보낸다. 
   ```
 
 - 확인: Prometheus `http://<metric>:9090/alerts`에 룰 3개, Alertmanager `http://<metric>:9093`에 수신처 `discord`. 시험 알림은 metric에서 `amtool alert add OrbitTest cluster=test --annotation=summary="시험 알림" --annotation=description="시험입니다" --alertmanager.url=http://127.0.0.1:9093`.
+
+## 이미지 렌더러
+
+Grafana의 패널·대시보드를 PNG로 받는다(`/render/d-solo/<uid>/x?panelId=<n>`, 화면의 패널 메뉴 Share → Link → Direct link rendered image). 부하 시험 기록에 Grafana 화면을 넣을 때 쓴다.
+
+- 구성: GitHub Releases의 `grafana-image-renderer-linux-amd64`(`lgtm_renderer_version`, checksum 고정)를 `/usr/local/bin`에 두고, 브라우저는 Google Chrome apt 저장소의 `google-chrome-stable`을 쓴다. Ubuntu noble의 `chromium`은 snap이라 쓰지 않는다. Chrome은 저장소에 최신 판만 있어 설치된 판에서 `apt-mark hold`로 멈춘다. 한글 글꼴은 `fonts-noto-cjk`.
+- 서비스: `grafana-image-renderer.service`(DynamicUser, `MemoryMax=2G`, 동시 3개). `127.0.0.1:8081`에만 붙어 방화벽 변경이 없다. Grafana `[rendering]`이 이 주소를 부르고, 렌더러의 Chrome은 `http://127.0.0.1:3000/`으로 Grafana를 다시 연다.
+- 토큰: Grafana와 렌더러 사이 `X-Auth-Token`은 Vault `secret/orbit/infra/lgtm`의 `grafana_renderer_token`(처음 실행할 때 만듦). metric의 `/etc/grafana/orbit/renderer-token`(Grafana)과 `/etc/default/grafana-image-renderer`(root만)에 둔다.
+- 확인: metric에서 `systemctl status grafana-image-renderer`, `curl -s http://127.0.0.1:8081/healthz`(`OK`). 플레이북 확인 단계가 첫 대시보드를 PNG로 그려 본다.
+- 판 올리기: `lgtm_renderer_version`과 `lgtm_renderer_checksum`(Releases의 sha256)을 같이 바꾼다. Chrome은 metric에서 `sudo apt-mark unhold google-chrome-stable && sudo apt-get install --only-upgrade google-chrome-stable && sudo apt-mark hold google-chrome-stable` 뒤 `sudo systemctl restart grafana-image-renderer`.
 
 ## 방화벽
 
