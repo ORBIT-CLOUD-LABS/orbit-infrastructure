@@ -166,8 +166,8 @@
         "kind": "Panel",
         "spec": {
           "id": 2,
-          "title": "5xx (현재 버전)",
-          "description": "지금 떠 있는 orbit-server 파드(현재 배포 버전)가 시작된 뒤 받은 전체 API 요청 중 5xx 비율(왼쪽)과 5xx 건수(오른쪽). 칸 이름의 버전은 이미지 태그(kube-state-metrics). 배포 중에는 옛 버전과 새 버전 칸이 함께 보인다. 파드가 재시작되거나 HPA로 줄어들면 그 파드가 센 수는 빠진다. 요청이 없으면 '요청 없음'",
+          "title": "500·503 (현재 버전)",
+          "description": "지금 떠 있는 orbit-server 파드(현재 배포 버전)가 시작된 뒤 받은 API 요청 중 500(서버 오류)과 503(DB 커넥션 고갈 등 일시적으로 처리 불가) 건수를 따로 센다. 둘은 원인과 대응이 달라 나눠 본다. 칸 이름의 버전은 이미지 태그(kube-state-metrics). 배포 중에는 옛 버전과 새 버전 칸이 함께 보인다. 파드가 재시작되거나 HPA로 줄어들면 그 파드가 센 수는 빠진다. 요청이 없으면 '요청 없음'",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -184,8 +184,8 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "(sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) or sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) * 0) / (sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) > 0)",
-                        "legendFormat": "{{version}} 비율",
+                        "expr": "sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=\"500\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) or sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) * 0",
+                        "legendFormat": "{{version}} 500",
                         "instant": true
                       }
                     },
@@ -204,8 +204,8 @@
                         "name": "${ds}"
                       },
                       "spec": {
-                        "expr": "sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=~\"5..\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) or sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) * 0",
-                        "legendFormat": "{{version}} 건수",
+                        "expr": "sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\",status=\"503\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) or sum by (version) (http_server_requests_seconds_count{job=\"orbit-server\",uri!~\"/actuator.*\"} * on (cluster, namespace, pod) group_left (version) max by (cluster, namespace, pod, version) (label_replace(kube_pod_container_info{namespace=\"ota\",container=\"orbit-server\"}, \"version\", \"$1\", \"image_spec\", \"[^:]*:([^@]+)(@.*)?\"))) * 0",
+                        "legendFormat": "{{version}} 503",
                         "instant": true
                       }
                     },
@@ -242,7 +242,7 @@
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "percentunit",
+                  "unit": "none",
                   "decimals": 0,
                   "noValue": "요청 없음",
                   "mappings": [],
@@ -254,7 +254,7 @@
                         "color": "green"
                       },
                       {
-                        "value": 0.01,
+                        "value": 1,
                         "color": "red"
                       }
                     ]
@@ -263,40 +263,7 @@
                     "mode": "thresholds"
                   }
                 },
-                "overrides": [
-                  {
-                    "matcher": {
-                      "id": "byFrameRefID",
-                      "options": "B"
-                    },
-                    "properties": [
-                      {
-                        "id": "unit",
-                        "value": "none"
-                      },
-                      {
-                        "id": "decimals",
-                        "value": 0
-                      },
-                      {
-                        "id": "thresholds",
-                        "value": {
-                          "mode": "absolute",
-                          "steps": [
-                            {
-                              "value": null,
-                              "color": "green"
-                            },
-                            {
-                              "value": 1,
-                              "color": "red"
-                            }
-                          ]
-                        }
-                      }
-                    ]
-                  }
-                ]
+                "overrides": []
               }
             }
           }
