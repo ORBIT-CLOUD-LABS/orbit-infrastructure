@@ -100,7 +100,8 @@
             - name: orbit
               type: file
               disableDeletion: true
-              allowUiUpdates: false
+              # 화면에서 고친 대시보드를 임시로 저장할 수 있게 한다. JSON 파일이 바뀌면 파일 내용으로 덮어쓴다
+              allowUiUpdates: true
               options:
                 path: {{ lgtm_dashboard_dir }}
         dest: /etc/grafana/provisioning/dashboards/orbit.yaml
