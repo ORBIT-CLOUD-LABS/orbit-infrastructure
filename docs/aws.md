@@ -122,6 +122,38 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\orbit-rds-ssm.ps1
 ```bash
 mysql -h 127.0.0.1 -P 13306 -u vehicle_app -p --ssl-mode=REQUIRED vehicle
 ```
+### 팀원 SSM 포트 포워딩 접속 (#190)
+
+팀원(`orbit-developers`)도 관리자와 같은 경로(`admin-jump` → RDS `3306`)로 접속한다. VPN·IP 등록 없이 IAM 인증만으로 터널을 연다.
+
+| 그룹 | 연결 정책 | MFA |
+| --- | --- | --- |
+| `orbit-admins` | `AdministratorAccess`, `OrbitAdminSsmPortForwardPolicy`, `OrbitForceMfaPolicy` | 강제 |
+| `orbit-developers` | `OrbitAdminSsmPortForwardPolicy`, `SignInLocalDevelopmentAccess`, `OrbitSelfServiceCredentials`, `AmazonRDSFullAccess`, `AmazonS3FullAccess` | 권장 |
+
+- `SignInLocalDevelopmentAccess`: 액세스 키 없이 `aws login` 으로 CLI 자격 증명을 받기 위해 필요하다.
+- `OrbitSelfServiceCredentials`: 본인 비밀번호·MFA·액세스 키만 관리할 수 있다.
+- `AmazonRDSFullAccess`·`AmazonS3FullAccess` 는 터널에 필요 없는 권한으로, 축소 예정이다 (#<C>).
+- 콘솔 비밀번호(로그인 프로필)와 액세스 키는 state 에 평문이 남지 않도록 Terraform 밖에서 관리한다.
+
+사전 준비: AWS CLI v2, Session Manager Plugin, DB 클라이언트(Windows는 DBeaver 권장. HeidiSQL 은 `127.0.0.1` 접속 시 인증서 검증을 끌 수 없어 TLS 연결이 실패한다).
+
+```powershell
+# 1. 로그인 (브라우저 시크릿 창에서 IAM user 로그인 → 인증 코드 붙여넣기)
+aws login --remote --profile <이름> --region ap-northeast-2
+aws configure set region ap-northeast-2 --profile <이름>
+aws sts get-caller-identity --profile <이름> --query Arn --output text   # 끝이 user/<이름>
+
+# 2. 터널 (창을 닫지 않는다). 인스턴스 ID·RDS 주소는 팀 노션 접속 가이드에서 확인
+aws ssm start-session --profile <이름> --target <admin-jump 인스턴스 ID> `
+  --document-name AWS-StartPortForwardingSessionToRemoteHost `
+  --parameters '{"host":["<RDS 주소>"],"portNumber":["3306"],"localPortNumber":["13306"]}'
+```
+
+DB 클라이언트: `127.0.0.1:13306`, DB `vehicle`, SSL 필수. 계정과 비밀번호는 팀 Vault 에서 확인한다.
+
+- 팀원은 `scripts/orbit-rds-ssm.ps1` 대신 위 명령을 직접 쓴다. 스크립트가 쓰는 `ssm:DescribeInstanceInformation` 권한이 팀원 그룹에 없고, state 가 S3 backend 로 옮겨져 로컬 `terraform.tfstate` 에서 주소를 읽지 못한다 (#192).
+
 
 ## 버킷 1 — `orbit-firmware-origin-backup` (#10, #72)
 
