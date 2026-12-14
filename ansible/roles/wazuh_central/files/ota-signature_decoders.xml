@@ -1,4 +1,4 @@
 <decoder name="orbit-ota-cri">
-  <prematch type="pcre2">^\s*(?:[0-9]{4}-[0-9]{2}-[0-9]{2}T\S+\s+)?(?:stdout|stderr)\s+F\s+(?=\{)</prematch>
+  <prematch type="pcre2">^\s*(?:(?:[0-9]{4}-[0-9]{2}-[0-9]{2}T\S+\s+)?(?:stdout|stderr)\s+)?F\s+(?=\{)</prematch>
   <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
 </decoder>
