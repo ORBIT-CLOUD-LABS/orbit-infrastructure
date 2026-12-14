@@ -1,0 +1,56 @@
+---
+- name: OTA 서명 실패 디코더와 룰 설치
+  block:
+    - name: 디코더 및 룰 파일 배치
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: root
+        group: wazuh
+        mode: '0640'
+        backup: true
+      loop:
+        - {src: ota-signature_decoders.xml, dest: /var/ossec/etc/decoders/ota-signature_decoders.xml}
+        - {src: ota-signature_rules.xml, dest: /var/ossec/etc/rules/ota-signature_rules.xml}
+      register: ota_signature_rules
+
+    - name: 변경된 디코더와 룰 검사
+      ansible.builtin.command: /var/ossec/bin/wazuh-analysisd -t
+      changed_when: false
+      when: ota_signature_rules.changed and not ansible_check_mode
+
+    - name: Manager 재시작
+      ansible.builtin.systemd_service:
+        name: wazuh-manager
+        state: restarted
+      when: ota_signature_rules.changed and not ansible_check_mode
+  rescue:
+    - name: 이전 룰 또는 디코더 복원
+      ansible.builtin.copy:
+        src: "{{ item.backup_file }}"
+        dest: "{{ item.item.dest }}"
+        remote_src: true
+        mode: preserve
+      loop: "{{ ota_signature_rules.results | default([]) }}"
+      when: item.backup_file is defined
+
+    - name: 이전 파일이 없던 신규 룰 또는 디코더 제거
+      ansible.builtin.file:
+        path: "{{ item.item.dest }}"
+        state: absent
+      loop: "{{ ota_signature_rules.results | default([]) }}"
+      when:
+        - item.changed | default(false)
+        - not (item.failed | default(false))
+        - item.backup_file is not defined
+
+    - name: 이전 설정으로 Manager 재시작
+      ansible.builtin.systemd_service:
+        name: wazuh-manager
+        state: restarted
+      when: not ansible_check_mode
+
+    - name: Manager 설정 적용 실패 보고
+      ansible.builtin.fail:
+        msg: OTA 탐지 룰을 적용하지 못해 이전 파일을 복원했습니다.
+

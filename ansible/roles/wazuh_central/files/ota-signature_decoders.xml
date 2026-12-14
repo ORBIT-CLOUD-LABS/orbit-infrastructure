@@ -1,0 +1,4 @@
+<decoder name="orbit-ota-cri">
+  <prematch type="pcre2">^\S+\s+(?:stdout|stderr)\s+F\s+(?=\{)</prematch>
+  <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+</decoder>

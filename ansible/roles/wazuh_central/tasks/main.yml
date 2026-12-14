@@ -139,6 +139,11 @@
     - never
     - fw_policy_response
 
+- name: OTA 펌웨어 서명 실패 탐지와 알림 설정
+  ansible.builtin.import_tasks: ota-signature.yml
+  when: inventory_hostname == 'secure'
+  tags: [never, ota_signature_manager]
+
 - name: Wazuh 조회 계정과 Vault 자격 증명 초기 구성
   ansible.builtin.include_tasks: accounts.yml
   vars:
