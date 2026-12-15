@@ -66,3 +66,21 @@
     - name: Monitor 요청 본문 정규화
       ansible.builtin.set_fact:
         ota_monitor_payload: "{{ (ota_monitor_rendered | from_json) if ota_monitor_rendered is string else ota_monitor_rendered }}"
+    - name: Monitor 저장
+      when: not ansible_check_mode
+      block:
+        - name: Monitor 생성 또는 기존 ID에 갱신
+          ansible.builtin.uri:
+            url: "{{ ota_monitor_api ~ ('/' ~ ota_monitor_matches[0]._id if ota_monitor_matches else '') }}"
+            method: "{{ 'PUT' if ota_monitor_matches else 'POST' }}"
+            body: "{{ ota_monitor_payload }}"
+            status_code: [200, 201]
+          no_log: true
+          changed_when: true
+      rescue:
+        - name: Monitor 저장 실패 상태 요약
+          ansible.builtin.fail:
+            msg: >-
+              {{ ota_monitor_name }} 저장 실패.
+              HTTP 상태 {{ ansible_failed_result.status | default('응답 없음') }},
+              오류 유형 {{ ansible_failed_result.json.error.type | default('확인 불가') }}.
