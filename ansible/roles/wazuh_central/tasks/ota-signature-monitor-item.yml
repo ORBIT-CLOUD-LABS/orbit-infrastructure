@@ -25,19 +25,38 @@
           query:
             match_phrase:
               monitor.name: "{{ ota_monitor_name }}"
+        status_code: [200, 404]
+        return_content: true
       register: ota_monitor_search
       check_mode: false
       changed_when: false
       no_log: true
 
+    - name: Monitor 검색 성공 또는 최초 초기화 상태 확인
+      ansible.builtin.assert:
+        that:
+          - >-
+            ota_monitor_search.status == 200 or
+            (
+              ota_monitor_search.status == 404 and
+              (ota_monitor_search.json.error.type | default('')) == 'alerting_exception' and
+              (ota_monitor_search.json.error.reason | default('')) ==
+              'Configured indices are not found: [.opendistro-alerting-config]'
+            )
+        fail_msg: "Monitor 검색 실패 (HTTP {{ ota_monitor_search.status }})"
+
+    - name: 기존 Monitor 검색 결과 추출
+      ansible.builtin.set_fact:
+        ota_monitor_hits: "{{ ota_monitor_search.json.hits.hits if ota_monitor_search.status == 200 else [] }}"
+
     - name: 정확히 같은 이름의 Monitor 추출
       ansible.builtin.set_fact:
-        ota_monitor_matches: "{{ ota_monitor_search.json.hits.hits | selectattr('_source.name', 'equalto', ota_monitor_name) | list }}"
+        ota_monitor_matches: "{{ ota_monitor_hits | selectattr('_source.name', 'equalto', ota_monitor_name) | list }}"
 
     - name: 정확히 같은 이름의 Monitor가 하나 이하인지 확인
       ansible.builtin.assert:
         that:
-          - ota_monitor_search.json.hits.hits | length < 200
+          - ota_monitor_hits | length < 200
           - ota_monitor_matches | length <= 1
 
     - name: Monitor 생성 또는 기존 ID에 갱신
