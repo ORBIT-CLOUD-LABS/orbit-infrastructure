@@ -59,6 +59,10 @@
           - ota_monitor_hits | length < 200
           - ota_monitor_matches | length <= 1
 
+    - name: Monitor 요청 JSON 렌더링
+      ansible.builtin.set_fact:
+        ota_monitor_payload: "{{ lookup('ansible.builtin.template', role_path ~ '/templates/ota-signature-monitor.json.j2') | from_json }}"
+
     - name: Monitor 저장
       when: not ansible_check_mode
       block:
@@ -66,7 +70,7 @@
           ansible.builtin.uri:
             url: "{{ ota_monitor_api ~ ('/' ~ ota_monitor_matches[0]._id if ota_monitor_matches else '') }}"
             method: "{{ 'PUT' if ota_monitor_matches else 'POST' }}"
-            body: "{{ lookup('ansible.builtin.template', 'ota-signature-monitor.json.j2') | from_json }}"
+            body: "{{ ota_monitor_payload }}"
             status_code: [200, 201]
           no_log: true
           changed_when: true
