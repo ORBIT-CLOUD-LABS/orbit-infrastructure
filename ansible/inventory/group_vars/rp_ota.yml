@@ -6,22 +6,22 @@ rproxy_vips: [10.10.20.102]   # vip-rp-ota
 rproxy_sites:
   - name: ota
     listen: 10.10.20.102
-    main: "10.10.41.100:30080"  # OTA-Main 클러스터 입구 VIP (Traefik NodePort HTTP)
-    backup: "10.10.42.100:30080"  # OTA-Sub. Main이 응답하지 않을 때만 (upstream backup)
+    main: "10.10.41.101:30080"  # OTA-Main 클러스터 입구 전용 VIP (Traefik NodePort HTTP). orbit-server가 0개면 사라져 Sub로 넘어감
+    backup: "10.10.42.101:30080"  # OTA-Sub. Main이 응답하지 않을 때만 (upstream backup)
     body_max: "{{ rproxy_ota_body_max }}"         # rp_core.yml의 ota와 같게 (docs/reverse-proxy.md)
     stream: true
     read_timeout: "{{ rproxy_ota_read_timeout }}"
   - name: campaign   # 캠페인 대시보드. rp-core가 로그인을 확인한 요청만 옴
     listen: 10.10.20.102
-    main: "10.10.41.100:30080"
-    backup: "10.10.42.100:30080"
+    main: "10.10.41.101:30080"
+    backup: "10.10.42.101:30080"
     body_max: "{{ rproxy_ota_body_max }}"         # ota와 같게
     stream: true
     read_timeout: "{{ rproxy_ota_read_timeout }}"
   - name: swagger    # API 문서(Swagger UI). rp-core가 로그인을 확인한 요청만 옴
     listen: 10.10.20.102
-    main: "10.10.41.100:30080"
-    backup: "10.10.42.100:30080"
+    main: "10.10.41.101:30080"
+    backup: "10.10.42.101:30080"
     body_max: "{{ rproxy_ota_body_max }}"         # ota와 같게
     stream: true
     read_timeout: "{{ rproxy_ota_read_timeout }}"
