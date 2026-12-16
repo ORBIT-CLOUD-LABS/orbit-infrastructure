@@ -281,3 +281,31 @@ tests:
             exp_annotations:
               summary: Prometheus 저장 디스크 사용률 높음 (metric)
               description: metric:/ 관측값 99.0%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+  - interval: 5s
+    input_series:
+      - series: node_hwmon_temp_celsius{instance="sol:9100",host="sol",job="node",chip="pci_coretemp",sensor="temp1"}
+        values: 89 94 89x15
+    alert_rule_test:
+      - eval_time: 0s
+        alertname: OrbitHostTemperatureSpike
+        exp_alerts: []
+      - eval_time: 5s
+        alertname: OrbitHostTemperatureSpike
+        exp_alerts: &spike_alerts
+          - exp_labels:
+              host: sol
+              instance: sol:9100
+              severity: warning
+              team: orbit
+              target_type: host_temperature
+              target: sol
+              alert_scope: resource
+            exp_annotations:
+              summary: CPU 센서 온도 급등 (sol)
+              description: sol 최근 1분의 최고 온도 94.0 ℃. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+      - eval_time: 35s
+        alertname: OrbitHostTemperatureSpike
+        exp_alerts: *spike_alerts
+      - eval_time: 1m10s
+        alertname: OrbitHostTemperatureSpike
+        exp_alerts: []

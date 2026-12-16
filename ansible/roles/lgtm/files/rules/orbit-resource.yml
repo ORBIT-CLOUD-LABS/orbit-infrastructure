@@ -139,6 +139,20 @@ groups:
         annotations:
           summary: 인터페이스 처리량 높음 ({{ $labels.host }})
           description: '{{ $labels.host }}:{{ $labels.device }} 관측값 {{ $value | printf "%.1f" }} Mbps. 먼저 볼 화면 https://grafana.orbit-labs.space/d/adwc4tx'
+      - alert: OrbitHostTemperatureSpike
+        expr: >-
+          max by (instance, host) (
+            max_over_time(node_hwmon_temp_celsius{job="node",host!="",chip=~".*coretemp.*"}[1m])
+          ) >= 94
+        labels:
+          severity: warning
+          team: orbit
+          target_type: host_temperature
+          target: '{{ $labels.host }}'
+          alert_scope: resource
+        annotations:
+          summary: CPU 센서 온도 급등 ({{ $labels.host }})
+          description: '{{ $labels.host }} 최근 1분의 최고 온도 {{ $value | printf "%.1f" }} ℃. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
       - alert: OrbitPrometheusStorageHigh
         expr: >-
           (100 * (1 - node_filesystem_avail_bytes{job="node",host="metric",mountpoint="/",fstype!~"tmpfs|overlay|rootfs"}
