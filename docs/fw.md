@@ -68,6 +68,10 @@ ICMP redirect는 보내지 않는다(`send_redirects=0`). 모든 구역이 안�
 - 상태가 바뀌면 `/usr/local/sbin/orbit-fw-notify.sh`가 conntrackd 동기화를 전환하고(conntrackd 예제 `primary-backup.sh`와 같은 순서) strongSwan을 켜거나 끈다. 기록: `sudo journalctl -t orbit-fw`
 - conntrackd는 FTFW 방식으로 관리 구역 주소끼리 UDP 3780으로 연결 상태를 맞춘다. VIP를 넘겨받은 쪽이 기존 연결을 이어 받는다.
 
+## 수신 패킷 분산
+
+VM NIC(virtio)의 수신 큐가 1개라 받은 패킷 처리(softirq)가 CPU0에 몰린다. 2026-12-14 부하 시험에서 fw-1의 cpu0 softirq가 77.5%였고 다른 코어는 한가했다. 두 NIC(`enp1s0`, `enp2s0`)의 RPS를 `3`(CPU0~1)으로 켜고 수신 대기열을 5000으로 둔다(`group_vars/fw.yml`의 `net_rps_*`). 동작과 확인 명령은 [k3s 문서 수신 패킷 분산](k3s.md#수신-패킷-분산)과 같다.
+
 ## AWS VPN (strongSwan, #75)
 
 - `charon-systemd`와 `strongswan-swanctl`(`strongswan.service`)을 설치하고 부팅 시 자동 시작은 꺼 둔다. VIP를 가진 쪽(`MASTER`)에서만 `/usr/local/sbin/orbit-fw-notify.sh`가 서비스를 시작하고 `swanctl --load-all` 및 주 터널(`aws-tunnel-1-child`) 연결을 개시한다. `BACKUP`·`FAULT`·`STOP`이 되면 즉시 중지한다.

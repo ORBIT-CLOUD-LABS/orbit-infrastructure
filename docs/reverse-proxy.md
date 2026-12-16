@@ -59,6 +59,10 @@ io 10.10.10.206, 팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:44
 - 같은 L2에 VRRP가 여럿(fw, rp 쌍 3개)이라 짝에게만 보내고(`unicast_peer`), `virtual_router_id`를 쌍마다 다르게 둔다: rp_core 100, rp_ota 102, rp_cdn 103 (VIP 끝자리). fw는 254, 클러스터 입구는 41·42·51·52.
 - rp-core의 두 VIP는 한 묶음으로 함께 넘어간다.
 
+## 수신 패킷 분산 (rp_core, rp_cdn)
+
+2026-12-14 부하 시험에서 rp-core-1의 cpu0이 87%였다(VM NIC 수신 큐가 1개라 패킷 처리가 CPU0에 몰림). rp-core · rp-cdn은 `enp1s0`의 RPS를 `3`(CPU0~1)으로 켜고 수신 대기열을 5000으로 둔다(`group_vars/rp_core.yml` · `rp_cdn.yml`의 `net_rps_*`). rp-cdn은 2 vCPU로 올린 뒤에 적용한다. 1 vCPU면 나눌 코어가 없어 base role이 멈춘다. rp-ota(1 vCPU)는 켜지 않는다. 동작과 확인 명령은 [k3s 문서 수신 패킷 분산](k3s.md#수신-패킷-분산)과 같다.
+
 ## Main·Sub 전환 (rp_ota, rp_cdn)
 
 nginx upstream의 `backup`이다. Main에 3초 안에 연결되지 않거나, 응답 시간을 넘기거나, 502·504를 받으면 그 요청을 Sub로 다시 보낸다. 10초 안에 이런 실패가 3번 쌓이면 Main을 10초 동안 빼 두고 모든 요청을 Sub로 보낸다. 10초가 지나면 다시 Main으로 보낸다.
