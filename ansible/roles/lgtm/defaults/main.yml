@@ -20,6 +20,9 @@ lgtm_argocd_cluster_groups: [ota_main, ota_sub, cdn_main, cdn_sub]
 
 # node-exporter를 두는 호스트 (물리 호스트, 클러스터 VM 12대를 포함한 VM 전부)
 lgtm_node_exporter_hosts: "{{ groups['vm_hosts'] + groups['vms'] }}"   # 순서를 지켜야 설정 파일이 실행마다 바뀌지 않음
+# 인벤토리 밖에서 node-exporter를 긁을 대상. node-exporter는 그쪽에서 손으로 설치 (docs/lgtm.md "수집 대상")
+lgtm_extra_node_targets:
+  - { name: io, address: "{{ io_ip }}" }   # 부하 발생기. 시험 결과가 나쁠 때 io가 부하를 다 만들었는지 봄
 # 이 호스트에는 Ubuntu의 추가 수집기도 둠. 타이머가 디스크(SMART, NVMe)와 apt 대기 업데이트 지표를 textfile로 씀
 # astra만: 가장 많은 VM의 디스크를 들고 있는 물리 디스크. VM은 가상 디스크라 뺌
 lgtm_node_exporter_collectors_hosts: [astra]
