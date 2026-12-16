@@ -1,0 +1,283 @@
+rule_files:
+  - ../files/rules/orbit-resource.yml
+evaluation_interval: 5s
+tests:
+  - interval: 5s
+    input_series:
+      - series: node_cpu_seconds_total{instance="rp-cdn-1:9100",host="rp-cdn-1",job="node",cpu="0",mode="idle"}
+        values: 0+0.25x65
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: OrbitHostCPUHigh
+        exp_alerts: []
+      - eval_time: 5m5s
+        alertname: OrbitHostCPUHigh
+        exp_alerts:
+          - exp_labels:
+              instance: rp-cdn-1:9100
+              host: rp-cdn-1
+              severity: warning
+              team: orbit
+              target_type: host_cpu
+              target: rp-cdn-1
+              alert_scope: resource
+            exp_annotations:
+              summary: CPU 사용률 높음 (rp-cdn-1)
+              description: rp-cdn-1 관측값 95.0%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+  - interval: 5s
+    input_series:
+      - series: node_cpu_seconds_total{instance="fw-1:9100",host="fw-1",job="node",cpu="0",mode="softirq"}
+        values: 0+4.5x87
+    alert_rule_test:
+      - eval_time: 4m55s
+        alertname: OrbitHostSoftIRQHigh
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: OrbitHostSoftIRQHigh
+        exp_alerts:
+          - exp_labels:
+              instance: fw-1:9100
+              host: fw-1
+              job: node
+              cpu: '0'
+              mode: softirq
+              severity: warning
+              team: orbit
+              target_type: host_core
+              target: fw-1:0
+              alert_scope: resource
+            exp_annotations:
+              summary: 코어 softirq 사용률 높음 (fw-1)
+              description: fw-1:0 관측값 90.0%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/adwc4tx
+  - interval: 5s
+    input_series:
+      - series: node_memory_MemAvailable_bytes{instance="rp-cdn-1:9100",host="rp-cdn-1",job="node"}
+        values: 5x63
+      - series: node_memory_MemTotal_bytes{instance="rp-cdn-1:9100",host="rp-cdn-1",job="node"}
+        values: 100x63
+    alert_rule_test:
+      - eval_time: 4m55s
+        alertname: OrbitHostMemoryLow
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: OrbitHostMemoryLow
+        exp_alerts:
+          - exp_labels:
+              instance: rp-cdn-1:9100
+              host: rp-cdn-1
+              job: node
+              severity: warning
+              team: orbit
+              target_type: host_memory
+              target: rp-cdn-1
+              alert_scope: resource
+            exp_annotations:
+              summary: 사용 가능 메모리 부족 (rp-cdn-1)
+              description: rp-cdn-1 관측값 5.0%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+  - interval: 5s
+    input_series:
+      - series: node_filesystem_avail_bytes{instance="rp-core-1:9100",host="rp-core-1",job="node",mountpoint="/",device="/dev/vda1",fstype="ext4"}
+        values: 1x125
+      - series: node_filesystem_size_bytes{instance="rp-core-1:9100",host="rp-core-1",job="node",mountpoint="/",device="/dev/vda1",fstype="ext4"}
+        values: 100x125
+    alert_rule_test:
+      - eval_time: 4m55s
+        alertname: OrbitRootDiskWarning
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: OrbitRootDiskWarning
+        exp_alerts:
+          - exp_labels:
+              instance: rp-core-1:9100
+              host: rp-core-1
+              job: node
+              mountpoint: /
+              device: /dev/vda1
+              fstype: ext4
+              severity: warning
+              team: orbit
+              target_type: host_disk
+              target: rp-core-1:/
+              alert_scope: resource
+            exp_annotations:
+              summary: 루트 디스크 사용률 경고 (rp-core-1)
+              description: rp-core-1:/ 관측값 99.0%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+  - interval: 5s
+    input_series:
+      - series: node_filesystem_avail_bytes{instance="rp-core-1:9100",host="rp-core-1",job="node",mountpoint="/",device="/dev/vda1",fstype="ext4"}
+        values: 1x125
+      - series: node_filesystem_size_bytes{instance="rp-core-1:9100",host="rp-core-1",job="node",mountpoint="/",device="/dev/vda1",fstype="ext4"}
+        values: 100x125
+    alert_rule_test:
+      - eval_time: 4m55s
+        alertname: OrbitRootDiskCritical
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: OrbitRootDiskCritical
+        exp_alerts:
+          - exp_labels:
+              instance: rp-core-1:9100
+              host: rp-core-1
+              job: node
+              mountpoint: /
+              device: /dev/vda1
+              fstype: ext4
+              severity: critical
+              team: orbit
+              target_type: host_disk
+              target: rp-core-1:/
+              alert_scope: resource
+            exp_annotations:
+              summary: 루트 디스크 사용률 장애 (rp-core-1)
+              description: rp-core-1:/ 관측값 99.0%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+  - interval: 5s
+    input_series:
+      - series: node_filesystem_avail_bytes{instance="rp-core-1:9100",host="rp-core-1",job="node",mountpoint="/",device="/dev/vda1",fstype="ext4"}
+        values: 2000-1x480
+    alert_rule_test:
+      - eval_time: 39m50s
+        alertname: OrbitRootDiskExhaustionPredicted
+        exp_alerts: []
+      - eval_time: 39m55s
+        alertname: OrbitRootDiskExhaustionPredicted
+        exp_alerts:
+          - exp_labels:
+              instance: rp-core-1:9100
+              host: rp-core-1
+              job: node
+              mountpoint: /
+              device: /dev/vda1
+              fstype: ext4
+              severity: warning
+              team: orbit
+              target_type: host_disk
+              target: rp-core-1:/
+              alert_scope: resource
+            exp_annotations:
+              summary: 4시간 후 루트 디스크 공간 부족 예측 (rp-core-1)
+              description: rp-core-1:/ 관측값 -1359.0 bytes (4시간 후 예상 여유). 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+  - interval: 5s
+    input_series:
+      - series: node_nf_conntrack_entries{instance="fw-1:9100",host="fw-1",job="node"}
+        values: 95x14
+      - series: node_nf_conntrack_entries_limit{instance="fw-1:9100",host="fw-1",job="node"}
+        values: 100x14
+    alert_rule_test:
+      - eval_time: 55s
+        alertname: OrbitConntrackWarning
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: OrbitConntrackWarning
+        exp_alerts:
+          - exp_labels:
+              instance: fw-1:9100
+              host: fw-1
+              job: node
+              severity: warning
+              team: orbit
+              target_type: host_conntrack
+              target: fw-1
+              alert_scope: resource
+            exp_annotations:
+              summary: 연결 추적 사용률 경고 (fw-1)
+              description: fw-1 관측값 95.0%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/adwc4tx
+  - interval: 5s
+    input_series:
+      - series: node_nf_conntrack_entries{instance="fw-1:9100",host="fw-1",job="node"}
+        values: 95x14
+      - series: node_nf_conntrack_entries_limit{instance="fw-1:9100",host="fw-1",job="node"}
+        values: 100x14
+    alert_rule_test:
+      - eval_time: 55s
+        alertname: OrbitConntrackCritical
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: OrbitConntrackCritical
+        exp_alerts:
+          - exp_labels:
+              instance: fw-1:9100
+              host: fw-1
+              job: node
+              severity: critical
+              team: orbit
+              target_type: host_conntrack
+              target: fw-1
+              alert_scope: resource
+            exp_annotations:
+              summary: 연결 추적 사용률 장애 (fw-1)
+              description: fw-1 관측값 95.0%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/adwc4tx
+  - interval: 5s
+    input_series:
+      - series: node_hwmon_temp_celsius{instance="sol:9100",host="sol",job="node",chip="pci_coretemp",sensor="temp1"}
+        values: 94x63
+    alert_rule_test:
+      - eval_time: 4m55s
+        alertname: OrbitHostTemperatureHigh
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: OrbitHostTemperatureHigh
+        exp_alerts:
+          - exp_labels:
+              instance: sol:9100
+              host: sol
+              severity: warning
+              team: orbit
+              target_type: host_temperature
+              target: sol
+              alert_scope: resource
+            exp_annotations:
+              summary: CPU 센서 온도 높음 (sol)
+              description: sol 관측값 94.0 ℃. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+  - interval: 5s
+    input_series:
+      - series: node_network_receive_bytes_total{instance="rp-cdn-1:9100",host="rp-cdn-1",job="node",device="enp1s0"}
+        values: 0+500000000x37
+      - series: node_network_transmit_bytes_total{instance="rp-cdn-1:9100",host="rp-cdn-1",job="node",device="enp1s0"}
+        values: 0+600000000x37
+    alert_rule_test:
+      - eval_time: 55s
+        alertname: OrbitLinkThroughputHigh
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: OrbitLinkThroughputHigh
+        exp_alerts:
+          - exp_labels:
+              instance: rp-cdn-1:9100
+              host: rp-cdn-1
+              device: enp1s0
+              severity: warning
+              team: orbit
+              target_type: host_interface
+              target: rp-cdn-1:enp1s0
+              alert_scope: resource
+            exp_annotations:
+              summary: 인터페이스 처리량 높음 (rp-cdn-1)
+              description: rp-cdn-1:enp1s0 관측값 960.0 Mbps. 먼저 볼 화면 https://grafana.orbit-labs.space/d/adwc4tx
+  - interval: 5s
+    input_series:
+      - series: node_filesystem_avail_bytes{instance="metric:9100",host="metric",job="node",mountpoint="/",device="/dev/vda1",fstype="ext4"}
+        values: 1x125
+      - series: node_filesystem_size_bytes{instance="metric:9100",host="metric",job="node",mountpoint="/",device="/dev/vda1",fstype="ext4"}
+        values: 100x125
+    alert_rule_test:
+      - eval_time: 9m55s
+        alertname: OrbitPrometheusStorageHigh
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: OrbitPrometheusStorageHigh
+        exp_alerts:
+          - exp_labels:
+              instance: metric:9100
+              host: metric
+              job: node
+              mountpoint: /
+              device: /dev/vda1
+              fstype: ext4
+              severity: warning
+              team: orbit
+              target_type: host_disk
+              target: metric:/
+              alert_scope: resource
+            exp_annotations:
+              summary: Prometheus 저장 디스크 사용률 높음 (metric)
+              description: metric:/ 관측값 99.0%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1

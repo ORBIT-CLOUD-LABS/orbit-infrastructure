@@ -1,0 +1,155 @@
+groups:
+  - name: orbit-resource
+    rules:
+      - alert: OrbitHostCPUHigh
+        expr: (100 * (1 - avg by (instance, host) (rate(node_cpu_seconds_total{job="node",host!="",mode="idle"}[2m])))) > 90
+        for: 5m
+        labels:
+          severity: warning
+          team: orbit
+          target_type: host_cpu
+          target: '{{ $labels.host }}'
+          alert_scope: resource
+        annotations:
+          summary: CPU 사용률 높음 ({{ $labels.host }})
+          description: '{{ $labels.host }} 관측값 {{ $value | printf "%.1f" }}%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
+      - alert: OrbitHostSoftIRQHigh
+        expr: (100 * rate(node_cpu_seconds_total{job="node",host=~"fw-[12]|rp-(core|ota|cdn)-[12]",mode="softirq"}[2m])) > 80
+        for: 5m
+        labels:
+          severity: warning
+          team: orbit
+          target_type: host_core
+          target: '{{ $labels.host }}:{{ $labels.cpu }}'
+          alert_scope: resource
+        annotations:
+          summary: 코어 softirq 사용률 높음 ({{ $labels.host }})
+          description: '{{ $labels.host }}:{{ $labels.cpu }} 관측값 {{ $value | printf "%.1f" }}%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/adwc4tx'
+      - alert: OrbitHostMemoryLow
+        expr: (100 * node_memory_MemAvailable_bytes{job="node",host!=""} / (node_memory_MemTotal_bytes{job="node",host!=""} > 0)) < 10
+        for: 5m
+        labels:
+          severity: warning
+          team: orbit
+          target_type: host_memory
+          target: '{{ $labels.host }}'
+          alert_scope: resource
+        annotations:
+          summary: 사용 가능 메모리 부족 ({{ $labels.host }})
+          description: '{{ $labels.host }} 관측값 {{ $value | printf "%.1f" }}%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
+      - alert: OrbitRootDiskWarning
+        expr: >-
+          (100 * (1 - node_filesystem_avail_bytes{job="node",host!="",mountpoint="/",fstype!~"tmpfs|overlay|rootfs"}
+            / node_filesystem_size_bytes{job="node",host!="",mountpoint="/",fstype!~"tmpfs|overlay|rootfs"})) > 85
+        for: 5m
+        labels:
+          severity: warning
+          team: orbit
+          target_type: host_disk
+          target: '{{ $labels.host }}:{{ $labels.mountpoint }}'
+          alert_scope: resource
+        annotations:
+          summary: 루트 디스크 사용률 경고 ({{ $labels.host }})
+          description: '{{ $labels.host }}:{{ $labels.mountpoint }} 관측값 {{ $value | printf "%.1f" }}%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
+      - alert: OrbitRootDiskCritical
+        expr: >-
+          (100 * (1 - node_filesystem_avail_bytes{job="node",host!="",mountpoint="/",fstype!~"tmpfs|overlay|rootfs"}
+            / node_filesystem_size_bytes{job="node",host!="",mountpoint="/",fstype!~"tmpfs|overlay|rootfs"})) > 95
+        for: 5m
+        labels:
+          severity: critical
+          team: orbit
+          target_type: host_disk
+          target: '{{ $labels.host }}:{{ $labels.mountpoint }}'
+          alert_scope: resource
+        annotations:
+          summary: 루트 디스크 사용률 장애 ({{ $labels.host }})
+          description: '{{ $labels.host }}:{{ $labels.mountpoint }} 관측값 {{ $value | printf "%.1f" }}%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
+      - alert: OrbitRootDiskExhaustionPredicted
+        expr: >-
+          (predict_linear(node_filesystem_avail_bytes{job="node",host!="",mountpoint="/",fstype!~"tmpfs|overlay|rootfs"}[1h], 14400) < 0)
+
+          and (count_over_time(node_filesystem_avail_bytes{job="node",host!="",mountpoint="/",fstype!~"tmpfs|overlay|rootfs"}[1h]) >= 360)
+
+          and (node_filesystem_avail_bytes{job="node",host!="",mountpoint="/",fstype!~"tmpfs|overlay|rootfs"} > 0)
+        for: 10m
+        labels:
+          severity: warning
+          team: orbit
+          target_type: host_disk
+          target: '{{ $labels.host }}:{{ $labels.mountpoint }}'
+          alert_scope: resource
+        annotations:
+          summary: 4시간 후 루트 디스크 공간 부족 예측 ({{ $labels.host }})
+          description: '{{ $labels.host }}:{{ $labels.mountpoint }} 관측값 {{ $value | printf "%.1f" }} bytes (4시간 후 예상 여유). 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
+      - alert: OrbitConntrackWarning
+        expr: >-
+          (100 * node_nf_conntrack_entries{job="node",host=~"fw-[12]|rp-(core|ota|cdn)-[12]"}
+            / (node_nf_conntrack_entries_limit{job="node",host=~"fw-[12]|rp-(core|ota|cdn)-[12]"} > 0)) > 70
+        for: 1m
+        labels:
+          severity: warning
+          team: orbit
+          target_type: host_conntrack
+          target: '{{ $labels.host }}'
+          alert_scope: resource
+        annotations:
+          summary: 연결 추적 사용률 경고 ({{ $labels.host }})
+          description: '{{ $labels.host }} 관측값 {{ $value | printf "%.1f" }}%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/adwc4tx'
+      - alert: OrbitConntrackCritical
+        expr: >-
+          (100 * node_nf_conntrack_entries{job="node",host=~"fw-[12]|rp-(core|ota|cdn)-[12]"}
+            / (node_nf_conntrack_entries_limit{job="node",host=~"fw-[12]|rp-(core|ota|cdn)-[12]"} > 0)) > 90
+        for: 1m
+        labels:
+          severity: critical
+          team: orbit
+          target_type: host_conntrack
+          target: '{{ $labels.host }}'
+          alert_scope: resource
+        annotations:
+          summary: 연결 추적 사용률 장애 ({{ $labels.host }})
+          description: '{{ $labels.host }} 관측값 {{ $value | printf "%.1f" }}%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/adwc4tx'
+      - alert: OrbitHostTemperatureHigh
+        expr: max by (instance, host) (node_hwmon_temp_celsius{job="node",host!="",chip=~".*coretemp.*"}) > 90
+        for: 5m
+        labels:
+          severity: warning
+          team: orbit
+          target_type: host_temperature
+          target: '{{ $labels.host }}'
+          alert_scope: resource
+        annotations:
+          summary: CPU 센서 온도 높음 ({{ $labels.host }})
+          description: '{{ $labels.host }} 관측값 {{ $value | printf "%.1f" }} ℃. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
+      - alert: OrbitLinkThroughputHigh
+        expr: >-
+          (8 / 1000000 * max by (instance, host, device) (
+            label_replace(rate(node_network_receive_bytes_total{job="node",host=~"fw-[12]|rp-(core|ota|cdn)-[12]|(ota|cdn)-(main|sub)-[1-3]",device=~"enp1s0|enp2s0"}[2m]), "direction", "rx", "device", ".+")
+            or label_replace(rate(node_network_transmit_bytes_total{job="node",host=~"fw-[12]|rp-(core|ota|cdn)-[12]|(ota|cdn)-(main|sub)-[1-3]",device=~"enp1s0|enp2s0"}[2m]), "direction", "tx", "device",
+          ".+")
+          )) > 850
+        for: 1m
+        labels:
+          severity: warning
+          team: orbit
+          target_type: host_interface
+          target: '{{ $labels.host }}:{{ $labels.device }}'
+          alert_scope: resource
+        annotations:
+          summary: 인터페이스 처리량 높음 ({{ $labels.host }})
+          description: '{{ $labels.host }}:{{ $labels.device }} 관측값 {{ $value | printf "%.1f" }} Mbps. 먼저 볼 화면 https://grafana.orbit-labs.space/d/adwc4tx'
+      - alert: OrbitPrometheusStorageHigh
+        expr: >-
+          (100 * (1 - node_filesystem_avail_bytes{job="node",host="metric",mountpoint="/",fstype!~"tmpfs|overlay|rootfs"}
+            / node_filesystem_size_bytes{job="node",host="metric",mountpoint="/",fstype!~"tmpfs|overlay|rootfs"})) > 80
+        for: 10m
+        labels:
+          severity: warning
+          team: orbit
+          target_type: host_disk
+          target: '{{ $labels.host }}:{{ $labels.mountpoint }}'
+          alert_scope: resource
+        annotations:
+          summary: Prometheus 저장 디스크 사용률 높음 ({{ $labels.host }})
+          description: '{{ $labels.host }}:{{ $labels.mountpoint }} 관측값 {{ $value | printf "%.1f" }}%. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
