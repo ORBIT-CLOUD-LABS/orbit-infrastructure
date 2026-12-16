@@ -1,0 +1,18 @@
+# CoreDNS 파드 수 (-1에서, 3대가 모두 붙은 뒤). k3s 내장 매니페스트는 replicas를 적지 않아
+# kubectl scale로 바꾼 값이 k3s를 다시 시작하거나 매니페스트를 다시 적용해도 남음 (docs/k3s.md)
+# 매니페스트에 hostname 기준 분산(DoNotSchedule)이 있어 두 파드는 서로 다른 노드에 뜸
+- name: CoreDNS 지금 파드 수
+  ansible.builtin.command: /usr/local/bin/k3s kubectl -n kube-system get deploy coredns -o jsonpath={.spec.replicas}
+  register: k3s_coredns_now
+  changed_when: false
+  check_mode: false
+
+- name: CoreDNS {{ k3s_coredns_replicas }}개로
+  ansible.builtin.command: /usr/local/bin/k3s kubectl -n kube-system scale deploy coredns --replicas={{ k3s_coredns_replicas }}
+  when: k3s_coredns_now.stdout | int != k3s_coredns_replicas
+  changed_when: true
+
+- name: CoreDNS 준비 대기
+  ansible.builtin.command: /usr/local/bin/k3s kubectl -n kube-system rollout status deploy coredns --timeout=180s
+  changed_when: false
+  when: not ansible_check_mode

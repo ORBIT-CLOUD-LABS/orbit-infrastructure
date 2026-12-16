@@ -5,7 +5,7 @@
 #   미리보기: ansible-playbook playbooks/cluster.yml -K --check --diff
 #   실행:    ansible-playbook playbooks/cluster.yml -K
 #   unset VAULT_TOKEN
-# 순서: 비밀값 → 클러스터마다 -1(cluster-init) → -2 → -3 → 클러스터마다 확인 → Cluster Mesh 확인
+# 순서: 비밀값 → 클러스터마다 -1(cluster-init) → -2 → -3 → CoreDNS 파드 수 → 클러스터마다 확인 → Cluster Mesh 확인
 # 한 클러스터만: --limit ota_main (Cluster Mesh 확인은 4개가 모두 있어야 통과)
 
 - name: 비밀값 (join 토큰, Cilium CA)
@@ -36,6 +36,17 @@
   become: true
   roles:
     - k3s
+
+# 3대가 모두 붙은 뒤에 늘려야 두 파드가 서로 다른 노드에 뜸
+- name: CoreDNS 파드 수 (클러스터마다)
+  hosts: ota_main[0]:ota_sub[0]:cdn_main[0]:cdn_sub[0]
+  become: true
+  gather_facts: false
+  tasks:
+    - name: CoreDNS
+      ansible.builtin.include_role:
+        name: k3s
+        tasks_from: coredns.yml
 
 - name: 확인 (클러스터마다)
   hosts: ota_main[0]:ota_sub[0]:cdn_main[0]:cdn_sub[0]
