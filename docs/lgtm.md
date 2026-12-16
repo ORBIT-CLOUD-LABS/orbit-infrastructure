@@ -10,7 +10,7 @@
 | --- | --- |
 | 위치 | `metric` VM (`10.10.30.2`, 관측 구역, luna 안, 4 vCPU, 10GB, 디스크 60GB). 측정 대상의 자원을 쓰지 않도록 k3s 밖에 둠 |
 | Prometheus | Ubuntu 패키지 `prometheus`. 9090. 설정 `/etc/prometheus/prometheus.yml`, 실행 인자 `/etc/default/prometheus`. remote write 수신(`--web.enable-remote-write-receiver`, `/api/v1/write`) |
-| Alertmanager | Ubuntu 패키지 `prometheus-alertmanager`. 9093. Prometheus와 연결만 함. 알림 채널과 룰은 아직 없음 |
+| Alertmanager | Ubuntu 패키지 `prometheus-alertmanager`. 9093. 기존·장애·경고 Discord 채널로 알림을 보내고, 외부 감시용 Watchdog을 API로 제공함. 아래 [알림](#알림) 참조 |
 | Grafana | Grafana apt 저장소 `grafana` (버전은 `roles/lgtm/defaults/main.yml`의 `lgtm_grafana_version`). 3000 |
 | 이미지 렌더러 | `grafana-image-renderer` 단독 실행 파일(`lgtm_renderer_version`) + Google Chrome. systemd 서비스, `127.0.0.1:8081`. 아래 [이미지 렌더러](#이미지-렌더러) |
 | node-exporter | Ubuntu 패키지 `prometheus-node-exporter`. 물리 호스트 6대와 클러스터 밖 VM의 `lan_ip` 9100. astra는 `prometheus-node-exporter-collectors`도 둠 (아래 수집 대상) |
@@ -153,26 +153,69 @@ CloudWatch `NumberOfObjects`는 하루 한 번만 계산돼 업로드 직후 개
 
 ### 알림
 
-Prometheus 룰이 울린 알림을 Alertmanager가 Discord 채널로 보낸다. 룰은 `ansible/roles/lgtm/files/rules/`(metric `/etc/prometheus/rules/`, promtool로 검사), 수신처는 `templates/alertmanager.yml.j2`(metric `/etc/prometheus/alertmanager.yml`, root·prometheus만 읽음)다. metric이 fw의 구역 → 인터넷 443 허용으로 Discord에 보낸다. 같은 알림은 4시간마다 다시 보내고, 해소되면 `[해소]`로 한 번 더 보낸다.
+`metric`의 Prometheus가 `ansible/roles/lgtm/files/rules/`에서 배포된 규칙(`/etc/prometheus/rules/`)을 평가한다. Alertmanager는 `ansible/roles/lgtm/templates/alertmanager.yml.j2`에서 배포한 설정(`/etc/prometheus/alertmanager.yml`, root·prometheus만 읽기 가능)에 따라 Discord로 전송한다.
+
+| 알림 | 수신처 | 반복 | Vault 키 |
+| --- | --- | --- | --- |
+| `severity=critical` | `discord-critical`(장애 채널) | 1시간 | `discord_critical_webhook_url` |
+| `severity=warning` | `discord-warning`(경고 채널) | 4시간 | `discord_warning_webhook_url` |
+| 등급 없음 또는 그 외 등급 | `discord`(기존 채널) | 4시간 | `discord_webhook_url` |
+| `Watchdog` | `watchdog`(Alertmanager API에서 조회) | — | — |
+
+알림은 `alertname`, `cluster`, `host`, `pair` 기준으로 묶는다. 첫 알림은 30초 동안 모은 뒤 보내고 이후 묶음 변경은 5분 간격으로 전송한다. 해소 알림은 같은 Discord 채널에 보낸다.
+
+공통 라벨은 `severity`, `team`, `target_type`, `target`이다. 해당하는 알림에는 `host`와 `pair`를 붙인다. `OrbitHostDown` 장애가 발생한 호스트의 `alert_scope=resource` 또는 `alert_scope=service` 알림을 억제한다. `target_type`과 `target`이 모두 일치하면 장애 알림이 해당 경고를 억제한다.
+
+#### Prometheus 룰
+
+카나리 룰 세 개는 경고 채널로 보낸다. 임곗값은 부하 시험과 운영 기록을 보고 조정한다.
 
 | 룰 | 울리는 조건 | 지표 |
 | --- | --- | --- |
 | `OrbitCanaryHalted` | 최근 2분에 카나리 캠페인이 자동 중단(PAUSED)됨 | `orbit_campaign_rollout_judgements_total{outcome="halted"}` |
 | `OrbitCanaryJudgeFailing` | 판정 실패가 5분 넘게 이어짐 | `orbit_campaign_rollout_judgements_total{outcome="failed"}` |
 | `OrbitCanaryJudgeStopped` | orbit-server가 떠 있는데 판정 주기가 5분 넘게 한 번도 안 돎 | `orbit_campaign_rollout_judge_seconds_count`, `up{job="orbit-server"}` |
+| `Watchdog` | 항상 firing이며 Alertmanager API에서 외부 감시가 조회함 | `vector(1)` |
 
-임곗값은 처음 값이다. 부하 시험·운영에서 울린 기록을 보고 고친다.
+#### 웹훅 준비
 
-- 웹훅: Discord 채널의 웹훅 URL을 Vault `secret/orbit/infra/lgtm`의 `discord_webhook_url`에 손으로 넣는다. 없으면 lgtm 플레이북이 멈춘다. URL을 가진 사람은 누구나 그 채널에 보낼 수 있으므로 Git·문서·대화에 적지 않는다. 새로 만들면 Vault 값만 바꾸고 플레이북을 다시 돌린다.
+세 채널의 웹훅을 Vault의 `secret/orbit/infra/lgtm`에 표의 키로 저장한다. 기존 채널은 `discord_webhook_url`을 유지한다. LGTM 플레이북은 세 값의 형식과 중복 여부를 검사한다. 키를 갱신한 뒤 LGTM 플레이북을 다시 적용한다.
 
-  ```bash
-  export VAULT_TOKEN=$(cat ~/.orbit/vault-token)
-  export VAULT_ADDR=https://vault.orbit-labs.space:8200 VAULT_CACERT=/opt/vault/tls/vault-ca.crt
-  read -rsp 'discord webhook url: ' WH; echo
-  printf %s "$WH" | vault kv patch -mount=secret orbit/infra/lgtm discord_webhook_url=- && unset WH
-  ```
+웹훅을 교체할 때는 astra의 개인 계정 SSH 세션에서 Vault 인증을 준비한 뒤 실행한다. 예시는 경고 채널을 갱신한다. 다른 채널은 표의 해당 키로 `webhook_key`를 바꾼다. `vault kv patch`는 지정한 키만 갱신한다.
 
-- 확인: Prometheus `http://<metric>:9090/alerts`에 룰 3개, Alertmanager `http://<metric>:9093`에 수신처 `discord`. 시험 알림은 metric에서 `amtool alert add OrbitTest cluster=test --annotation=summary="시험 알림" --annotation=description="시험입니다" --alertmanager.url=http://127.0.0.1:9093`.
+```bash
+webhook_key=discord_warning_webhook_url
+if read -rsp 'Discord webhook URL: ' webhook_value; then
+  echo
+  printf '%s' "$webhook_value" | vault kv patch -mount=secret orbit/infra/lgtm "${webhook_key}=-"
+  patch_status=$?
+  unset webhook_value
+  test "$patch_status" -eq 0
+fi
+```
+
+#### 적용 확인
+
+`metric` VM의 SSH 세션에서 현재 디렉터리와 관계없이 아래 명령을 실행한다. 설정과 룰 검사에 성공하고, Prometheus의 Alerts 화면에 카나리 룰 3개와 `Watchdog`이 보여야 한다. 마지막 명령에는 `Watchdog` 상태가 `active`로 나와야 한다.
+
+```bash
+sudo amtool check-config /etc/prometheus/alertmanager.yml
+promtool check rules /etc/prometheus/rules/orbit-canary.yml /etc/prometheus/rules/orbit-watchdog.yml
+sudo amtool config routes test --config.file=/etc/prometheus/alertmanager.yml --verify.receivers=discord-critical alertname=OrbitRouteTest severity=critical
+sudo amtool config routes test --config.file=/etc/prometheus/alertmanager.yml --verify.receivers=discord-warning alertname=OrbitRouteTest severity=warning
+sudo amtool config routes test --config.file=/etc/prometheus/alertmanager.yml --verify.receivers=discord alertname=OrbitRouteTest
+curl -fsS 'http://127.0.0.1:9093/api/v2/alerts?filter=alertname%3DWatchdog' |
+  jq -e 'any(.[]; .labels.alertname == "Watchdog" and .status.state == "active")'
+```
+
+실제 전송을 확인할 때는 채널 담당자에게 시험을 알리고 `metric` VM에서 아래 명령을 실행한다. 시험 알림은 3분 후 종료한다. 첫 묶음 대기 30초가 지나면 장애·경고·기존 채널 각각에 시험 알림 한 건이 도착하는지 확인한다.
+
+```bash
+until_utc="$(date -u -d '+3 minutes' +%FT%TZ)"
+amtool alert add --alertmanager.url=http://127.0.0.1:9093 --end="$until_utc" --annotation='summary=[시험] 장애 채널' OrbitRouteTest severity=critical
+amtool alert add --alertmanager.url=http://127.0.0.1:9093 --end="$until_utc" --annotation='summary=[시험] 경고 채널' OrbitRouteTest severity=warning
+amtool alert add --alertmanager.url=http://127.0.0.1:9093 --end="$until_utc" --annotation='summary=[시험] 기존 채널' OrbitRouteTest
+```
 
 ## 이미지 렌더러
 

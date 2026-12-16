@@ -1,0 +1,13 @@
+groups:
+  - name: orbit-watchdog
+    rules:
+      - alert: Watchdog
+        expr: vector(1)
+        labels:
+          severity: warning
+          team: orbit
+          target_type: monitoring
+          target: metric
+        annotations:
+          summary: "ORBIT 알림 경로 Watchdog"
+          description: "metric의 Prometheus가 이 규칙을 평가하고 Alertmanager로 보냅니다."
