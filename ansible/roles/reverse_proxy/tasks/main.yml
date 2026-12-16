@@ -20,6 +20,12 @@
     mode: "0644"
   notify: apply sysctl
 
+- name: 수신 패킷 처리 분산 (RPS, base role)
+  ansible.builtin.include_role:
+    name: base
+    tasks_from: rps.yml
+  when: net_rps_enabled | default(false)
+
 - name: sysctl을 nginx보다 먼저 적용
   ansible.builtin.meta: flush_handlers
 

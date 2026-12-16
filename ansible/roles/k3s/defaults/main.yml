@@ -48,8 +48,4 @@ k3s_ingress_read_timeout: 600s
 k3s_ingress_replicas: 3
 k3s_ingress_requests: { cpu: 250m, memory: 256Mi }
 
-# 수신 패킷 처리 분산 (RPS). VM NIC 수신 큐가 1개라 softirq가 CPU0에 몰림 (docs/k3s.md "수신 패킷 분산")
-# 켜는 곳은 group_vars(cdn_main·cdn_sub). OTA 노드는 바꾸지 않음
-k3s_rps_enabled: false
-k3s_rps_cpus: "e"                         # 비트마스크. 4 vCPU에서 CPU1~3 (CPU0은 NIC 인터럽트)
-k3s_netdev_max_backlog: 5000              # 커널 기본 1000
+# 수신 패킷 처리 분산 (RPS)은 base role(tasks/rps.yml, net_rps_*). 켜는 곳은 group_vars(cdn_main·cdn_sub)

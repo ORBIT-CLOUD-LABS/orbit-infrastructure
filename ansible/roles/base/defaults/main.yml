@@ -1,0 +1,6 @@
+# 수신 패킷 처리 분산 (RPS)과 수신 대기열 (tasks/rps.yml). 켜는 곳은 group_vars (docs/k3s.md "수신 패킷 분산")
+# VM NIC(virtio)는 수신 큐가 1개라 받은 패킷 처리(softirq)가 CPU0 하나에 몰림
+net_rps_enabled: false
+net_rps_ifaces: []                    # RPS를 켤 NIC 이름 목록
+net_rps_cpus: "3"                     # 비트마스크. 2 vCPU에서 CPU0~1. 4 vCPU 클러스터 노드는 "e"(CPU1~3)
+net_netdev_max_backlog: 5000          # 커널 기본 1000

@@ -79,16 +79,17 @@ sudo journalctl -u keepalived -n 20
 
 ## 수신 패킷 분산
 
-CDN 클러스터(`cdn_main`·`cdn_sub`)만 켠다(`k3s_rps_enabled: true`). VM NIC(virtio)의 수신 큐가 1개라 받은 패킷 처리(softirq)가 CPU0 하나에 몰린다. 12/9 부하 시험에서 `cdn-main-1`의 CPU0 softirq가 99.9%, 나머지 코어는 2~11%였고 패킷을 버리면서 다운로드 처리량이 떨어졌다.
+CDN 클러스터(`cdn_main`·`cdn_sub`), fw, rp-core, rp-cdn에서 켠다(`net_rps_enabled: true`). 작업은 base role의 `tasks/rps.yml`이고 k3s · fw · reverse_proxy role이 부른다. 값은 `net_rps_ifaces`(NIC), `net_rps_cpus`(비트마스크), `net_netdev_max_backlog`이다. VM NIC(virtio)의 수신 큐가 1개라 받은 패킷 처리(softirq)가 CPU0 하나에 몰린다. 12/9 부하 시험에서 `cdn-main-1`의 CPU0 softirq가 99.9%, 나머지 코어는 2~11%였고 패킷을 버리면서 다운로드 처리량이 떨어졌다.
 
 | 항목 | 값 |
 | --- | --- |
-| RPS | `/sys/class/net/enp1s0/queues/rx-*/rps_cpus`를 `e`(CPU1~3)로. 이 파일은 재부팅하면 0으로 돌아가므로 `orbit-rps.service`(oneshot)가 NIC가 생긴 뒤 매번 다시 씀 (`k3s_rps_cpus`) |
-| 수신 대기열 | `net.core.netdev_max_backlog` 1000 → 5000, `/etc/sysctl.d/90-orbit-netdev.conf` (`k3s_netdev_max_backlog`) |
-| 적용 | `cluster.yml`의 k3s role. k3s를 재시작하지 않음 |
+| RPS | `/sys/class/net/<NIC>/queues/rx-*/rps_cpus`를 비트마스크로. 이 파일은 재부팅하면 0으로 돌아가므로 `orbit-rps.service`(oneshot)가 NIC가 생긴 뒤 매번 다시 씀 (`net_rps_cpus`) |
+| 대상별 값 | 클러스터 노드(4 vCPU): `enp1s0`, `e`(CPU1~3, CPU0은 NIC 인터럽트). fw(2 vCPU): `enp1s0` · `enp2s0`, `3`. rp-core · rp-cdn(2 vCPU): `enp1s0`, `3`. vCPU가 1개면 나눌 코어가 없어 base role이 멈춤 |
+| 수신 대기열 | `net.core.netdev_max_backlog` 1000 → 5000, `/etc/sysctl.d/90-orbit-netdev.conf` (`net_netdev_max_backlog`) |
+| 적용 | 클러스터는 `cluster.yml`(k3s를 재시작하지 않음), fw는 `fw.yml`, rp는 `reverse-proxy.yml`. 대기 쪽(-2)부터 |
 
 ```bash
-cat /sys/class/net/enp1s0/queues/rx-*/rps_cpus     # e
+cat /sys/class/net/enp1s0/queues/rx-*/rps_cpus     # 클러스터 노드 e, fw · rp 3
 sysctl -n net.core.netdev_max_backlog              # 5000
 systemctl is-enabled orbit-rps                     # enabled
 grep -E "CPU|NET_RX" /proc/softirqs                # 부하 중 CPU1~3의 NET_RX도 늘어남

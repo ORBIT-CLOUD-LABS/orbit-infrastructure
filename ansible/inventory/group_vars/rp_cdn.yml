@@ -1,5 +1,9 @@
 # CDN nginx 쌍 (rp-cdn-1·2). rp-core가 TLS를 끝낸 요청을 받아 CDN-Main 클러스터로, Main이 응답하지 않으면 CDN-Sub로 넘김
 rproxy_tls: false
+# 수신 패킷 처리 분산 (RPS). rp-cdn을 2 vCPU로 올린 뒤에 적용 (1 vCPU면 base role이 멈춤, docs/reverse-proxy.md)
+net_rps_enabled: true
+net_rps_ifaces: ["{{ rproxy_iface }}"]
+net_rps_cpus: "3"
 rproxy_port: 80
 rproxy_vrrp_id: 103
 rproxy_vips: [10.10.20.103]   # vip-rp-cdn

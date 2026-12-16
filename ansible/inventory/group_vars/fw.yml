@@ -3,6 +3,11 @@ lan_gw: 10.10.10.200
 # fw는 관측 구역에도 주소(.252·.253)가 있어 관측 VM에는 그 주소로 보임
 obs_src_ip: "{{ zone_ips | select('match', '10\\.10\\.30\\.') | first }}"
 
+# 수신 패킷 처리 분산 (RPS). 2 vCPU 두 코어에 나눔. 12/14 부하 시험에서 fw-1 cpu0 softirq 77.5% (docs/fw.md)
+net_rps_enabled: true
+net_rps_ifaces: ["{{ fw_inner_if }}", "{{ fw_outer_if }}"]
+net_rps_cpus: "3"
+
 # AWS Site-to-Site VPN (strongSwan). vault.yml에 터널 외부 IP 및 PSK 반영 후 활성화됨 (docs/fw.md)
 fw_vpn_enabled: true
 fw_vpn_tunnel1_ip: "{{ vault_aws_vpn_tunnel1_ip | default('') }}"
