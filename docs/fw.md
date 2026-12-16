@@ -30,7 +30,7 @@
 | astra (`10.10.0.200`, `10.10.10.200`) | 모든 구역 | tcp 22, ping | Ansible, 관리 접속 |
 | astra | 클러스터 구역 (API VIP `.100`) | tcp 6443 | `kubectl` |
 | Tailscale 접속 (astra `10.10.10.200`으로 보임) | `vip-rp-int` `10.10.20.101` | tcp 443 | 관제 화면 |
-| 바깥 구역 `10.10.10.0/24` (io, astra·Tailscale 접속) | `vip-rp-svc` `10.10.20.100` | tcp 443 | 서비스 (`ota`, `cdn`은 지금 내부에서만 씀) |
+| astra · Tailscale 접속 (astra `10.10.10.200`) | `vip-rp-svc` `10.10.20.100` | tcp 443 | 서비스 (`ota`, `cdn`은 지금 내부에서만 씀). io는 이 길로 들어오지 않고 바깥 VIP로만 들어와 실제 차량과 같이 주소 변환을 거친다 |
 | 바깥 VIP `10.10.10.254`로 들어온 요청 | `vip-rp-svc` `10.10.20.100` | tcp 443 | 서비스 입구 (DNAT, SNAT) |
 | 클러스터 구역 | `vip-rp-svc` `10.10.20.100` | tcp 443 | OTA 서버의 CDN Edge 헬스체크(`cdn`), Edge의 차단 목록 조회(`ota`) |
 | 클러스터 구역 | Vault `10.10.0.1` | tcp 8200 | ESO, 인증 |
