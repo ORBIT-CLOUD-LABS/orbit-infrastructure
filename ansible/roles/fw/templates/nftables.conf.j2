@@ -108,6 +108,9 @@ table inet orbit_fw {
 		ip saddr @rp_cdn ip daddr @cdn_ingress tcp dport { {{ fw_cluster_ingress_ports | join(', ') }} } accept
 		ip saddr @rp_core ip daddr {{ fw_hubble_ui_vip }} tcp dport {{ fw_hubble_ui_port }} accept
 
+		# metric → io node-exporter (부하 발생기 지표)
+		ip saddr {{ fw_metric_ip }} ip daddr {{ io_ip }} tcp dport {{ fw_metric_scrape_port }} accept
+
 		# Cluster Mesh (클러스터 구역 사이)
 		ip saddr @cluster_nets ip daddr @cluster_nets tcp dport { {{ fw_mesh_tcp_ports | join(', ') }} } accept
 		ip saddr @cluster_nets ip daddr @cluster_nets udp dport { {{ fw_mesh_udp_ports | join(', ') }} } accept

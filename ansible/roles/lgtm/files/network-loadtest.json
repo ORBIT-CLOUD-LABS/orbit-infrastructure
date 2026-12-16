@@ -3662,6 +3662,406 @@
             }
           }
         }
+      },
+      "panel-31": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum by (mode) (rate(node_cpu_seconds_total{\n  job=\"node\", instance=\"10.10.10.207:9100\", mode=~\"user|system|iowait|softirq\"\n}[2m])) / scalar(count(node_cpu_seconds_total{job=\"node\", instance=\"10.10.10.207:9100\", mode=\"idle\"})) * 100",
+                        "legendFormat": "{{mode}}",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "부하를 만드는 io(차량 컨테이너)의 CPU. 100%에 닿으면 io가 부하를 다 못 만든 것",
+          "id": 31,
+          "links": [],
+          "title": "io CPU",
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "palette-classic",
+                    "seriesBy": "max"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.9,
+                    "drawStyle": "line",
+                    "fillOpacity": 50,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineStyle": {
+                      "fill": "solid"
+                    },
+                    "lineWidth": 2,
+                    "pointSize": 1,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "always",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "normal"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  },
+                  "unit": "percent",
+                  "max": 100
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              }
+            },
+            "version": "13.2.6"
+          }
+        }
+      },
+      "panel-32": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "rate(node_network_receive_bytes_total{\n  job=\"node\", instance=\"10.10.10.207:9100\", device=\"enp0s31f6\"\n}[2m]) * 8 / 1000000",
+                        "legendFormat": "io 받기",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "rate(node_network_transmit_bytes_total{\n  job=\"node\", instance=\"10.10.10.207:9100\", device=\"enp0s31f6\"\n}[2m]) * 8 / 1000000",
+                        "legendFormat": "io 보내기",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "io 유선 NIC(enp0s31f6, astra br-outer 직결). 1 Gbps 선에 닿으면 io 쪽 한계",
+          "id": 32,
+          "links": [],
+          "title": "io 처리량 (유선)",
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "palette-classic",
+                    "seriesBy": "max"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.9,
+                    "drawStyle": "line",
+                    "fillOpacity": 50,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineStyle": {
+                      "fill": "solid"
+                    },
+                    "lineWidth": 2,
+                    "pointSize": 1,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "always",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "normal"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  },
+                  "unit": "suffix: Mbps"
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              }
+            },
+            "version": "13.2.6"
+          }
+        }
+      },
+      "panel-33": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(rate(node_disk_read_bytes_total{\n  job=\"node\", instance=\"10.10.10.207:9100\", device=~\"nvme[0-9]+n[0-9]+|sd[a-z]+\"\n}[2m])) / 1000000",
+                        "legendFormat": "읽기",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum(rate(node_disk_written_bytes_total{\n  job=\"node\", instance=\"10.10.10.207:9100\", device=~\"nvme[0-9]+n[0-9]+|sd[a-z]+\"\n}[2m])) / 1000000",
+                        "legendFormat": "쓰기",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "io 디스크 읽기·쓰기. 12/7 시험에서 io의 Docker가 먼저 막힘",
+          "id": 33,
+          "links": [],
+          "title": "io 디스크",
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "palette-classic",
+                    "seriesBy": "max"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.9,
+                    "drawStyle": "line",
+                    "fillOpacity": 50,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineStyle": {
+                      "fill": "solid"
+                    },
+                    "lineWidth": 2,
+                    "pointSize": 1,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "always",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "normal"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  },
+                  "unit": "MBs"
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              }
+            },
+            "version": "13.2.6"
+          }
+        }
       }
     },
     "layout": {
@@ -3764,12 +4164,51 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
+                "name": "panel-31"
+              },
+              "height": 7,
+              "width": 8,
+              "x": 0,
+              "y": 23
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-32"
+              },
+              "height": 7,
+              "width": 8,
+              "x": 8,
+              "y": 23
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-33"
+              },
+              "height": 7,
+              "width": 8,
+              "x": 16,
+              "y": 23
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
                 "name": "panel-19"
               },
               "height": 15,
               "width": 3,
               "x": 0,
-              "y": 23
+              "y": 30
             }
           },
           {
@@ -3782,7 +4221,7 @@
               "height": 15,
               "width": 9,
               "x": 3,
-              "y": 23
+              "y": 30
             }
           },
           {
@@ -3795,7 +4234,7 @@
               "height": 15,
               "width": 3,
               "x": 12,
-              "y": 23
+              "y": 30
             }
           },
           {
@@ -3808,7 +4247,7 @@
               "height": 15,
               "width": 9,
               "x": 15,
-              "y": 23
+              "y": 30
             }
           },
           {
@@ -3821,7 +4260,7 @@
               "height": 7,
               "width": 24,
               "x": 0,
-              "y": 38
+              "y": 45
             }
           },
           {
@@ -3834,7 +4273,7 @@
               "height": 10,
               "width": 3,
               "x": 0,
-              "y": 45
+              "y": 52
             }
           },
           {
@@ -3847,7 +4286,7 @@
               "height": 10,
               "width": 9,
               "x": 3,
-              "y": 45
+              "y": 52
             }
           },
           {
@@ -3860,7 +4299,7 @@
               "height": 10,
               "width": 3,
               "x": 12,
-              "y": 45
+              "y": 52
             }
           },
           {
@@ -3873,7 +4312,7 @@
               "height": 10,
               "width": 9,
               "x": 15,
-              "y": 45
+              "y": 52
             }
           },
           {
@@ -3886,7 +4325,7 @@
               "height": 7,
               "width": 12,
               "x": 0,
-              "y": 55
+              "y": 62
             }
           },
           {
@@ -3899,7 +4338,7 @@
               "height": 7,
               "width": 12,
               "x": 12,
-              "y": 55
+              "y": 62
             }
           },
           {
@@ -3912,7 +4351,7 @@
               "height": 12,
               "width": 5,
               "x": 0,
-              "y": 62
+              "y": 69
             }
           },
           {
@@ -3925,7 +4364,7 @@
               "height": 12,
               "width": 7,
               "x": 5,
-              "y": 62
+              "y": 69
             }
           },
           {
@@ -3938,7 +4377,7 @@
               "height": 12,
               "width": 5,
               "x": 12,
-              "y": 62
+              "y": 69
             }
           },
           {
@@ -3951,7 +4390,7 @@
               "height": 12,
               "width": 7,
               "x": 17,
-              "y": 62
+              "y": 69
             }
           },
           {
@@ -3964,7 +4403,7 @@
               "height": 14,
               "width": 5,
               "x": 0,
-              "y": 74
+              "y": 81
             }
           },
           {
@@ -3977,7 +4416,7 @@
               "height": 14,
               "width": 7,
               "x": 5,
-              "y": 74
+              "y": 81
             }
           },
           {
@@ -3990,7 +4429,7 @@
               "height": 14,
               "width": 5,
               "x": 12,
-              "y": 74
+              "y": 81
             }
           },
           {
@@ -4003,7 +4442,7 @@
               "height": 14,
               "width": 7,
               "x": 17,
-              "y": 74
+              "y": 81
             }
           }
         ]
