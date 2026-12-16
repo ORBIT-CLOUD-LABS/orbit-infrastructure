@@ -50,7 +50,7 @@
         group: root
         mode: "0644"
         validate: /usr/bin/promtool check rules %s
-      loop: [orbit-canary.yml]
+      loop: [orbit-canary.yml, orbit-watchdog.yml]
       notify: restart prometheus
 
     - name: Prometheus 수집 설정

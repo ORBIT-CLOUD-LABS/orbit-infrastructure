@@ -1,15 +1,19 @@
-# 알림: Alertmanager → Discord (infra#137). 룰은 prometheus.yml이 /etc/prometheus/rules에 둠
-- name: Discord 웹훅이 있어야 함 ({{ lgtm_vault_path }})
+# 알림: Discord 기존 채널과 장애·경고 채널 사용
+- name: Discord 채널 웹훅 3개 확인
   ansible.builtin.assert:
     that:
       - lgtm_secrets[lgtm_discord_webhook_field] | default('') is match('^https://discord[.]com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$')
-    fail_msg: >-
-      Vault {{ hvault_kv_mount }}/{{ lgtm_vault_path }}에 {{ lgtm_discord_webhook_field }}가 없거나 Discord 웹훅 URL 형식이 아님.
-      알림 받을 채널의 웹훅을 넣은 뒤 다시 실행 (docs/lgtm.md "알림")
+      - lgtm_secrets[lgtm_discord_critical_webhook_field] | default('') is match('^https://discord[.]com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$')
+      - lgtm_secrets[lgtm_discord_warning_webhook_field] | default('') is match('^https://discord[.]com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$')
+      - >-
+        [lgtm_secrets[lgtm_discord_webhook_field] | default(''),
+         lgtm_secrets[lgtm_discord_critical_webhook_field] | default(''),
+         lgtm_secrets[lgtm_discord_warning_webhook_field] | default('')] | unique | length == 3
+    fail_msg: Vault lgtm 경로의 기존·장애·경고 채널 웹훅을 확인합니다.
     quiet: true
   no_log: true
 
-- name: Alertmanager 설정 (웹훅 포함이라 root·prometheus만 읽음)
+- name: Alertmanager 설정
   ansible.builtin.template:
     src: alertmanager.yml.j2
     dest: /etc/prometheus/alertmanager.yml
