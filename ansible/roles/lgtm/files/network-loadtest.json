@@ -4062,6 +4062,528 @@
             "version": "13.2.6"
           }
         }
+      },
+      "panel-34": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "histogram_quantile(0.95, sum by (le, cluster) (rate(http_server_requests_seconds_bucket{job=\"orbit-server\", uri=\"/api/v1/vehicles/check-in\"}[1m])))",
+                        "legendFormat": "{{cluster}} 체크인 p95",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "histogram_quantile(0.99, sum by (le, cluster) (rate(http_server_requests_seconds_bucket{job=\"orbit-server\", uri=\"/api/v1/vehicles/check-in\"}[1m])))",
+                        "legendFormat": "{{cluster}} 체크인 p99",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "histogram_quantile(0.95, sum by (le, cluster) (rate(http_server_requests_seconds_bucket{job=\"orbit-server\", uri=~\"/api/v1/campaigns/.+/manifest\"}[1m])))",
+                        "legendFormat": "{{cluster}} 매니페스트 p95",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "C"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "histogram_quantile(0.99, sum by (le, cluster) (rate(http_server_requests_seconds_bucket{job=\"orbit-server\", uri=~\"/api/v1/campaigns/.+/manifest\"}[1m])))",
+                        "legendFormat": "{{cluster}} 매니페스트 p99",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "D"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "orbit-server 응답 시간 히스토그램(http_server_requests_seconds_bucket)의 1분 p95 · p99. 장애 시험 합격 기준",
+          "id": 34,
+          "links": [],
+          "title": "체크인 · 매니페스트 응답 시간 p95 · p99",
+          "vizConfig": {
+            "group": "timeseries",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "palette-classic",
+                    "seriesBy": "max"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.9,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineStyle": {
+                      "fill": "solid"
+                    },
+                    "lineWidth": 2,
+                    "pointSize": 1,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "always",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  },
+                  "unit": "s"
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "none"
+                }
+              }
+            },
+            "version": "13.2.6"
+          }
+        }
+      },
+      "panel-35": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (pair, nodename) (orbit_vip_owner * on(instance) group_left(nodename) max by (instance, nodename) (node_uname_info{job=\"node\"}))",
+                        "legendFormat": "{{pair}} · {{nodename}}",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "쌍(fw, rp, 클러스터)마다 VIP를 가진 노드. 줄이 초록(가짐)에서 회색(대기)으로 바뀐 시각이 전환 시각. 지표 orbit_vip_owner(5초)",
+          "id": 35,
+          "links": [],
+          "title": "VIP 주인",
+          "vizConfig": {
+            "group": "state-timeline",
+            "kind": "VizConfig",
+            "version": "13.2.6",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "custom": {
+                    "fillOpacity": 80,
+                    "lineWidth": 0,
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  },
+                  "mappings": [
+                    {
+                      "type": "value",
+                      "options": {
+                        "0": {
+                          "color": "transparent",
+                          "index": 0,
+                          "text": "대기"
+                        },
+                        "1": {
+                          "color": "green",
+                          "index": 1,
+                          "text": "가짐"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "alignValue": "left",
+                "mergeValues": true,
+                "rowHeight": 0.8,
+                "showValue": "never",
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-36": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "(sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\", uri!~\"/actuator.*\", status=~\"5..\"}[1m])) / sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\", uri!~\"/actuator.*\"}[1m]))) > bool 0.01",
+                        "legendFormat": "{{cluster}} 5xx 1% 넘음",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (cluster, deployment) (kube_deployment_status_replicas_available{namespace=~\"ota|cdn\"} < bool kube_deployment_spec_replicas{namespace=~\"ota|cdn\"})",
+                        "legendFormat": "{{cluster}} {{deployment}} 파드 부족",
+                        "range": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "빨강: orbit-server 5xx 비율이 1%를 넘은 구간(클러스터별), ota · cdn Deployment의 준비된 파드가 원하는 수보다 적은 구간",
+          "id": 36,
+          "links": [],
+          "title": "서비스 비정상 구간",
+          "vizConfig": {
+            "group": "state-timeline",
+            "kind": "VizConfig",
+            "version": "13.2.6",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "custom": {
+                    "fillOpacity": 80,
+                    "lineWidth": 0,
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  },
+                  "mappings": [
+                    {
+                      "type": "value",
+                      "options": {
+                        "0": {
+                          "color": "green",
+                          "index": 0,
+                          "text": "정상"
+                        },
+                        "1": {
+                          "color": "red",
+                          "index": 1,
+                          "text": "비정상"
+                        }
+                      }
+                    }
+                  ],
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "alignValue": "left",
+                "mergeValues": true,
+                "rowHeight": 0.8,
+                "showValue": "never",
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              }
+            }
+          }
+        }
+      },
+      "panel-37": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum_over_time(((sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\", uri!~\"/actuator.*\", status=~\"5..\"}[1m])) / sum by (cluster) (rate(http_server_requests_seconds_count{job=\"orbit-server\", uri!~\"/actuator.*\"}[1m]))) > bool 0.01)[$__range:5s]) * 5",
+                        "legendFormat": "{{cluster}} 5xx 1% 넘음",
+                        "range": false,
+                        "instant": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "group": "prometheus",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum_over_time((max by (cluster, deployment) (kube_deployment_status_replicas_available{namespace=~\"ota|cdn\"} < bool kube_deployment_spec_replicas{namespace=~\"ota|cdn\"}))[$__range:5s]) * 5",
+                        "legendFormat": "{{cluster}} {{deployment}} 파드 부족",
+                        "range": false,
+                        "instant": true
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "고른 시간 범위 안에서 위 비정상 구간의 길이 합(초, 5초 단위)",
+          "id": 37,
+          "links": [],
+          "title": "비정상이던 시간",
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "version": "13.2.6",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "noValue": "0",
+                  "decimals": 0,
+                  "color": {
+                    "mode": "thresholds"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 1
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "horizontal",
+                "textMode": "value_and_name",
+                "wideLayout": true,
+                "showPercentChange": false,
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                }
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -4203,12 +4725,64 @@
             "spec": {
               "element": {
                 "kind": "ElementReference",
+                "name": "panel-34"
+              },
+              "height": 8,
+              "width": 12,
+              "x": 0,
+              "y": 30
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-35"
+              },
+              "height": 8,
+              "width": 12,
+              "x": 12,
+              "y": 30
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-36"
+              },
+              "height": 8,
+              "width": 16,
+              "x": 0,
+              "y": 38
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-37"
+              },
+              "height": 8,
+              "width": 8,
+              "x": 16,
+              "y": 38
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
                 "name": "panel-19"
               },
               "height": 15,
               "width": 3,
               "x": 0,
-              "y": 30
+              "y": 46
             }
           },
           {
@@ -4221,7 +4795,7 @@
               "height": 15,
               "width": 9,
               "x": 3,
-              "y": 30
+              "y": 46
             }
           },
           {
@@ -4234,7 +4808,7 @@
               "height": 15,
               "width": 3,
               "x": 12,
-              "y": 30
+              "y": 46
             }
           },
           {
@@ -4247,7 +4821,7 @@
               "height": 15,
               "width": 9,
               "x": 15,
-              "y": 30
+              "y": 46
             }
           },
           {
@@ -4260,7 +4834,7 @@
               "height": 7,
               "width": 24,
               "x": 0,
-              "y": 45
+              "y": 61
             }
           },
           {
@@ -4273,7 +4847,7 @@
               "height": 10,
               "width": 3,
               "x": 0,
-              "y": 52
+              "y": 68
             }
           },
           {
@@ -4286,7 +4860,7 @@
               "height": 10,
               "width": 9,
               "x": 3,
-              "y": 52
+              "y": 68
             }
           },
           {
@@ -4299,7 +4873,7 @@
               "height": 10,
               "width": 3,
               "x": 12,
-              "y": 52
+              "y": 68
             }
           },
           {
@@ -4312,7 +4886,7 @@
               "height": 10,
               "width": 9,
               "x": 15,
-              "y": 52
+              "y": 68
             }
           },
           {
@@ -4325,7 +4899,7 @@
               "height": 7,
               "width": 12,
               "x": 0,
-              "y": 62
+              "y": 78
             }
           },
           {
@@ -4338,7 +4912,7 @@
               "height": 7,
               "width": 12,
               "x": 12,
-              "y": 62
+              "y": 78
             }
           },
           {
@@ -4351,7 +4925,7 @@
               "height": 12,
               "width": 5,
               "x": 0,
-              "y": 69
+              "y": 85
             }
           },
           {
@@ -4364,7 +4938,7 @@
               "height": 12,
               "width": 7,
               "x": 5,
-              "y": 69
+              "y": 85
             }
           },
           {
@@ -4377,7 +4951,7 @@
               "height": 12,
               "width": 5,
               "x": 12,
-              "y": 69
+              "y": 85
             }
           },
           {
@@ -4390,7 +4964,7 @@
               "height": 12,
               "width": 7,
               "x": 17,
-              "y": 69
+              "y": 85
             }
           },
           {
@@ -4403,7 +4977,7 @@
               "height": 14,
               "width": 5,
               "x": 0,
-              "y": 81
+              "y": 97
             }
           },
           {
@@ -4416,7 +4990,7 @@
               "height": 14,
               "width": 7,
               "x": 5,
-              "y": 81
+              "y": 97
             }
           },
           {
@@ -4429,7 +5003,7 @@
               "height": 14,
               "width": 5,
               "x": 12,
-              "y": 81
+              "y": 97
             }
           },
           {
@@ -4442,7 +5016,7 @@
               "height": 14,
               "width": 7,
               "x": 17,
-              "y": 81
+              "y": 97
             }
           }
         ]
