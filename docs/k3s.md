@@ -9,8 +9,8 @@
 
 | 클러스터 | 그룹 | 노트북 | server | 입구·API VIP | cluster.id | Pod 대역 | Service 대역 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ota-main` | `ota_main` | sol | `ota-main-1`~`3` (`10.10.41.1`~`.3`) | `10.10.41.100` | 1 | `10.41.0.0/16` | `10.141.0.0/16` |
-| `ota-sub` | `ota_sub` | mercury | `ota-sub-1`~`3` (`10.10.42.1`~`.3`) | `10.10.42.100` | 2 | `10.42.0.0/16` | `10.142.0.0/16` |
+| `ota-main` | `ota_main` | sol | `ota-main-1`~`3` (`10.10.41.1`~`.3`) | `10.10.41.100` (입구 `10.10.41.101`) | 1 | `10.41.0.0/16` | `10.141.0.0/16` |
+| `ota-sub` | `ota_sub` | mercury | `ota-sub-1`~`3` (`10.10.42.1`~`.3`) | `10.10.42.100` (입구 `10.10.42.101`) | 2 | `10.42.0.0/16` | `10.142.0.0/16` |
 | `cdn-main` | `cdn_main` | vesper | `cdn-main-1`~`3` (`10.10.51.1`~`.3`) | `10.10.51.100` | 3 | `10.51.0.0/16` | `10.151.0.0/16` |
 | `cdn-sub` | `cdn_sub` | terra | `cdn-sub-1`~`3` (`10.10.52.1`~`.3`) | `10.10.52.100` | 4 | `10.52.0.0/16` | `10.152.0.0/16` |
 
@@ -31,7 +31,31 @@
 | 비밀값 (Vault KV) | join 토큰 `secret/orbit/infra/k3s-<클러스터 이름>` (`token`), Cilium CA `secret/orbit/infra/cilium-ca` (`ca_crt`, `ca_key`). 없으면 처음 실행할 때 만들어 저장 |
 | Vault Kubernetes 인증 | 클러스터마다 `auth/kubernetes-<클러스터 이름>`. Vault가 그 클러스터 VIP의 6443으로 TokenReview ([Vault 문서](vault.md)) |
 
-방화벽(fw)에서 열어야 하는 것 (구역 사이): astra·vault → VIP 6443, rp-ota·rp-cdn → VIP 30080·30443, rp-core → `10.10.41.100:31235`, 클러스터 구역끼리 TCP 32379(clustermesh-apiserver), UDP 8472(VXLAN), TCP 4240(health), TCP 4244(Hubble peer).
+방화벽(fw)에서 열어야 하는 것 (구역 사이): astra·vault → VIP 6443, rp-ota → OTA 입구 VIP(`.101`) 30080·30443, rp-cdn → CDN VIP(`.100`) 30080·30443, rp-core → `10.10.41.100:31235`, 클러스터 구역끼리 TCP 32379(clustermesh-apiserver), UDP 8472(VXLAN), TCP 4240(health), TCP 4244(Hubble peer).
+
+## 입구 VIP (ota)
+
+OTA 클러스터 2개는 입구 전용 VIP `10.10.<구역>.101`을 API VIP(`.100`)와 따로 둔다. orbit-server 파드가 모두 죽어도 클러스터와 Traefik은 살아 있어서, rp-ota는 연결이 되고 503을 받는다. rp-ota는 503을 넘기지 않으므로([리버스 프록시 문서](reverse-proxy.md#mainsub-전환-rp_ota-rp_cdn)) 체크인이 Sub로 가지 않는다. 그래서 준비된 파드가 없으면 입구 VIP를 내려놓아 rp-ota가 연결 실패로 보고 Sub로 넘기게 한다. 연결 실패는 POST도 다시 보낸다.
+
+| 항목 | 값 |
+| --- | --- |
+| 대상 | `k3s_ingress_check_service`를 둔 클러스터. `ota_main`·`ota_sub`: `ota/orbit-server` |
+| 주소 | `k3s_ingress_vip` (`group_vars/k3s.yml`). 다른 클러스터는 `k3s_vip`와 같음 |
+| keepalived | 같은 keepalived에 인스턴스 하나 더(`<클러스터 이름>-ingress`, VRRP ID `구역 + 100`: 141·142). 우선순위와 짝은 API VIP와 같음 |
+| 확인 | `/etc/keepalived/k3s-ingress-check.sh`. 이 노드의 API 서버로 `orbit-server` Service의 EndpointSlice를 읽어 `ready: true`가 하나라도 있으면 성공. 5초 간격, 두 번 실패하면 내려놓고 두 번 성공하면 다시 가짐. 클러스터 전체 상태라 세 대가 함께 내려놓음 |
+| 그대로 남는 것 | API VIP `.100`: kubeconfig, Vault TokenReview, Argo CD 지표, Cluster Mesh, Hubble UI |
+| Ingress status | 입구 VIP를 적음(`ingressendpoint.ip`) |
+
+- 파드가 0개가 된 뒤 VIP가 사라지기까지 최대 약 10초 걸린다. 그동안 rp-ota는 Traefik의 503을 그대로 돌려준다.
+- 입구 VIP가 사라지면 rp-ota는 3초 연결 시간 초과(`rproxy_connect_timeout`)로 그 요청을 Sub로 다시 보내고, 10초에 3번이 쌓이면 Main을 10초 동안 뺀다.
+- 파드가 다시 준비되면 약 10초 뒤 VIP가 돌아오고, rp-ota는 Main을 뺀 10초가 지나면 다시 Main으로 보낸다.
+- CDN 클러스터는 입구 VIP를 따로 두지 않는다. Traefik은 준비된 파드가 없는 Service에 503을 주고(k3s Traefik 차트 기본 `allowEmptyServices: true`), rp-cdn은 503을 Sub로 넘긴다. CDN Edge는 503을 직접 만들지 않아 과부하를 넘기는 일이 없다.
+
+```bash
+# OTA 클러스터 server에서
+ip -br addr show dev enp1s0                     # 10.10.41.101이 붙은 노드가 입구 VIP 주인 (없으면 orbit-server 0개)
+sudo /etc/keepalived/k3s-ingress-check.sh; echo $?   # 0이면 준비된 파드 있음
+```
 
 ## 플레이북
 

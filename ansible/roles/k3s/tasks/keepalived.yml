@@ -1,4 +1,5 @@
 # 클러스터 입구·API VIP(k3s_vip). server 3대가 VRRP로 나눠 갖고, 자기 API 서버가 응답하지 않으면 내려놓음
+# 입구 전용 VIP(k3s_ingress_vip, ota)는 따로 한 인스턴스. 서비스 파드가 하나도 준비되지 않았으면 세 대 모두 내려놓음
 # 다른 쌍(fw, rp)과 VRRP ID가 겹쳐도 섞이지 않게 멀티캐스트 대신 같은 클러스터 server에게만 보냄(unicast)
 - name: keepalived 설치
   ansible.builtin.apt:
@@ -18,6 +19,23 @@
       # Ansible managed
       # 이 노드의 API 서버가 준비됐는지 (keepalived가 root로 실행). 실패하면 VIP를 다른 server로 넘김
       exec /usr/local/bin/k3s kubectl --request-timeout=3s get --raw /readyz >/dev/null 2>&1
+  notify: restart keepalived
+
+- name: 입구 서비스 확인 스크립트
+  ansible.builtin.copy:
+    dest: /etc/keepalived/k3s-ingress-check.sh
+    mode: "0755"
+    owner: root
+    group: root
+    content: |
+      #!/bin/sh
+      # Ansible managed
+      # {{ k3s_ingress_check_service.namespace }}/{{ k3s_ingress_check_service.name }} Service에 준비된 파드가 하나라도 있는지 (이 노드의 API 서버로 물음).
+      # 없으면 입구 VIP {{ k3s_ingress_vip }}를 내려놓아 rp가 연결 실패로 보고 Sub로 넘김. 클러스터 전체 상태라 세 대가 같이 내려놓음
+      /usr/local/bin/k3s kubectl --request-timeout=3s -n {{ k3s_ingress_check_service.namespace }} get endpointslices \
+        -l kubernetes.io/service-name={{ k3s_ingress_check_service.name }} \
+        -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' 2>/dev/null | grep -qx true
+  when: k3s_ingress_check_service | length > 0
   notify: restart keepalived
 
 - name: keepalived 설정

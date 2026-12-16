@@ -1,5 +1,8 @@
 # {{ ansible_managed }}
 # 클러스터 {{ k3s_cluster_name }} 입구·API VIP {{ k3s_vip }}. 평소 주인은 {{ k3s_cluster_hosts[0] }}
+{% if k3s_ingress_check_service %}
+# 입구 전용 VIP {{ k3s_ingress_vip }}는 아래 두 번째 인스턴스. {{ k3s_ingress_check_service.namespace }}/{{ k3s_ingress_check_service.name }}에 준비된 파드가 없으면 내려놓음
+{% endif %}
 global_defs {
     router_id {{ inventory_hostname }}
     enable_script_security
@@ -33,3 +36,35 @@ vrrp_instance {{ k3s_cluster_name }} {
         k3s_api
     }
 }
+{% if k3s_ingress_check_service %}
+
+vrrp_script k3s_ingress {
+    script "/etc/keepalived/k3s-ingress-check.sh"
+    interval {{ k3s_vrrp_check_interval }}
+    timeout {{ k3s_vrrp_check_interval - 1 }}
+    fall 2
+    rise 2
+}
+
+# VRRP ID는 API VIP + 100 (141, 142). 짝에게만 보내므로 다른 쌍과 섞이지 않음
+vrrp_instance {{ k3s_cluster_name }}-ingress {
+    state BACKUP
+    interface {{ k3s_vrrp_iface }}
+    virtual_router_id {{ k3s_vrrp_id + 100 }}
+    priority {{ k3s_vrrp_priority_base - 10 * k3s_cluster_hosts.index(inventory_hostname) }}
+    advert_int 1
+    unicast_src_ip {{ lan_ip }}
+    unicast_peer {
+{% for h in k3s_cluster_hosts if h != inventory_hostname %}
+        {{ hostvars[h].lan_ip }}
+{% endfor %}
+    }
+    virtual_ipaddress {
+        {{ k3s_ingress_vip }}/{{ lan_prefix }} dev {{ k3s_vrrp_iface }}
+    }
+    track_script {
+        k3s_api
+        k3s_ingress
+    }
+}
+{% endif %}

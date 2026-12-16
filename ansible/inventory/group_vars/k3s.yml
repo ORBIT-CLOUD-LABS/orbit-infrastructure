@@ -7,8 +7,12 @@ k3s_cluster_groups: [ota_main, ota_sub, cdn_main, cdn_sub]
 k3s_cluster_group: "{{ group_names | intersect(k3s_cluster_groups) | first }}"
 k3s_cluster_hosts: "{{ groups[k3s_cluster_group] }}"
 k3s_server_ip: "{{ hostvars[k3s_cluster_hosts[0]].lan_ip }}"   # -1. 나머지 두 대가 처음 붙을 때만 씀
-k3s_vip: "{{ lan_ip | regex_replace('\\.[0-9]+$', '.100') }}"   # 클러스터 입구·API VIP (keepalived). 10.10.41.100 등
+k3s_vip: "{{ lan_ip | regex_replace('\\.[0-9]+$', '.100') }}"   # 클러스터 API VIP (keepalived). 입구 전용 VIP가 없는 클러스터는 입구도 이 주소. 10.10.41.100 등
 k3s_api_url: "https://{{ k3s_vip }}:6443"
+# 입구 전용 VIP: k3s_ingress_check_service를 둔 클러스터(ota)만 .101을 따로 둠. 그 Service에 준비된 파드가 없으면
+# 이 VIP만 내려놓아 rp가 연결 실패로 보고 Sub로 넘김(POST 포함). API VIP는 그대로 남음 (docs/k3s.md "입구 VIP")
+k3s_ingress_check_service: {}
+k3s_ingress_vip: "{{ lan_ip | regex_replace('\\.[0-9]+$', '.101') if k3s_ingress_check_service else k3s_vip }}"
 
 # 수신 패킷 처리 분산 (켜는 것은 cdn_main·cdn_sub). 4 vCPU에서 CPU1~3 (CPU0은 NIC 인터럽트)
 net_rps_ifaces: ["{{ k3s_vrrp_iface }}"]
