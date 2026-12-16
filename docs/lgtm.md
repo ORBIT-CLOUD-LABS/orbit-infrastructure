@@ -15,7 +15,7 @@
 | 이미지 렌더러 | `grafana-image-renderer` 단독 실행 파일(`lgtm_renderer_version`) + Google Chrome. systemd 서비스, `127.0.0.1:8081`. 아래 [이미지 렌더러](#이미지-렌더러) |
 | node-exporter | Ubuntu 패키지 `prometheus-node-exporter`. 물리 호스트 6대와 클러스터 밖 VM의 `lan_ip` 9100. astra는 `prometheus-node-exporter-collectors`도 둠 (아래 수집 대상) |
 | 버전 고정 | 네 패키지 모두 `apt-mark hold`. Ubuntu 패키지는 설치된 버전에서 멈춤 |
-| 보관 | 60일 또는 30GB 중 먼저 닿는 쪽(5초 수집이라 실제로는 30GB, 약 15일) (`lgtm_metrics_retention`, `lgtm_metrics_retention_size`). 로그(7일)와 따로 둠 |
+| 보관 | 60일 또는 45GB 중 먼저 닿는 쪽(5초 수집이라 실제로는 45GB, 약 22일) (`lgtm_metrics_retention`, `lgtm_metrics_retention_size`). 12/28 반납 전 백업까지 12/7 시험 지표를 남기려고 30GB에서 올림. 로그(30일)와 따로 둠 |
 | 수집 간격 | 5초 (클러스터 안 agent도 5초) |
 
 ## 접속
@@ -58,8 +58,8 @@ astra의 추가 지표는 `prometheus-node-exporter-collectors` 패키지의 타
 
 metric이 긁는 것(node-exporter, Argo CD 등)과 Grafana 데이터 소스 간격은 `lgtm_scrape_interval`(기본 5초) 하나가 정한다. 클러스터 안 지표의 간격은 orbit-gitops `addons/monitoring/base/prometheus.yml`의 `scrape_interval`(5초)이다.
 
-- 30초일 때보다 쌓이는 양이 6배다. 60일 기준 약 117GB라 보관 상한 30GB에 약 15일 만에 닿고, 그보다 오래된 것부터 지워진다 (2026-12-01 실측: 30초 기준 60일 약 19.5GB).
-- 쌓이는 양은 Grafana Explore에서 `30e9 / (rate(prometheus_tsdb_head_samples_appended_total[1h]) * 1.5 * 86400)`(30GB에 남는 일수, 샘플당 약 1.5바이트)로 본다.
+- 30초일 때보다 쌓이는 양이 6배다. 60일 기준 약 117GB라 보관 상한 45GB에 약 22일 만에 닿고, 그보다 오래된 것부터 지워진다 (2026-12-01 실측: 30초 기준 60일 약 19.5GB).
+- 쌓이는 양은 Grafana Explore에서 `45e9 / (rate(prometheus_tsdb_head_samples_appended_total[1h]) * 1.5 * 86400)`(45GB에 남는 일수, 샘플당 약 1.5바이트)로 본다.
 
 ## 데이터 소스와 대시보드
 
