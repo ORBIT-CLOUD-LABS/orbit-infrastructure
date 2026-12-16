@@ -58,6 +58,10 @@ io 10.10.10.206, 팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:44
 - `-1`의 nginx가 멈추거나(2초 간격 확인, 두 번 실패) VM이 멈추면 `-2`가 VIP를 넘겨받는다.
 - 같은 L2에 VRRP가 여럿(fw, rp 쌍 3개)이라 짝에게만 보내고(`unicast_peer`), `virtual_router_id`를 쌍마다 다르게 둔다: rp_core 100, rp_ota 102, rp_cdn 103 (VIP 끝자리). fw는 254, 클러스터 입구는 41·42·51·52.
 - rp-core의 두 VIP는 한 묶음으로 함께 넘어간다.
+- nginx와 keepalived는 비정상 종료(`kill -9`, 오류 종료)면 systemd가 2초 뒤 다시 띄운다(`/etc/systemd/system/<서비스>.service.d/10-orbit-restart.conf`, `Restart=on-failure`, `RestartSec=2`). 사람이 `systemctl stop`으로 멈춘 것은 다시 띄우지 않는다.
+  - nginx가 다시 뜨는 시간(약 2초)이 판정 시간(4초)보다 짧으면 VIP가 넘어가지 않는다. 장애 시험에서 "nginx 종료"로 전환을 보려면 `systemctl stop nginx`를 쓴다.
+  - `-1`의 keepalived가 다시 뜨면 우선순위가 높아 VIP를 되찾으므로 VIP가 한 번 더 움직일 수 있다.
+  - 대기 쪽 keepalived가 죽은 채로 남으면 전환 자체가 되지 않으므로 keepalived도 다시 띄운다.
 
 ## Main·Sub 전환 (rp_ota, rp_cdn)
 
