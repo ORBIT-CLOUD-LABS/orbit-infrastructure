@@ -27,6 +27,40 @@
     mode: "0644"
   notify: restart keepalived
 
+# 비정상 종료(kill -9, 오류 종료)면 systemd가 2초 뒤 다시 띄움. 사람이 systemctl stop으로 멈춘 것은 그대로 둠
+# Restart= 값은 systemd를 다시 읽기만 하면 적용되므로 서비스를 재시작하지 않음(VIP가 움직이지 않음)
+- name: 죽으면 다시 시작 (systemd drop-in 폴더)
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: [keepalived]
+
+- name: 죽으면 다시 시작 (폴더가 있는지, 미리보기에서는 아직 없을 수 있음)
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ item }}.service.d"
+  loop: [keepalived]
+  register: orbit_restart_dirs
+
+- name: 죽으면 다시 시작 (systemd drop-in)
+  ansible.builtin.copy:
+    content: |
+      # Ansible managed (roles/k3s)
+      [Service]
+      Restart=on-failure
+      RestartSec=2
+    dest: "/etc/systemd/system/{{ item.item }}.service.d/10-orbit-restart.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ orbit_restart_dirs.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists
+  notify: reload systemd
+
 - name: keepalived 켜기
   ansible.builtin.systemd_service:
     name: keepalived

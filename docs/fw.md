@@ -68,6 +68,7 @@ ICMP redirect는 보내지 않는다(`send_redirects=0`). 모든 구역이 안�
 - VIP를 손으로 fw-1에 되돌리기: fw-1의 keepalived가 떠 있는지(`ssh fw-1 'systemctl is-active keepalived'`) 확인한 뒤, VIP를 가진 fw-2에서 `ssh -t fw-2 'sudo systemctl restart keepalived'`. fw-2가 잠깐 빠지는 동안 fw-1이 VIP를 받고, 다시 뜬 fw-2는 되찾지 않는다. VPN이 한 번 끊기므로 시험·사용이 없을 때 한다.
 - 상태가 바뀌면 `/usr/local/sbin/orbit-fw-notify.sh`가 conntrackd 동기화를 전환하고(conntrackd 예제 `primary-backup.sh`와 같은 순서) strongSwan을 켜거나 끈다. 기록: `sudo journalctl -t orbit-fw`
 - conntrackd는 FTFW 방식으로 관리 구역 주소끼리 UDP 3780으로 연결 상태를 맞춘다. VIP를 넘겨받은 쪽이 기존 연결을 이어 받는다.
+- keepalived는 비정상 종료면 systemd가 2초 뒤 다시 띄운다(`/etc/systemd/system/keepalived.service.d/10-orbit-restart.conf`, `Restart=on-failure`). `systemctl stop`으로 멈춘 것은 그대로 둔다. 대기 쪽 keepalived가 죽은 채로 남으면 전환이 되지 않기 때문이다.
 
 ## AWS VPN (strongSwan, #75)
 

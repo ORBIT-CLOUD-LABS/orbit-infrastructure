@@ -98,6 +98,7 @@ grep -E "CPU|NET_RX" /proc/softirqs                # 부하 중 CPU1~3의 NET_RX
 - `-1`을 멈추면 keepalived가 VIP를 `-2`로 넘긴다. kubeconfig, Vault TokenReview, rp-ota·rp-cdn은 VIP로 접속하므로 그대로 동작한다.
 - etcd는 두 대로 정족수를 유지한다. 두 대가 멈추면 그 클러스터의 API가 멈춘다.
 - `-1`이 돌아오면 우선순위가 높아 VIP를 다시 가져간다.
+- keepalived는 비정상 종료면 systemd가 2초 뒤 다시 띄운다(`/etc/systemd/system/keepalived.service.d/10-orbit-restart.conf`, `Restart=on-failure`). `systemctl stop`으로 멈춘 것은 그대로 둔다.
 
 ## 옛 클러스터 제거
 
