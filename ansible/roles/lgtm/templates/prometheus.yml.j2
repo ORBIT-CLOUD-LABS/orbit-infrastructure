@@ -25,12 +25,13 @@ scrape_configs:
     static_configs:
       - targets: ["127.0.0.1:{{ lgtm_grafana_port }}"]
 
-  # 클러스터 밖 호스트. 대시보드에는 호스트 이름(nodename)으로 보임
+  # 호스트 이름은 exporter가 내려가도 up에 남도록 수집 대상에 지정
   - job_name: node
     static_configs:
-      - targets:
 {% for host in lgtm_node_exporter_hosts %}
-          - "{{ hostvars[host].lan_ip }}:{{ lgtm_node_exporter_port }}"   # {{ host }}
+      - targets: ["{{ hostvars[host].lan_ip }}:{{ lgtm_node_exporter_port }}"]
+        labels:
+          host: "{{ host }}"
 {% endfor %}
 
   # 클러스터마다 Argo CD application controller 지표 (VIP의 NodePort). 대시보드는 라벨 cluster로 나눔

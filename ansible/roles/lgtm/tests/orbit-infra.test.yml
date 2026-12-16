@@ -1,0 +1,140 @@
+rule_files:
+- ../files/rules/orbit-infra.yml
+evaluation_interval: 5s
+tests:
+- interval: 5s
+  input_series:
+  - series: up{job="node",instance="standby:9100",host="rp-cdn-2"}
+    values: 1 0x8
+  alert_rule_test:
+  - eval_time: 30s
+    alertname: OrbitHostDown
+    exp_alerts: []
+  - eval_time: 35s
+    alertname: OrbitHostDown
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        team: orbit
+        target_type: host
+        job: node
+        instance: standby:9100
+        host: rp-cdn-2
+        target: rp-cdn-2
+      exp_annotations:
+        summary: 호스트 수집 실패 (rp-cdn-2)
+        description: 호스트 rp-cdn-2에서 node-exporter up=0. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+- interval: 5s
+  input_series:
+  - series: orbit_vip_owner{pair="rp-cdn",instance="a:9100"}
+    values: '0x5'
+  - series: orbit_vip_owner{pair="rp-cdn",instance="b:9100"}
+    values: '0x5'
+  alert_rule_test:
+  - eval_time: 10s
+    alertname: OrbitVIPOwnerInvalid
+    exp_alerts: []
+  - eval_time: 15s
+    alertname: OrbitVIPOwnerInvalid
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        team: orbit
+        target_type: vip_pair
+        pair: rp-cdn
+        target: rp-cdn
+      exp_annotations:
+        summary: VIP 보유자 수 이상 (rp-cdn)
+        description: VIP 그룹 rp-cdn에서 관측된 보유자 수는 0. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+- interval: 5s
+  input_series:
+  - series: orbit_vip_owner{pair="rp-cdn",instance="a:9100"}
+    values: 1 0x3
+  - series: orbit_vip_owner{pair="rp-cdn",instance="b:9100"}
+    values: 0 1x3
+  alert_rule_test:
+  - eval_time: 0s
+    alertname: OrbitVIPMoved
+    exp_alerts: []
+  - eval_time: 5s
+    alertname: OrbitVIPMoved
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        team: orbit
+        target_type: vip_transition
+        pair: rp-cdn
+        target: rp-cdn
+      exp_annotations:
+        summary: VIP 보유 상태 전환 (rp-cdn)
+        description: VIP 그룹 rp-cdn에서 최근 1분간 보유 상태 변경 2건. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+- interval: 5s
+  input_series:
+  - series: kube_node_status_condition{condition="Ready",status="true",cluster="ota-main",node="ota-main-1"}
+    values: 1 0x12
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: OrbitClusterNodeNotReady
+    exp_alerts: []
+  - eval_time: 1m5s
+    alertname: OrbitClusterNodeNotReady
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        team: orbit
+        target_type: k8s_node
+        condition: Ready
+        status: 'true'
+        cluster: ota-main
+        node: ota-main-1
+        target: ota-main/ota-main-1
+      exp_annotations:
+        summary: 클러스터 노드 NotReady (ota-main-1)
+        description: 클러스터 ota-main, 노드 ota-main-1의 Ready=0. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+- interval: 5s
+  input_series:
+  - series: kube_pod_info{cluster="ota-main",pod="example"}
+    values: 1x24
+  - series: kube_pod_info{cluster="ota-sub",pod="example"}
+    values: 1x24
+  - series: kube_pod_info{cluster="cdn-main",pod="example"}
+    values: 1x24
+  alert_rule_test:
+  - eval_time: 1m55s
+    alertname: OrbitClusterMetricsMissing
+    exp_alerts: []
+  - eval_time: 2m
+    alertname: OrbitClusterMetricsMissing
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        team: orbit
+        target_type: cluster
+        cluster: cdn-sub
+        target: cdn-sub
+      exp_annotations:
+        summary: 클러스터 지표 끊김 (cdn-sub)
+        description: 클러스터 cdn-sub에 kube_pod_info 부재 신호=1. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+- interval: 5s
+  input_series:
+  - series: up{job="grafana",instance="localhost:3000"}
+    values: 1 0x12
+  - series: up{job="prometheus",instance="localhost:9090"}
+    values: '0x13'
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: OrbitScrapeTargetDown
+    exp_alerts: []
+  - eval_time: 1m5s
+    alertname: OrbitScrapeTargetDown
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        team: orbit
+        target_type: scrape_target
+        job: grafana
+        instance: localhost:3000
+        target: grafana/localhost:3000
+      exp_annotations:
+        summary: 수집 대상 응답 없음 (grafana)
+        description: 수집 대상 grafana / localhost:3000의 up=0. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
