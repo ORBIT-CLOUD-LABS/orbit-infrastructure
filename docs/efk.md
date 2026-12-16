@@ -125,7 +125,7 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 | `[Service] k3s 로그·이벤트` (`orbit-k8s-logs`) | `orbit-k8s` | Pod 로그: 클러스터·네임스페이스별 로그량, 에러 로그 추이, 에러가 많은 Pod, 컨테이너별 경고·에러, 로그가 많은 Pod, 최근 에러 로그. 이벤트: BackOff·FailedScheduling·Unhealthy·Evicted·FailedMount 기록 수, Warning 이벤트 추이·이유별(최대 반복 횟수)·대상별, 최근 Warning 이벤트. 업데이트 실패: 실패 사유별 추이, 실패 상세 상위(실패 사유·건수·차량 수). 필터: 클러스터, 네임스페이스, 컨테이너, 캠페인 |
 | `[Service] CDN Edge 접근 로그` (`orbit-cdn-edge-logs`) | `orbit-k8s` | 요청 수, 5xx 비율, 4xx 비율(410 제외), 캐시 HIT 비율, 거부 요청, 전송량, 상태 코드별·Edge별 요청, 캐시 결과, Edge별 현황(HIT·5xx 비율, 전송량), 거부·실패 이유(클라이언트 끊김 499 포함), Origin 응답(Origin까지 간 요청), Origin 5xx(502·504·그 밖), 요청 처리 시간 p50·p95·p99, 요청 많은 경로(전송량·p95·p50), 4xx·5xx가 많은 경로, 최근 4xx·5xx 요청. 필터: 클러스터, Edge, 캐시, 메서드 |
 
-- 기본 시간 범위는 최근 24시간이다(보관 7일).
+- 기본 시간 범위는 최근 24시간이다(보관 30일).
 - Pod 로그와 이벤트는 같은 인덱스에 있어 패널마다 `NOT kubernetes.event.reason : *`(Pod 로그)와 `kubernetes.event.reason : *`(이벤트)로 나눈다.
 - 레벨이 들어간 패널은 `level` 필드를 먼저 본다(#187).
   - 호스트 로그는 호스트 Fluent Bit이 모든 문서에 `level`을 채운다([로그 레벨](#로그-레벨-level)). warning 이상은 `level : ("warn" or "error")`다. journald PRIORITY는 서비스가 오류도 6(info)으로 남기는 경우가 많아 쓰지 않는다.
@@ -181,12 +181,12 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 | --- | --- |
 | 인덱스 | 날짜별 `orbit-k8s-YYYY.MM.DD`(k3s Pod 로그와 Kubernetes 이벤트), `orbit-host-YYYY.MM.DD`(노드·astra·VM journald와 파일). 날짜는 UTC |
 | 템플릿 | `orbit-logs` (두 패턴, 우선순위 200). primary 1, replica 0, `index.mapping.ignore_malformed: true` |
-| ILM | `orbit-logs-7d`. 만든 지 7일 뒤 삭제. rollover·쓰기 alias 없음 |
+| ILM | `orbit-logs-7d`. 만든 지 30일 뒤 삭제(이름의 7d는 처음 값. 이미 있는 인덱스가 이 이름을 가리켜 이름은 그대로 둠). rollover·쓰기 alias 없음 |
 | Kibana 데이터 뷰 | `orbit-k8s`, `orbit-host` (시간 필드 `@timestamp`, 인덱스가 없어도 있음) |
 
 - 템플릿을 바꾸면 그 뒤에 새로 만들어지는 인덱스(보통 다음 날)부터 적용된다. 이미 있는 인덱스는 그대로다.
-- 보관 기간은 `roles/efk/defaults/main.yml`의 `efk_retention`이다. 첫 주 저장 증가량을 보고 조정한다.
-- 7일이 지나 Elasticsearch에서 지워진 로그도 각 호스트 journald(용량 기준, 기본 디스크의 최대 10%)에 남아 있으면 `journalctl`로 볼 수 있다.
+- 보관 기간은 `roles/efk/defaults/main.yml`의 `efk_retention`이다. 12/28 반납 전 백업까지 12/14 부하 시험 로그를 남기려고 7d에서 30d로 올렸다. 정책을 바꾸면 이미 있는 인덱스도 새 삭제 시점을 따른다.
+- 보관 기간이 지나 Elasticsearch에서 지워진 로그도 각 호스트 journald(용량 기준, 기본 디스크의 최대 10%)에 남아 있으면 `journalctl`로 볼 수 있다.
 
 ## 필드
 
