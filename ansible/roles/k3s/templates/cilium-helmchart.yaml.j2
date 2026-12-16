@@ -26,6 +26,11 @@ spec:
     k8sServicePort: 6443
     operator:
       replicas: 2
+    # agent 요청. 없으면 노드가 꽉 찼을 때 CPU 몫이 가장 낮게 잡힘
+    resources:
+      requests:
+        cpu: {{ k3s_cilium_agent_requests.cpu }}
+        memory: {{ k3s_cilium_agent_requests.memory }}
     tls:
       ca:
         cert: {{ hostvars[k3s_cluster_hosts[0]].k3s_cilium_ca.crt | b64encode }}

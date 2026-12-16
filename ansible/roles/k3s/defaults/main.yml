@@ -32,6 +32,11 @@ k3s_clustermesh_port: 32379              # clustermesh-apiserver NodePort. 다�
 k3s_hubble_ui_cluster: ota-main
 k3s_hubble_ui_port: 31235                # NodePort
 
+# CoreDNS 파드 수. 1개면 그 노드가 죽을 때 클러스터 안 이름 풀이(Edge 목록 조회, ESO→Vault)가 멈춤
+k3s_coredns_replicas: 2
+# cilium-agent 요청. 12/14 부하 시험 cdn-main 실사용 1.71코어·410MiB. 상한은 두지 않음
+k3s_cilium_agent_requests: { cpu: 200m, memory: 512Mi }
+
 # 클러스터 입구: k3s 기본 Traefik을 NodePort로 열고 servicelb(klipper)는 끔. rp-ota·rp-cdn이 VIP의 이 포트로
 k3s_ingress_http_port: 30080
 k3s_ingress_https_port: 30443
