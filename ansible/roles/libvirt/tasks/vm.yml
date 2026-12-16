@@ -1,4 +1,4 @@
-# VM 하나 (vm_name). 이미 있으면 만들지 않음. 사양을 바꾸는 건 아직 수동 (virsh)
+# VM 하나 (vm_name). 이미 있으면 만들지 않음. vCPU·메모리를 바꾸는 건 수동 (virsh, docs/vms.md "사양 바꾸기")
 - name: 값 {{ vm_name }}
   ansible.builtin.set_fact:
     vm_disk: "{{ vm_dir }}/{{ vm_name }}.qcow2"
@@ -71,4 +71,22 @@
 - name: 꺼져 있으면 켜기 {{ vm_name }}
   ansible.builtin.command: virsh start {{ vm_name }}
   when: vm_state.rc == 0 and 'running' not in vm_state.stdout
+  changed_when: true
+
+# CPU가 겹칠 때 몫 (vm_cpu_shares가 있는 VM만). 켜진 VM과 정의에 함께 넣어 다시 켜도 유지
+- name: CPU 몫 지금 값 {{ vm_name }}
+  ansible.builtin.shell: set -o pipefail; virsh schedinfo {{ vm_name }} | awk '/^cpu_shares/ {print $3}'
+  args:
+    executable: /bin/bash
+  register: vm_shares_now
+  changed_when: false
+  failed_when: false    # 미리보기에서는 아직 없음
+  check_mode: false
+  when: vm.vm_cpu_shares is defined
+
+- name: CPU 몫 {{ vm_name }} → {{ vm.vm_cpu_shares | default('') }}
+  ansible.builtin.command: virsh schedinfo {{ vm_name }} --live --config cpu_shares={{ vm.vm_cpu_shares }}
+  when:
+    - vm.vm_cpu_shares is defined
+    - vm_shares_now.stdout | default('') | trim != vm.vm_cpu_shares | string
   changed_when: true
