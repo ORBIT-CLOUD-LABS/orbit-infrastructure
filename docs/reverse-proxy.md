@@ -21,7 +21,7 @@
 | `grafana.orbit-labs.space` | `10.10.20.101` | `vip-rp-int` | metric `http://10.10.30.2:3000` |
 | `hubble.orbit-labs.space` | `10.10.20.101` | `vip-rp-int` | ota-main Hubble UI `http://10.10.41.100:31235` (클러스터 4개를 Cluster Mesh로 함께 봄) |
 
-- `ota`, `cdn`, `campaign`, `swagger`는 지금 내부(io, Tailscale을 켠 팀원)에서만 쓴다. 바깥 공개(Cloudflare 프록시, Origin Rules)는 나중에 정한다.
+- `ota`, `cdn`, `campaign`, `swagger`는 지금 내부(io, Tailscale을 켠 팀원)에서만 쓴다. io는 바깥 VIP로만 들어오므로 rp와 Edge에는 모든 차량이 fw 주소 하나로 보인다. 바깥 공개(Cloudflare 프록시, Origin Rules)는 나중에 정한다.
 - 서비스 도메인은 `vip-rp-svc`에서만, 관제 도메인은 `vip-rp-int`에서만 받는다. 바깥에서 들어온 443은 `vip-rp-svc`로만 오므로 관제 화면에 닿지 않는다.
 - VIP마다 모르는 이름은 연결을 끊는다 (`default_server`, 444). 다른 VIP의 이름도 여기에 걸린다.
 - `http://`(80)는 rp-core에서 받지 않는다. rp-ota·rp-cdn의 80은 rp-core가 넘기는 요청만 받는다.
@@ -31,7 +31,8 @@
 ```
 인터넷 ─공유기─▶ astra 와이파이 443 ─DNAT─▶ fw 바깥 VIP 10.10.10.254 ─DNAT─▶ vip-rp-svc 10.10.20.100:443 ─▶ vip-rp-ota/cdn :80 ─▶ 클러스터 입구 VIP :30080 (Traefik)
 팀원 ─Tailscale─▶ astra ─▶ fw ─▶ vip-rp-int 10.10.20.101:443 ─▶ log, metric, secure
-io 10.10.10.206, 팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:443 (ota, cdn, campaign 내부 경로)
+팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:443 (ota, cdn, campaign 내부 경로)
+io 10.10.10.207 ─▶ fw 바깥 VIP 10.10.10.254:443 ─DNAT─▶ vip-rp-svc 10.10.20.100:443 (부하 시험, 실제 차량과 같은 경로)
 ```
 
 - Tailscale ACL(관리 콘솔)의 팀원 규칙은 `vip-rp-int` `10.10.20.101`과 `vip-rp-svc` `10.10.20.100`의 tcp 443을 연다. `.100`이 빠지면 팀원은 `campaign`에 연결이 멈춘다(관리자는 전체 허용이라 보이지 않음).
