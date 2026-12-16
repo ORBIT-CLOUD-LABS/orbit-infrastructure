@@ -35,7 +35,7 @@
 | 클러스터 구역 | `vip-rp-svc` `10.10.20.100` | tcp 443 | OTA 서버의 CDN Edge 헬스체크(`cdn`), Edge의 차단 목록 조회(`ota`) |
 | 클러스터 구역 | Vault `10.10.0.1` | tcp 8200 | ESO, 인증 |
 | Vault | 클러스터 구역 | tcp 6443 | Kubernetes 인증 |
-| rp-ota | OTA-Main·Sub 입구 VIP `10.10.41.100`, `10.10.42.100` | tcp 30080·30443 | 서비스 (Traefik NodePort) |
+| rp-ota | OTA-Main·Sub 입구 VIP `10.10.41.101`, `10.10.42.101` (API VIP `.100`도) | tcp 30080·30443 | 서비스 (Traefik NodePort). 입구 전용 VIP ([k3s 문서](k3s.md#입구-vip-ota)). `.100`은 입구 VIP로 옮기는 동안 끊기지 않게 둠 |
 | rp-cdn | CDN-Main·Sub 입구 VIP `10.10.51.100`, `10.10.52.100` | tcp 30080·30443 | 서비스 (Traefik NodePort) |
 | rp-core | OTA-Main VIP `10.10.41.100` | tcp 31235 | Hubble UI (NodePort) |
 | 클러스터 구역 | 클러스터 구역 | tcp 4240·4244·32379, udp 8472, ping | Cluster Mesh |
