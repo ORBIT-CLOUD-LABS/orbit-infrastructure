@@ -50,6 +50,12 @@
     mode: "0644"
   notify: apply sysctl
 
+- name: 수신 패킷 처리 분산 (RPS, base role)
+  ansible.builtin.include_role:
+    name: base
+    tasks_from: rps.yml
+  when: net_rps_enabled | default(false)
+
 # 설정 파일 폴더는 패키지가 만듦. 미리보기 첫 실행에서는 패키지가 실제로 설치되지 않아 없으므로 건너뜀 (reverse_proxy role과 같은 방식)
 - name: 패키지가 설치돼 있는지
   ansible.builtin.stat:

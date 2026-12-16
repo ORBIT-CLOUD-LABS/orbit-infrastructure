@@ -10,6 +10,10 @@ k3s_server_ip: "{{ hostvars[k3s_cluster_hosts[0]].lan_ip }}"   # -1. 나머지 �
 k3s_vip: "{{ lan_ip | regex_replace('\\.[0-9]+$', '.100') }}"   # 클러스터 입구·API VIP (keepalived). 10.10.41.100 등
 k3s_api_url: "https://{{ k3s_vip }}:6443"
 
+# 수신 패킷 처리 분산 (켜는 것은 cdn_main·cdn_sub). 4 vCPU에서 CPU1~3 (CPU0은 NIC 인터럽트)
+net_rps_ifaces: ["{{ k3s_vrrp_iface }}"]
+net_rps_cpus: "e"
+
 # 클러스터 VM 자원 (모두 같음)
 vm_cpu: 4
 vm_mem_gb: 8

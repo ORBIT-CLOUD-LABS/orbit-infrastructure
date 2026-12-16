@@ -5,4 +5,4 @@ k3s_pod_cidr: 10.51.0.0/16         # Cilium IPAM과 같아야 함
 k3s_service_cidr: 10.151.0.0/16
 k3s_vrrp_id: 51                 # keepalived VRRP ID. 구역 번호와 같게
 argocd_workloads_namespaces: [cdn]   # Argo CD 업무 앱 namespace (orbit-gitops cdn/main·cdn/sub, CDN Edge)
-k3s_rps_enabled: true            # 수신 패킷 처리를 CPU1~3에 나눔 (docs/k3s.md "수신 패킷 분산")
+net_rps_enabled: true            # 수신 패킷 처리를 CPU1~3에 나눔 (docs/k3s.md "수신 패킷 분산")
