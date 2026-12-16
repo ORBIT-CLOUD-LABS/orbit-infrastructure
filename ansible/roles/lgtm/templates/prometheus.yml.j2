@@ -34,7 +34,7 @@ scrape_configs:
           host: "{{ host }}"
 {% endfor %}
 {% for t in lgtm_extra_node_targets %}
-          - "{{ t.address }}:{{ lgtm_node_exporter_port }}"   # {{ t.name }} (인벤토리 밖)
+      - targets: ["{{ t.address }}:{{ lgtm_node_exporter_port }}"]   # {{ t.name }} (인벤토리 밖)
 {% endfor %}
 
   # 클러스터마다 Argo CD application controller 지표 (VIP의 NodePort). 대시보드는 라벨 cluster로 나눔
