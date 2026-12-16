@@ -25,6 +25,8 @@
 | 네트워크 | flannel·k3s NetworkPolicy 끄고 Cilium. Cilium은 각 노드의 자기 API 서버(`127.0.0.1:6443`)로 붙음 |
 | Cluster Mesh | 4개 클러스터를 Cilium Cluster Mesh로 묶음. clustermesh-apiserver NodePort `32379`, 다른 클러스터는 VIP의 이 포트로 붙음. 4개가 같은 Cilium CA를 씀 |
 | Hubble | 클러스터마다 Hubble Relay. Hubble UI는 `ota-main`에만 두고 NodePort `31235` (`10.10.41.100:31235`). Cluster Mesh로 4개 클러스터 흐름을 함께 봄. rp-core의 `hubble` 도메인이 이 주소로 |
+| cilium-agent 자원 | 요청 cpu 200m · memory 512Mi(`k3s_cilium_agent_requests`), 상한 없음. 없으면 노드가 꽉 찼을 때 CPU 몫이 가장 낮게 잡힘 |
+| CoreDNS | k3s 내장. 파드 2개(`k3s_coredns_replicas`)를 `kubectl scale`로 둠. 내장 매니페스트는 replicas를 적지 않아 k3s를 다시 시작해도 2개로 남고, 매니페스트의 hostname 분산(`DoNotSchedule`)으로 서로 다른 노드에 뜸. 1개면 그 노드가 죽을 때 클러스터 안 이름 풀이가 멈춤 |
 | kubeconfig | `cluster.yml`을 실행한 astra 계정의 `~/.kube/orbit-<클러스터 이름>.yaml` (`0600`). 서버 주소는 VIP, 클러스터·컨텍스트·사용자 이름은 클러스터 이름 |
 | 비밀값 (Vault KV) | join 토큰 `secret/orbit/infra/k3s-<클러스터 이름>` (`token`), Cilium CA `secret/orbit/infra/cilium-ca` (`ca_crt`, `ca_key`). 없으면 처음 실행할 때 만들어 저장 |
 | Vault Kubernetes 인증 | 클러스터마다 `auth/kubernetes-<클러스터 이름>`. Vault가 그 클러스터 VIP의 6443으로 TokenReview ([Vault 문서](vault.md)) |
@@ -49,11 +51,12 @@ unset VAULT_TOKEN
 | 2 | `-1` 4대 | 커널 확인 → `config.yaml`(`cluster-init`), Cilium·Traefik 설정 → k3s 설치 → keepalived → kubeconfig를 astra로 |
 | 3 | `-2` 4대 | `-1`에 붙음 (`server:`) → keepalived |
 | 4 | `-3` 4대 | 같은 방식 |
-| 5 | `-1` 4대 | 확인: 내장 etcd, 3대 Ready, 3대 모두 control-plane·etcd 라벨, taint 없음, Cilium·Hubble·clustermesh-apiserver rollout, VIP가 한 대에만, astra에서 VIP로 `/readyz` 응답 |
-| 6 | `-1` 4대 | Cluster Mesh 확인: `cilium-dbg status`의 `ClusterMesh: 3/3 remote clusters ready` |
+| 5 | `-1` 4대 | CoreDNS를 2개로 (3대가 모두 붙은 뒤라야 서로 다른 노드에 뜸) |
+| 6 | `-1` 4대 | 확인: 내장 etcd, 3대 Ready, 3대 모두 control-plane·etcd 라벨, taint 없음, Cilium·Hubble·clustermesh-apiserver rollout, VIP가 한 대에만, astra에서 VIP로 `/readyz` 응답 |
+| 7 | `-1` 4대 | Cluster Mesh 확인: `cilium-dbg status`의 `ClusterMesh: 3/3 remote clusters ready` |
 
 - `-2`와 `-3`을 나눈 것은 etcd에 한 클러스터당 한 번에 한 대씩 붙이려는 것이다.
-- 한 클러스터만 할 때는 `--limit ota_main`처럼 그룹을 준다. 이때 6단계는 나머지 클러스터가 아직 없으면 시간 초과로 실패한다.
+- 한 클러스터만 할 때는 `--limit ota_main`처럼 그룹을 준다. 이때 7단계는 나머지 클러스터가 아직 없으면 시간 초과로 실패한다.
 - 처음 설치는 Cilium 이미지를 받느라 노드 Ready가 늦을 수 있다. `-e k3s_nodes_ready_retries=120`으로 대기를 20분으로 늘린다. 시간 초과로 실패하면 같은 명령을 다시 실행한다.
 - 설정 파일이 바뀌면 그 노드의 k3s가 재시작된다. 한 클러스터의 3대가 같은 배치에 있지 않도록 위 순서로 돈다.
 
