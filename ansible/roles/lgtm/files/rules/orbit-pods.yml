@@ -1,0 +1,147 @@
+groups:
+- name: orbit-pods
+  rules:
+  - alert: OrbitServicePodsZero
+    expr: >
+      max by (cluster, namespace, deployment) (kube_deployment_status_replicas_ready{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace="ota",deployment="orbit-server"}) == 0
+
+      or max by (cluster, namespace, deployment) (kube_deployment_status_replicas_ready{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace="cdn",deployment=~"edge-(seoul|daejeon|busan)"}) == 0
+
+      or max by (cluster, namespace, deployment) (kube_deployment_status_replicas_ready{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace="kube-system",deployment="traefik"}) == 0
+    for: 30s
+    labels:
+      severity: critical
+      team: orbit
+      alert_scope: service
+      target_type: k8s_workload
+      target: '{{ $labels.cluster }}/{{ $labels.namespace }}/{{ $labels.deployment }}'
+    annotations:
+      summary: 서비스 준비 파드 0개 ({{ $labels.deployment }})
+      description: 클러스터 {{ $labels.cluster }}, namespace {{ $labels.namespace }}, {{ $labels.deployment }}. Ready 파드가 0개입니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+  - alert: OrbitDeploymentReplicasLow
+    expr: >
+      max by (cluster, namespace, deployment) (kube_deployment_status_replicas_available{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace=~"ota|cdn|kube-system"})
+
+      < on (cluster, namespace, deployment)
+
+      max by (cluster, namespace, deployment) (kube_deployment_spec_replicas{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace=~"ota|cdn|kube-system"})
+    for: 5m
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: k8s_workload
+      target: '{{ $labels.cluster }}/{{ $labels.namespace }}/{{ $labels.deployment }}'
+    annotations:
+      summary: Deployment 가용 파드 부족 ({{ $labels.deployment }})
+      description: 클러스터 {{ $labels.cluster }}, namespace {{ $labels.namespace }}, {{ $labels.deployment }}. 가용 파드가 원하는 복제본 수보다 적습니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+  - alert: OrbitPodRestartsHigh
+    expr: >
+      max by (cluster, namespace, pod, container, uid) (increase(kube_pod_container_status_restarts_total{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace=~"ota|cdn|kube-system",pod!="",container!="",container!="POD"}[10m]))
+      >= 3
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: k8s_container
+      target: '{{ $labels.cluster }}/{{ $labels.namespace }}/{{ $labels.pod }}/{{ $labels.container }}'
+    annotations:
+      summary: 컨테이너 재시작 반복 ({{ $labels.pod }}/{{ $labels.container }})
+      description: 클러스터 {{ $labels.cluster }}, namespace {{ $labels.namespace }}, {{ $labels.pod }}/{{ $labels.container }}. 최근 10분 재시작 증가량이 3 이상입니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+  - alert: OrbitPodOOMKilled
+    expr: >
+      (max by (cluster, namespace, pod, container, uid) (increase(kube_pod_container_status_restarts_total{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace=~"ota|cdn|kube-system",pod!="",container!="",container!="POD"}[2m]))
+      > 0)
+
+      and on (cluster, namespace, pod, container, uid)
+
+      (max by (cluster, namespace, pod, container, uid) (kube_pod_container_status_last_terminated_reason{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace=~"ota|cdn|kube-system",pod!="",container!="",container!="POD",reason="OOMKilled"})
+      == 1)
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: k8s_container
+      target: '{{ $labels.cluster }}/{{ $labels.namespace }}/{{ $labels.pod }}/{{ $labels.container }}'
+    annotations:
+      summary: 컨테이너 메모리 부족 종료 ({{ $labels.pod }}/{{ $labels.container }})
+      description: 클러스터 {{ $labels.cluster }}, namespace {{ $labels.namespace }}, {{ $labels.pod }}/{{ $labels.container }}. 마지막 종료 이유가 OOMKilled이며 최근 2분 내 재시작이 감지됐습니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+  - alert: OrbitPodMemoryLimitHigh
+    expr: >
+      max by (cluster, namespace, pod, container) (container_memory_working_set_bytes{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace=~"ota|cdn|kube-system",pod!="",container!="",container!="POD"})
+
+      / on (cluster, namespace, pod, container)
+
+      (max by (cluster, namespace, pod, container) (kube_pod_container_resource_limits{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace=~"ota|cdn|kube-system",pod!="",container!="",container!="POD",resource="memory",unit="byte"})
+      > 0) > 0.90
+    for: 2m
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: k8s_container
+      target: '{{ $labels.cluster }}/{{ $labels.namespace }}/{{ $labels.pod }}/{{ $labels.container }}'
+    annotations:
+      summary: 컨테이너 메모리 한도 근접 ({{ $labels.pod }}/{{ $labels.container }})
+      description: 클러스터 {{ $labels.cluster }}, namespace {{ $labels.namespace }}, {{ $labels.pod }}/{{ $labels.container }}. 메모리 working set이 한도의 90%를 초과했습니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+  - alert: OrbitPodCPUThrottlingHigh
+    expr: >
+      max by (cluster, namespace, pod, container) (rate(container_cpu_cfs_throttled_periods_total{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace=~"ota|cdn|kube-system",pod!="",container!="",container!="POD"}[5m]))
+
+      / on (cluster, namespace, pod, container)
+
+      (max by (cluster, namespace, pod, container) (rate(container_cpu_cfs_periods_total{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace=~"ota|cdn|kube-system",pod!="",container!="",container!="POD"}[5m]))
+      > 0) > 0.25
+    for: 5m
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: k8s_container
+      target: '{{ $labels.cluster }}/{{ $labels.namespace }}/{{ $labels.pod }}/{{ $labels.container }}'
+    annotations:
+      summary: 컨테이너 CPU 쓰로틀링 ({{ $labels.pod }}/{{ $labels.container }})
+      description: 클러스터 {{ $labels.cluster }}, namespace {{ $labels.namespace }}, {{ $labels.pod }}/{{ $labels.container }}. 최근 5분 제한 주기 비율이 25%를 초과했습니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+  - alert: OrbitHPAMaxed
+    expr: >
+      max by (cluster, namespace, horizontalpodautoscaler) (kube_horizontalpodautoscaler_status_current_replicas{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace=~"ota|cdn|kube-system"})
+
+      == on (cluster, namespace, horizontalpodautoscaler)
+
+      (max by (cluster, namespace, horizontalpodautoscaler) (kube_horizontalpodautoscaler_spec_max_replicas{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace=~"ota|cdn|kube-system"}) > 0)
+    for: 5m
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: k8s_hpa
+      target: '{{ $labels.cluster }}/{{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }}'
+    annotations:
+      summary: HPA 최대 복제본 도달 ({{ $labels.horizontalpodautoscaler }})
+      description: 클러스터 {{ $labels.cluster }}, namespace {{ $labels.namespace }}, {{ $labels.horizontalpodautoscaler }}. 현재 복제본 수가 HPA 최대치입니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+  - alert: OrbitArgoAppDegraded
+    expr: >
+      max by (cluster, namespace, dest_namespace, name) (argocd_app_info{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace!="",health_status="Degraded"}) == 1
+    for: 5m
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: argocd_app
+      target: '{{ $labels.cluster }}/{{ $labels.namespace }}/{{ $labels.name }}'
+    annotations:
+      summary: Argo CD Degraded ({{ $labels.name }})
+      description: 클러스터 {{ $labels.cluster }}, namespace {{ $labels.namespace }}, {{ $labels.name }}. 대상 namespace={{ if $labels.dest_namespace }}{{ $labels.dest_namespace }}{{ else }}미지정{{ end }}. https://grafana.orbit-labs.space/d/orbit-service-pods
+  - alert: OrbitArgoAppOutOfSync
+    expr: >
+      max by (cluster, namespace, dest_namespace, name) (argocd_app_info{cluster=~"ota-main|ota-sub|cdn-main|cdn-sub",namespace!="",sync_status="OutOfSync"}) == 1
+    for: 15m
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: argocd_app
+      target: '{{ $labels.cluster }}/{{ $labels.namespace }}/{{ $labels.name }}'
+    annotations:
+      summary: Argo CD OutOfSync ({{ $labels.name }})
+      description: 클러스터 {{ $labels.cluster }}, namespace {{ $labels.namespace }}, {{ $labels.name }}. 대상 namespace={{ if $labels.dest_namespace }}{{ $labels.dest_namespace }}{{ else }}미지정{{ end }}. https://grafana.orbit-labs.space/d/orbit-service-pods
