@@ -30,6 +30,7 @@ rproxy_sites:
   - name: cdn
     listen: 10.10.20.100
     upstream: "http://10.10.20.103:80"   # vip-rp-cdn
+    temp_file: false                     # 펌웨어 응답을 디스크에 쌓지 않음 (Edge가 이미 캐시)
   # 관제 (vip-rp-int, Tailscale로만 들어옴)
   - name: wazuh
     listen: 10.10.20.101

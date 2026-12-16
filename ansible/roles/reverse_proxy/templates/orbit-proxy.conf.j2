@@ -86,6 +86,9 @@ server {
         proxy_request_buffering off;   # 큰 업로드를 rp 디스크에 쌓지 않고 받는 대로 넘김
         proxy_buffering off;           # SSE 이벤트를 모으지 않고 바로 보냄
 {% endif %}
+{% if not site.temp_file | default(true) %}
+        proxy_max_temp_file_size 0;    # 응답을 rp 디스크(임시 파일)에 쌓지 않음. 메모리 버퍼만 쓰고 받는 속도에 맞춰 뒤쪽에서 읽음
+{% endif %}
 {% if site.read_timeout is defined %}
         proxy_read_timeout {{ site.read_timeout }};
 {% endif %}
