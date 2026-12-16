@@ -1,3 +1,3 @@
 # {{ ansible_managed }}
 # 패킷이 몰릴 때 커널 수신 대기열에서 버리지 않게 늘림 (docs/k3s.md "수신 패킷 분산")
-net.core.netdev_max_backlog = {{ k3s_netdev_max_backlog }}
+net.core.netdev_max_backlog = {{ net_netdev_max_backlog }}

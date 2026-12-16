@@ -1,4 +1,5 @@
 # 클러스터 입구·API VIP(k3s_vip). server 3대가 VRRP로 나눠 갖고, 자기 API 서버가 응답하지 않으면 내려놓음
+# 입구 전용 VIP(k3s_ingress_vip, ota)는 따로 한 인스턴스. 서비스 파드가 하나도 준비되지 않았으면 세 대 모두 내려놓음
 # 다른 쌍(fw, rp)과 VRRP ID가 겹쳐도 섞이지 않게 멀티캐스트 대신 같은 클러스터 server에게만 보냄(unicast)
 - name: keepalived 설치
   ansible.builtin.apt:
@@ -20,12 +21,63 @@
       exec /usr/local/bin/k3s kubectl --request-timeout=3s get --raw /readyz >/dev/null 2>&1
   notify: restart keepalived
 
+- name: 입구 서비스 확인 스크립트
+  ansible.builtin.copy:
+    dest: /etc/keepalived/k3s-ingress-check.sh
+    mode: "0755"
+    owner: root
+    group: root
+    content: |
+      #!/bin/sh
+      # Ansible managed
+      # {{ k3s_ingress_check_service.namespace }}/{{ k3s_ingress_check_service.name }} Service에 준비된 파드가 하나라도 있는지 (이 노드의 API 서버로 물음).
+      # 없으면 입구 VIP {{ k3s_ingress_vip }}를 내려놓아 rp가 연결 실패로 보고 Sub로 넘김. 클러스터 전체 상태라 세 대가 같이 내려놓음
+      /usr/local/bin/k3s kubectl --request-timeout=3s -n {{ k3s_ingress_check_service.namespace }} get endpointslices \
+        -l kubernetes.io/service-name={{ k3s_ingress_check_service.name }} \
+        -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}' 2>/dev/null | grep -qx true
+  when: k3s_ingress_check_service | length > 0
+  notify: restart keepalived
+
 - name: keepalived 설정
   ansible.builtin.template:
     src: keepalived.conf.j2
     dest: /etc/keepalived/keepalived.conf
     mode: "0644"
   notify: restart keepalived
+
+# 비정상 종료(kill -9, 오류 종료)면 systemd가 2초 뒤 다시 띄움. 사람이 systemctl stop으로 멈춘 것은 그대로 둠
+# Restart= 값은 systemd를 다시 읽기만 하면 적용되므로 서비스를 재시작하지 않음(VIP가 움직이지 않음)
+- name: 죽으면 다시 시작 (systemd drop-in 폴더)
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: [keepalived]
+
+- name: 죽으면 다시 시작 (폴더가 있는지, 미리보기에서는 아직 없을 수 있음)
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ item }}.service.d"
+  loop: [keepalived]
+  register: orbit_restart_dirs
+
+- name: 죽으면 다시 시작 (systemd drop-in)
+  ansible.builtin.copy:
+    content: |
+      # Ansible managed (roles/k3s)
+      [Service]
+      Restart=on-failure
+      RestartSec=2
+    dest: "/etc/systemd/system/{{ item.item }}.service.d/10-orbit-restart.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ orbit_restart_dirs.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists
+  notify: reload systemd
 
 - name: keepalived 켜기
   ansible.builtin.systemd_service:

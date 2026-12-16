@@ -5,3 +5,4 @@ k3s_pod_cidr: 10.42.0.0/16         # Cilium IPAM과 같아야 함
 k3s_service_cidr: 10.142.0.0/16
 k3s_vrrp_id: 42                 # keepalived VRRP ID. 구역 번호와 같게
 argocd_workloads_namespaces: [ota]   # Argo CD 업무 앱 namespace (orbit-gitops ota/main·ota/sub)
+k3s_ingress_check_service: { namespace: ota, name: orbit-server }   # 입구 VIP(.101)를 이 Service의 준비된 파드 유무에 묶음 (orbit-gitops ota/base/service.yaml)

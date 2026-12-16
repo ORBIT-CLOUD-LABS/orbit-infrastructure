@@ -6,14 +6,14 @@ argocd_manifest: /var/lib/rancher/k3s/server/manifests/orbit-argocd.yaml
 argocd_metrics_manifest: /var/lib/rancher/k3s/server/manifests/orbit-argocd-metrics.yaml   # 지표 NodePort Service (argocd_metrics_nodeport, argocd_repo_metrics_nodeport)
 argocd_ready_retries: 60                   # 설치 대기 (10초 간격, 10분). 처음엔 이미지 받는 시간이 걸림
 
-# 리소스: 합계 요청 약 0.5 CPU / 1Gi, 메모리 상한 약 2Gi (orbit docs/infrastructure.md의 1 CPU / 2Gi 안)
+# 리소스: 합계 요청 약 0.5 CPU / 1.1Gi, 메모리 상한 약 2.1Gi
 # CPU는 상한을 두지 않음 (throttling으로 Sync가 느려지는 것을 피함)
 argocd_resources:
   controller:     { requests: { cpu: 250m, memory: 512Mi }, limits: { memory: 1Gi } }
   repoServer:     { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 512Mi } }
   server:         { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 256Mi } }
   redis:          { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 128Mi } }
-  applicationSet: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 128Mi } }
+  applicationSet: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 256Mi } }   # 실사용 116~121MiB(12/14)라 128Mi 한도는 90%를 넘음
 
 # AppProject: orbit-gitops가 배포할 수 있는 범위. orbit-gitops PR로 넓힐 수 없게 이 레포에서 관리
 argocd_gitops_repo_url: https://github.com/ORBIT-CLOUD-LABS/orbit-gitops.git   # 공개 저장소라 인증 없음

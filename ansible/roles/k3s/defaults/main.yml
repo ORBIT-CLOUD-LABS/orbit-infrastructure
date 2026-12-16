@@ -32,15 +32,20 @@ k3s_clustermesh_port: 32379              # clustermesh-apiserver NodePort. 다�
 k3s_hubble_ui_cluster: ota-main
 k3s_hubble_ui_port: 31235                # NodePort
 
+# CoreDNS 파드 수. 1개면 그 노드가 죽을 때 클러스터 안 이름 풀이(Edge 목록 조회, ESO→Vault)가 멈춤
+k3s_coredns_replicas: 2
+# cilium-agent 요청. 12/14 부하 시험 cdn-main 실사용 1.71코어·410MiB. 상한은 두지 않음
+k3s_cilium_agent_requests: { cpu: 200m, memory: 512Mi }
+
 # 클러스터 입구: k3s 기본 Traefik을 NodePort로 열고 servicelb(klipper)는 끔. rp-ota·rp-cdn이 VIP의 이 포트로
 k3s_ingress_http_port: 30080
 k3s_ingress_https_port: 30443
 # Traefik이 요청 하나(본문 포함)를 다 읽기까지의 상한. Traefik v3 기본 60s는 큰 펌웨어 업로드를 중간에 끊음
 # rp_ota의 응답 대기(rproxy_ota_read_timeout)와 같게. 1GB를 10분 안에 올리려면 약 14Mbps 이상
 k3s_ingress_read_timeout: 600s
+# Traefik 파드 수와 요청. 노드(server 3대)마다 하나씩 두어 한 노드가 죽어도 남은 파드가 바로 받음
+# 12/14 부하 시험 실사용: cdn-main 0.9코어·1,024MiB, ota-main 0.54코어·297MiB (하나 기준). 상한은 두지 않음
+k3s_ingress_replicas: 3
+k3s_ingress_requests: { cpu: 250m, memory: 256Mi }
 
-# 수신 패킷 처리 분산 (RPS). VM NIC 수신 큐가 1개라 softirq가 CPU0에 몰림 (docs/k3s.md "수신 패킷 분산")
-# 켜는 곳은 group_vars(cdn_main·cdn_sub). OTA 노드는 바꾸지 않음
-k3s_rps_enabled: false
-k3s_rps_cpus: "e"                         # 비트마스크. 4 vCPU에서 CPU1~3 (CPU0은 NIC 인터럽트)
-k3s_netdev_max_backlog: 5000              # 커널 기본 1000
+# 수신 패킷 처리 분산 (RPS)은 base role(tasks/rps.yml, net_rps_*). 켜는 곳은 group_vars(cdn_main·cdn_sub)

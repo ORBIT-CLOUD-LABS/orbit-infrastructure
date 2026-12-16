@@ -15,7 +15,7 @@
 | 이미지 렌더러 | `grafana-image-renderer` 단독 실행 파일(`lgtm_renderer_version`) + Google Chrome. systemd 서비스, `127.0.0.1:8081`. 아래 [이미지 렌더러](#이미지-렌더러) |
 | node-exporter | Ubuntu 패키지 `prometheus-node-exporter`. 물리 호스트 6대와 클러스터 밖 VM의 `lan_ip` 9100. astra는 `prometheus-node-exporter-collectors`도 둠 (아래 수집 대상) |
 | 버전 고정 | 네 패키지 모두 `apt-mark hold`. Ubuntu 패키지는 설치된 버전에서 멈춤 |
-| 보관 | 60일 또는 30GB 중 먼저 닿는 쪽(5초 수집이라 실제로는 30GB, 약 15일) (`lgtm_metrics_retention`, `lgtm_metrics_retention_size`). 로그(7일)와 따로 둠 |
+| 보관 | 60일 또는 45GB 중 먼저 닿는 쪽(5초 수집이라 실제로는 45GB, 약 22일) (`lgtm_metrics_retention`, `lgtm_metrics_retention_size`). 12/28 반납 전 백업까지 12/7 시험 지표를 남기려고 30GB에서 올림. 로그(30일)와 따로 둠 |
 | 수집 간격 | 5초 (클러스터 안 agent도 5초) |
 
 ## 접속
@@ -36,6 +36,17 @@
 astra의 추가 지표는 `prometheus-node-exporter-collectors` 패키지의 타이머(`prometheus-node-exporter-{apt,nvme,smartmon}.timer`, 15분마다)가 `/var/lib/prometheus/node-exporter/*.prom`에 쓰고, node-exporter가 읽어 함께 내놓는다. 이 패키지가 함께 설치하는 `smartmontools`는 호스트 Fluent Bit이 로그를 수집하므로 지우지 않는다(`apt autoremove` 주의).
 
 대상을 추가할 때는 `roles/lgtm/templates/prometheus.yml.j2`에 job을 더한다. node-exporter를 둘 호스트는 `lgtm_node_exporter_hosts`로 정한다.
+
+인벤토리 밖 대상은 `lgtm_extra_node_targets`(이름, 주소)로 `node` job에 더한다. 지금은 부하 발생기 io(`io_ip`, `10.10.10.207`) 하나다. 시험 결과가 나쁠 때 서버 쪽 한계인지 io가 부하를 다 만들지 못한 것인지 같은 화면에서 가리려고 둔다. io의 node-exporter는 Ansible이 설치하지 않으므로 io에서 손으로 설치하고, fw는 metric → io 9100만 연다(`nftables.conf.j2`). 확인 단계는 이 대상도 up이어야 통과하므로 lgtm을 적용하기 전에 io에 설치한다.
+
+```bash
+# io에서
+sudo apt-get install -y prometheus-node-exporter
+systemctl is-active prometheus-node-exporter        # active
+ip route get 10.10.30.2                             # 유선(enp0s31f6)으로 나가야 함. 와이파이로 나가면 metric이 응답을 못 받음
+# metric에서
+curl -s http://10.10.10.207:9100/metrics | head -3
+```
 
 호스트별로 hwmon 수집기에서 장치를 뺄 수 있다(`lgtm_node_exporter_hwmon_chip_exclude_by_host`, chip 라벨 정규식, `--collector.hwmon.chip-exclude`). vesper는 팬 장치(`acpi_fan`, `0000:00:1f_0_pnp0c0b:00`)를 뺀다(#187). BIOS 버그로 팬 상태(ACPI `FAN0._FST`)를 읽을 때마다 실패해 커널이 오류 덤프를 남기는데, 긁는 간격(5초)마다 쌓여 하루 약 14만 줄이었다. 팬 속도(`node_hwmon_fan_rpm`)는 원래 읽히지 않아 빠지는 지표는 없고, 냉각 장치 지표(`node_cooling_device_*`)는 남는다.
 
@@ -58,8 +69,8 @@ astra의 추가 지표는 `prometheus-node-exporter-collectors` 패키지의 타
 
 metric이 긁는 것(node-exporter, Argo CD 등)과 Grafana 데이터 소스 간격은 `lgtm_scrape_interval`(기본 5초) 하나가 정한다. 클러스터 안 지표의 간격은 orbit-gitops `addons/monitoring/base/prometheus.yml`의 `scrape_interval`(5초)이다.
 
-- 30초일 때보다 쌓이는 양이 6배다. 60일 기준 약 117GB라 보관 상한 30GB에 약 15일 만에 닿고, 그보다 오래된 것부터 지워진다 (2026-12-01 실측: 30초 기준 60일 약 19.5GB).
-- 쌓이는 양은 Grafana Explore에서 `30e9 / (rate(prometheus_tsdb_head_samples_appended_total[1h]) * 1.5 * 86400)`(30GB에 남는 일수, 샘플당 약 1.5바이트)로 본다.
+- 30초일 때보다 쌓이는 양이 6배다. 60일 기준 약 117GB라 보관 상한 45GB에 약 22일 만에 닿고, 그보다 오래된 것부터 지워진다 (2026-12-01 실측: 30초 기준 60일 약 19.5GB).
+- 쌓이는 양은 Grafana Explore에서 `45e9 / (rate(prometheus_tsdb_head_samples_appended_total[1h]) * 1.5 * 86400)`(45GB에 남는 일수, 샘플당 약 1.5바이트)로 본다.
 
 ## 데이터 소스와 대시보드
 
@@ -85,7 +96,16 @@ Node Exporter Full(grafana.com 1860)은 `lgtm_dashboards`에 지정한 URL과 ch
 
 부하 시험 구간: orbit-loadtest 관리 앱은 차량을 띄울 때 Grafana에 `loadtest`·`<묶음 이름>` 태그를 단 구간 annotation을 남기고(특정 대시보드에 붙이지 않음), 멈추거나 지우면 끝을 그 시각으로 바꾼다. Argo CD 배포 현황을 뺀 8개 대시보드에는 이 태그를 읽는 annotation 쿼리 `부하 시험`(데이터 소스 `-- Grafana --`, 태그 `loadtest`, 주황)이 있어 시험 구간이 띠로 보인다. 쿼리를 계속 바꿔 두려면 JSON을 고친다(화면 저장은 임시). 관리 앱이 시험 중 한 시점에 찍는 핀은 `loadtest-pin`과 분류 태그(`pin:point`·`pin:server`·`pin:cdn`·`pin:aws`·`pin:agent`·`pin:network`)를 달고, 글은 `[SERVER] 메모` 식이다. 같은 8개 대시보드에는 핀을 읽는 annotation 쿼리 `부하 시험 핀`(태그 `loadtest-pin`, 보라)도 있다. 맨 위에는 목록 패널 두 개가 있다. `부하 시험 구간`(태그 `loadtest`, 최근 20개, 앞뒤 여유 0분)은 누르면 시간 범위가 그 구간의 시작~끝으로 바뀌고, 진행 중인 시험은 끝이 없어 시작 시각 한 점으로 이동한다. `부하 시험 핀`(태그 `loadtest-pin`, 최근 50개)은 누르면 그 시점 앞뒤 5분으로 바뀌고, 분류 태그를 누르면 그 분류만 걸러 본다.
 
-[Infra] 네트워크 현황 대시보드는 OTA·CDN 부하테스트에서 astra 브리지, 방화벽, 리버스 프록시, k3s 노드의 네트워크 처리량을 구간별로 확인하는 데 사용한다. 대시보드는 Prometheus 데이터 소스를 사용하며, 구간마다 지금 처리량(게이지·막대)과 시간별 처리량 그래프를 짝으로 두고 방화벽 NIC 오류·드롭과 클러스터 입구 상태, 클러스터별 받은 요청을 더해 24개 패널로 구성된다. fw와 rp-core는 1(Main)·2(Sub)를 따로, rp-ota·rp-cdn은 쌍을 한 패널에, 클러스터는 Main·Sub를 따로 둔다. 입구 상태는 클러스터 안 agent가 긁은 Traefik `up`으로 정하며, Main이 살아 있으면 Main `활성`·Sub `대기`, Main이 응답하지 않으면 Sub `활성`, Traefik이 응답하지 않거나 지표가 끊기면 `중단`이다(rp-ota·rp-cdn의 nginx가 Main을 먼저 쓰고 Sub는 backup). 입구 상태는 Traefik이 살아 있는지만 보므로, Main이 살아 있는데 rp가 요청을 Sub로 넘기는 경우는 `OTA 클러스터별 받은 요청`·`CDN 클러스터별 받은 요청` 패널(Traefik `web` 입구의 `traefik_entrypoint_requests_total`, 클러스터별 초당 요청)로 본다. 평소에는 Sub가 0이다. 범례는 `VM 이름 받기`·`VM 이름 보내기`이고 방화벽 오류·드롭은 NIC를 `바깥`(enp2s0)·`안쪽`(enp1s0)으로 적는다. 게이지·막대는 0~1000 Mbps 기준이고 60%에서 노랑, 80%에서 빨강이다.
+[Infra] 네트워크 현황 대시보드는 OTA·CDN 부하테스트에서 astra 브리지, 방화벽, 리버스 프록시, k3s 노드의 네트워크 처리량을 구간별로 확인하는 데 사용한다. 대시보드는 Prometheus 데이터 소스를 사용하며, 구간마다 지금 처리량(게이지·막대)과 시간별 처리량 그래프를 짝으로 두고 방화벽 NIC 오류·드롭과 클러스터 입구 상태, 클러스터별 받은 요청, 부하 발생기 io의 CPU(user·system·iowait·softirq, 전체 코어 대비 %)·유선 NIC 처리량·디스크 읽기·쓰기, 장애 시험 판정 패널 4개(아래 표)를 더해 31개 패널로 구성된다. fw와 rp-core는 1(Main)·2(Sub)를 따로, rp-ota·rp-cdn은 쌍을 한 패널에, 클러스터는 Main·Sub를 따로 둔다. 입구 상태는 클러스터 안 agent가 긁은 Traefik `up`으로 정하며, Main이 살아 있으면 Main `활성`·Sub `대기`, Main이 응답하지 않으면 Sub `활성`, Traefik이 응답하지 않거나 지표가 끊기면 `중단`이다(rp-ota·rp-cdn의 nginx가 Main을 먼저 쓰고 Sub는 backup). 입구 상태는 Traefik이 살아 있는지만 보므로, Main이 살아 있는데 rp가 요청을 Sub로 넘기는 경우는 `OTA 클러스터별 받은 요청`·`CDN 클러스터별 받은 요청` 패널(Traefik `web` 입구의 `traefik_entrypoint_requests_total`, 클러스터별 초당 요청)로 본다. 평소에는 Sub가 0이다. 범례는 `VM 이름 받기`·`VM 이름 보내기`이고 방화벽 오류·드롭은 NIC를 `바깥`(enp2s0)·`안쪽`(enp1s0)으로 적는다. 게이지·막대는 0~1000 Mbps 기준이고 60%에서 노랑, 80%에서 빨강이다.
+
+장애 시험 판정 패널은 장애를 넣은 구간을 고르면 전환 시각, 비정상이던 시간, 그 구간의 응답 시간을 바로 읽게 둔다. 구간 리포트에서 같은 값을 뽑을 때는 아래 쿼리를 쓴다.
+
+| 패널 | 쿼리 (요지) | 읽는 법 |
+| --- | --- | --- |
+| 체크인 · 매니페스트 응답 시간 p95 · p99 | `histogram_quantile(0.95, sum by (le, cluster) (rate(http_server_requests_seconds_bucket{job="orbit-server", uri="/api/v1/vehicles/check-in"}[1m])))`, 매니페스트는 `uri=~"/api/v1/campaigns/.+/manifest"`, p99는 0.99 | 클러스터별 1분 p95 · p99(초) |
+| VIP 주인 | `max by (pair, nodename) (orbit_vip_owner * on(instance) group_left(nodename) max by (instance, nodename) (node_uname_info{job="node"}))` | 쌍 · 노드마다 초록(가짐) 줄. 초록이 다른 노드로 옮겨 간 시각이 전환 시각 |
+| 서비스 비정상 구간 | 5xx 비율 `(5xx rate ÷ 전체 rate) > bool 0.01`(클러스터별, `/actuator` 제외), 파드 부족 `kube_deployment_status_replicas_available{namespace=~"ota\|cdn"} < bool kube_deployment_spec_replicas` | 빨강이 비정상 구간 |
+| 비정상이던 시간 | 위 두 식의 `sum_over_time((식)[$__range:5s]) * 5` | 고른 범위 안의 비정상 길이 합(초) |
 
 대시보드 정의는 `ansible/roles/lgtm/files/network-loadtest.json`에서 관리한다. `lgtm` 역할은 이 파일을 `metric` VM의 `/var/lib/grafana/dashboards/network-loadtest.json`에 복사하고, Grafana의 기존 `orbit` provider가 해당 디렉터리에서 JSON을 읽는다. 최종 배포는 기존 대시보드 UID `adwc4tx`를 유지한다. [[Infra] 네트워크 현황](https://grafana.orbit-labs.space/d/adwc4tx/74dbfda)
 

@@ -29,3 +29,8 @@
     fi
   changed_when: true
   when: not ansible_check_mode
+
+- name: reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: not ansible_check_mode

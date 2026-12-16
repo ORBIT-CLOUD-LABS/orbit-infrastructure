@@ -1,0 +1,72 @@
+groups:
+  - name: orbit-infra
+    rules:
+      - alert: OrbitHostDown
+        expr: up{job="node",host!=""} == 0
+        for: 30s
+        labels:
+          severity: critical
+          team: orbit
+          target_type: host
+          target: '{{ $labels.host }}'
+        annotations:
+          summary: '호스트 수집 실패 ({{ $labels.host }})'
+          description: '호스트 {{ $labels.host }}에서 node-exporter up={{ $value }}. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
+      - alert: OrbitVIPOwnerInvalid
+        expr: sum by (pair) (orbit_vip_owner) != 1
+        for: 15s
+        labels:
+          severity: critical
+          team: orbit
+          target_type: vip_pair
+          target: '{{ $labels.pair }}'
+        annotations:
+          summary: 'VIP 보유자 수 이상 ({{ $labels.pair }})'
+          description: 'VIP 그룹 {{ $labels.pair }}에서 관측된 보유자 수는 {{ $value }}. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
+      - alert: OrbitVIPMoved
+        expr: sum by (pair) (changes(orbit_vip_owner[1m])) > 0
+        labels:
+          severity: warning
+          team: orbit
+          target_type: vip_transition
+          target: '{{ $labels.pair }}'
+        annotations:
+          summary: 'VIP 보유 상태 전환 ({{ $labels.pair }})'
+          description: 'VIP 그룹 {{ $labels.pair }}에서 최근 1분간 보유 상태 변경 {{ $value }}건. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
+      - alert: OrbitClusterNodeNotReady
+        expr: kube_node_status_condition{condition="Ready",status="true",cluster!=""} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: orbit
+          target_type: k8s_node
+          target: '{{ $labels.cluster }}/{{ $labels.node }}'
+        annotations:
+          summary: '클러스터 노드 NotReady ({{ $labels.node }})'
+          description: '클러스터 {{ $labels.cluster }}, 노드 {{ $labels.node }}의 Ready={{ $value }}. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
+      - alert: OrbitClusterMetricsMissing
+        expr: >-
+          absent(kube_pod_info{cluster="ota-main"})
+          or absent(kube_pod_info{cluster="ota-sub"})
+          or absent(kube_pod_info{cluster="cdn-main"})
+          or absent(kube_pod_info{cluster="cdn-sub"})
+        for: 2m
+        labels:
+          severity: critical
+          team: orbit
+          target_type: cluster
+          target: '{{ $labels.cluster }}'
+        annotations:
+          summary: '클러스터 지표 끊김 ({{ $labels.cluster }})'
+          description: '클러스터 {{ $labels.cluster }}에 kube_pod_info 부재 신호={{ $value }}. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'
+      - alert: OrbitScrapeTargetDown
+        expr: up{job=~"argocd|argocd-repo-server|grafana|alertmanager"} == 0
+        for: 1m
+        labels:
+          severity: warning
+          team: orbit
+          target_type: scrape_target
+          target: '{{ $labels.job }}/{{ $labels.instance }}'
+        annotations:
+          summary: '수집 대상 응답 없음 ({{ $labels.job }})'
+          description: '수집 대상 {{ $labels.job }} / {{ $labels.instance }}의 up={{ $value }}. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1'

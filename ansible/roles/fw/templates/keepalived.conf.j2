@@ -7,7 +7,10 @@ global_defs {
 }
 
 vrrp_instance ORBIT_FW {
-    state {{ 'MASTER' if fw_is_primary else 'BACKUP' }}
+    # 두 대 모두 BACKUP + nopreempt: 돌아온 fw-1이 VIP를 되찾지 않음. 되찾으면 VPN이 한 번 더 끊김 (docs/fw.md)
+    # 우선순위는 그대로 두어 두 대가 같이 뜰 때는 fw-1이 먼저 가짐
+    state BACKUP
+    nopreempt
     interface {{ fw_inner_if }}
     virtual_router_id {{ fw_vrid }}
     priority {{ fw_priority_primary if fw_is_primary else fw_priority_backup }}

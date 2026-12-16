@@ -14,7 +14,8 @@
 | 버전 | chart `argo-cd` 10.11.6 (Argo CD v3.5.6). `roles/argocd/defaults/main.yml`의 `argocd_chart_version` |
 | namespace | `argocd` |
 | 구성요소 | application-controller, repo-server, server, redis, applicationset-controller. dex(SSO)·notifications는 끔 |
-| 리소스 | 요청 합계 약 0.5 CPU / 1Gi, 메모리 상한 합계 약 2Gi. CPU 상한 없음 (orbit `docs/infrastructure.md`의 1 CPU / 2Gi 안) |
+| 리소스 | 요청 합계 약 0.5 CPU / 1.1Gi, 메모리 상한 합계 약 2.1Gi. CPU 상한 없음. 값은 `roles/argocd/defaults/main.yml`의 `argocd_resources` |
+| applicationset-controller 메모리 | 요청 128Mi, 상한 256Mi. 2026-12-14 실사용이 116~121MiB로 예전 상한(128Mi)의 90%를 넘어 올림 |
 | 배치 | 그 클러스터의 server 3대 어디에나. 모든 노드가 server이고 taint가 없음 ([k3s 문서](k3s.md)) |
 | UI | 공개하지 않음. Service ClusterIP, ingress 없음. 기본은 kubectl로 확인하고 UI는 필요할 때만 port-forward ([상태 확인과 UI](#상태-확인과-ui)) |
 | 지표 | application controller 지표(8082)를 NodePort `31082`(`argocd_metrics_nodeport`)로, repo-server 지표(8084)를 NodePort `31084`(`argocd_repo_metrics_nodeport`)로 내놓음. metric VM의 Prometheus가 VIP로 수집하고, Grafana "[CI/CD] Argo CD 배포 현황"에서 4개 클러스터를 함께 봄 ([지표](#지표)) |

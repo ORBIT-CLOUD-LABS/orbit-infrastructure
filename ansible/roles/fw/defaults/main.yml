@@ -22,7 +22,7 @@ fw_tailscale_src: "{{ hostvars['astra'].outer_ip }}"
 fw_rp_svc_vip: 10.10.20.100     # vip-rp-svc. 바깥 VIP로 들어온 443을 여기로 DNAT
 fw_rp_int_vip: 10.10.20.101     # vip-rp-int. Tailscale 접속만 (관제 화면)
 
-# 클러스터 입구·API VIP는 클러스터 구역의 .100 (keepalived). 입구는 Traefik NodePort
+# 클러스터 입구·API VIP는 클러스터 구역의 .100 (keepalived). 입구는 Traefik NodePort. OTA 클러스터 입구만 .101 따로 (group_vars/k3s.yml)
 # rp-ota는 OTA 클러스터 2개, rp-cdn은 CDN 클러스터 2개의 입구로만 보냄
 fw_cluster_ingress_ports: [30080, 30443]
 # Hubble UI는 ota-main에만 둠 (NodePort). rp-core가 hubble 도메인으로 보냄
@@ -69,9 +69,10 @@ fw_inner_vips: "{{ fw_inner_ips | map('regex_replace', '\\.[0-9]+$', '.254') | l
 fw_cluster_nets: >-
   {{ groups['k3s'] | map('extract', hostvars, 'lan_ip')
      | map('regex_replace', '\.[0-9]+$', '.0/' ~ lan_prefix) | unique | list }}
+# OTA는 입구 전용 VIP(.101)와 API VIP(.100) 둘 다 허용. 같은 노드·포트이고, 입구 VIP로 옮기는 적용 순서와 상관없이 끊기지 않게 (docs/k3s.md "입구 VIP")
 fw_ota_ingress_vips: >-
-  {{ (groups['ota_main'][:1] + groups['ota_sub'][:1]) | map('extract', hostvars, 'lan_ip')
-     | map('regex_replace', '\.[0-9]+$', '.100') | list }}
+  {{ ((groups['ota_main'][:1] + groups['ota_sub'][:1]) | map('extract', hostvars, 'k3s_ingress_vip') | list)
+     + ((groups['ota_main'][:1] + groups['ota_sub'][:1]) | map('extract', hostvars, 'k3s_vip') | list) }}
 fw_cdn_ingress_vips: >-
   {{ (groups['cdn_main'][:1] + groups['cdn_sub'][:1]) | map('extract', hostvars, 'lan_ip')
      | map('regex_replace', '\.[0-9]+$', '.100') | list }}

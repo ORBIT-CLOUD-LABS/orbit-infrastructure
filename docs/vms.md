@@ -69,9 +69,43 @@ ansible fw -m ansible.builtin.ping --private-key ~/.ssh/orbit_ansible
 | astra | `vault` | 1 / 2 / 20 |
 | astra | `fw-1`, `fw-2` | 2 / 2 / 10 씩 |
 | astra | `rp-core-1`, `rp-core-2` | 2 / 2 / 20 씩 |
-| astra | `rp-ota-*`, `rp-cdn-*` | 1 / 1 / 10 씩 |
+| astra | `rp-ota-1`, `rp-ota-2` | 1 / 1 / 10 씩 |
+| astra | `rp-cdn-1`, `rp-cdn-2` | 2 / 2 / 10 씩 |
 | astra | `secure` | 4 / 12 / 60 |
 | 클러스터 노트북 4대 | 클러스터 VM 3대 | 4 / 8 / 50 씩 |
 | luna | `log`, `metric` | 4 / 14 / 90, 4 / 10 / 60 |
 
 VM 전체의 CPU 우선순위는 호스트보다 낮다(`machine.slice` `CPUWeight=50`).
+
+astra VM 합계는 19 vCPU / 28GB다(물리 12스레드 · 62.5GiB). 2026-12-14 부하 시험에서 rp-cdn-1(당시 1 vCPU · 1GB)의 CPU가 99%(그중 패킷 처리 59%)라 rp-cdn을 2 vCPU · 2GB로 올렸다. rp-ota는 같은 시험에서 CPU 실사용 21% 아래라 그대로 둔다.
+
+### VM 사이 CPU 몫
+
+CPU가 겹칠 때 rp-cdn이 먼저 받도록 인벤토리의 `vm_cpu_shares`로 VM의 CPU 몫을 정한다. 플레이북이 `virsh schedinfo <VM> --live --config cpu_shares=<값>`으로 넣고, 값이 같으면 바꾸지 않는다. 값이 없는 VM은 기본값 그대로다.
+
+| VM | `vm_cpu_shares` | 뜻 |
+| --- | --- | --- |
+| `rp-cdn-1`, `rp-cdn-2` | `200` | 기본(cgroup v2 `cpu.weight` 100)의 2배 |
+| `rp-ota-1`, `rp-ota-2` | `50` | 기본의 절반 |
+
+- 재지 않은 처음 값이다. cgroup v1 기준 값(기본 1024)으로는 2048 · 512와 같은 비율이다.
+- 지금 값 확인: `virsh schedinfo rp-cdn-1 | grep cpu_shares` (VM마다 기본값이 100이면 cgroup v2)
+
+## 사양 바꾸기
+
+vCPU · 메모리는 플레이북이 바꾸지 않는다. 인벤토리 값을 먼저 바꾸고 물리 호스트에서 `virsh`로 맞춘다. 쌍은 대기 쪽(`-2`)부터 바꾸고, VIP가 대기 쪽으로 넘어간 동안 `-1`을 바꾼다.
+
+```bash
+# 예: rp-cdn-2를 2 vCPU · 2GB로 (astra)
+virsh shutdown rp-cdn-2
+virsh domstate rp-cdn-2                                  # shut off가 될 때까지 기다림
+virsh setvcpus rp-cdn-2 2 --config --maximum
+virsh setvcpus rp-cdn-2 2 --config
+virsh setmaxmem rp-cdn-2 2G --config
+virsh setmem rp-cdn-2 2G --config
+virsh start rp-cdn-2
+ssh rp-cdn-2 'nproc; free -g | head -2'                  # 2, 2GB 안팎
+```
+
+- `-1`을 끄면 keepalived가 VIP를 `-2`로 넘기고, `-1`이 다시 뜨면 VIP를 되찾는다. `-1`에서 받던 다운로드는 끊기므로 부하 시험이 없을 때 한다.
+- 바꾼 뒤 `playbooks/vms.yml`을 다시 실행해 CPU 몫(`vm_cpu_shares`)을 넣는다.

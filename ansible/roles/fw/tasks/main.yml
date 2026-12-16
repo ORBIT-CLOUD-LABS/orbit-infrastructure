@@ -50,6 +50,12 @@
     mode: "0644"
   notify: apply sysctl
 
+- name: 수신 패킷 처리 분산 (RPS, base role)
+  ansible.builtin.include_role:
+    name: base
+    tasks_from: rps.yml
+  when: net_rps_enabled | default(false)
+
 # 설정 파일 폴더는 패키지가 만듦. 미리보기 첫 실행에서는 패키지가 실제로 설치되지 않아 없으므로 건너뜀 (reverse_proxy role과 같은 방식)
 - name: 패키지가 설치돼 있는지
   ansible.builtin.stat:
@@ -144,6 +150,40 @@
         mode: "0644"
         validate: keepalived -t -f %s
       notify: restart keepalived
+
+    # 비정상 종료(kill -9, 오류 종료)면 systemd가 2초 뒤 다시 띄움. 사람이 systemctl stop으로 멈춘 것은 그대로 둠
+    # Restart= 값은 systemd를 다시 읽기만 하면 적용되므로 서비스를 재시작하지 않음(VIP가 움직이지 않음)
+    - name: 죽으면 다시 시작 (systemd drop-in 폴더)
+      ansible.builtin.file:
+        path: "/etc/systemd/system/{{ item }}.service.d"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop: [keepalived]
+
+    - name: 죽으면 다시 시작 (폴더가 있는지, 미리보기에서는 아직 없을 수 있음)
+      ansible.builtin.stat:
+        path: "/etc/systemd/system/{{ item }}.service.d"
+      loop: [keepalived]
+      register: orbit_restart_dirs
+
+    - name: 죽으면 다시 시작 (systemd drop-in)
+      ansible.builtin.copy:
+        content: |
+          # Ansible managed (roles/fw)
+          [Service]
+          Restart=on-failure
+          RestartSec=2
+        dest: "/etc/systemd/system/{{ item.item }}.service.d/10-orbit-restart.conf"
+        owner: root
+        group: root
+        mode: "0644"
+      loop: "{{ orbit_restart_dirs.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.stat.exists
+      notify: reload systemd
 
     - name: strongSwan AWS VPN 터널 설정 (swanctl)
       ansible.builtin.template:

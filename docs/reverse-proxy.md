@@ -12,7 +12,7 @@
 
 | 도메인 | DNS (Cloudflare, DNS only) | 받는 VIP | 가는 곳 |
 | --- | --- | --- | --- |
-| `ota.orbit-labs.space` | `10.10.20.100` | `vip-rp-svc` | rp-ota `10.10.20.102:80` → OTA-Main `10.10.41.100:30080` (장애 시 OTA-Sub `10.10.42.100:30080`) |
+| `ota.orbit-labs.space` | `10.10.20.100` | `vip-rp-svc` | rp-ota `10.10.20.102:80` → OTA-Main `10.10.41.101:30080` (장애 시 OTA-Sub `10.10.42.101:30080`, 입구 전용 VIP) |
 | `campaign.orbit-labs.space` | `10.10.20.100` | `vip-rp-svc` | GitHub 팀 로그인 뒤 rp-ota `10.10.20.102:80` → OTA-Main·Sub의 같은 입구. Ingress가 `/`는 캠페인 대시보드, `/api`는 orbit-server로 나눔 |
 | `swagger.orbit-labs.space` | `10.10.20.100` | `vip-rp-svc` | GitHub 팀 로그인 뒤 rp-ota `10.10.20.102:80` → OTA-Main·Sub의 같은 입구. Ingress가 `/swagger-ui`·`/v3/api-docs`·`/api`를 orbit-server로 보냄. `/`는 rp-core가 `/swagger-ui/index.html`로 넘김 |
 | `cdn.orbit-labs.space` | `10.10.20.100` | `vip-rp-svc` | rp-cdn `10.10.20.103:80` → CDN-Main `10.10.51.100:30080` (장애 시 CDN-Sub `10.10.52.100:30080`) |
@@ -58,6 +58,14 @@ io 10.10.10.206, 팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:44
 - `-1`의 nginx가 멈추거나(2초 간격 확인, 두 번 실패) VM이 멈추면 `-2`가 VIP를 넘겨받는다.
 - 같은 L2에 VRRP가 여럿(fw, rp 쌍 3개)이라 짝에게만 보내고(`unicast_peer`), `virtual_router_id`를 쌍마다 다르게 둔다: rp_core 100, rp_ota 102, rp_cdn 103 (VIP 끝자리). fw는 254, 클러스터 입구는 41·42·51·52.
 - rp-core의 두 VIP는 한 묶음으로 함께 넘어간다.
+- nginx와 keepalived는 비정상 종료(`kill -9`, 오류 종료)면 systemd가 2초 뒤 다시 띄운다(`/etc/systemd/system/<서비스>.service.d/10-orbit-restart.conf`, `Restart=on-failure`, `RestartSec=2`). 사람이 `systemctl stop`으로 멈춘 것은 다시 띄우지 않는다.
+  - nginx가 다시 뜨는 시간(약 2초)이 판정 시간(4초)보다 짧으면 VIP가 넘어가지 않는다. 장애 시험에서 "nginx 종료"로 전환을 보려면 `systemctl stop nginx`를 쓴다.
+  - `-1`의 keepalived가 다시 뜨면 우선순위가 높아 VIP를 되찾으므로 VIP가 한 번 더 움직일 수 있다.
+  - 대기 쪽 keepalived가 죽은 채로 남으면 전환 자체가 되지 않으므로 keepalived도 다시 띄운다.
+
+## 수신 패킷 분산 (rp_core, rp_cdn)
+
+2026-12-14 부하 시험에서 rp-core-1의 cpu0이 87%였다(VM NIC 수신 큐가 1개라 패킷 처리가 CPU0에 몰림). rp-core · rp-cdn은 `enp1s0`의 RPS를 `3`(CPU0~1)으로 켜고 수신 대기열을 5000으로 둔다(`group_vars/rp_core.yml` · `rp_cdn.yml`의 `net_rps_*`). rp-cdn은 2 vCPU로 올린 뒤에 적용한다. 1 vCPU면 나눌 코어가 없어 base role이 멈춘다. rp-ota(1 vCPU)는 켜지 않는다. 동작과 확인 명령은 [k3s 문서 수신 패킷 분산](k3s.md#수신-패킷-분산)과 같다.
 
 ## Main·Sub 전환 (rp_ota, rp_cdn)
 
@@ -65,7 +73,8 @@ nginx upstream의 `backup`이다. Main에 3초 안에 연결되지 않거나, �
 
 | 값 | nginx | 이유 |
 | --- | --- | --- |
-| 503은 넘기지 않음 | `proxy_next_upstream error timeout http_502 http_504` | 클러스터 입구 Traefik은 Pod가 없으면 404를 준다. 그래서 503은 앱(orbit-server)이 DB 커넥션을 받지 못해 돌려준 과부하 응답이다. 이걸 Main 장애로 세면 Main을 빼고 Sub(Pod 1대)로 몰아 Sub까지 503이 난다 |
+| 503은 넘기지 않음(ota) | `proxy_next_upstream error timeout http_502 http_504` | 503은 앱(orbit-server)이 DB 커넥션을 받지 못해 돌려준 과부하 응답일 수 있다. 이걸 Main 장애로 세면 Main을 빼고 Sub로 몰아 같은 DB에 부하만 늘린다. Traefik도 준비된 Pod가 없으면 503을 주지만 둘을 구분할 수 없어서, Pod가 0개인 경우는 클러스터가 입구 VIP를 내려놓아 연결 실패로 넘긴다 ([k3s 문서](k3s.md#입구-vip-ota)) |
+| 503도 넘김(cdn) | 사이트 옵션 `next_upstream_503: true` → `http_503` 추가 | 펌웨어 다운로드는 GET이라 Sub에서 다시 받아도 안전하다. 2026-12-14 부하 시험에서 Edge 파드가 다시 뜨는 동안(20:02~20:07) Main이 다운로드를 처리하지 못했는데 Sub로 넘기지 않았다. 503도 실패 횟수로 세므로 10초에 3번을 넘으면 Main 전체가 10초 빠지고 모든 다운로드가 Sub로 간다. CDN Sub에 Edge가 배포된 뒤에 적용한다(없으면 Sub가 404를 줌) |
 | `max_fails=3` | `rproxy_max_fails` | 1이면 부하 중 시간 초과 한 번에 10초 동안 모든 요청이 Sub로 간다. 진짜 장애면 초당 수십 건이 실패하므로 3번은 바로 찬다 |
 | `fail_timeout=10s` | `rproxy_fail_timeout` | 실패를 세는 구간이자 Main을 빼 두는 시간 |
 
@@ -86,6 +95,17 @@ orbit-server는 관리자 펌웨어 등록에서 최대 1GB 파일을 받고(요
 - SSE는 서버가 15초마다 keep-alive를 보내므로 `read_timeout`과 상관없이 이어진다.
 - 업로드 본문을 받는 대로 넘기므로, 업로드 도중 Main이 끊기면 그 요청은 Sub로 다시 보내지 않고 실패한다. 다시 올리면 된다.
 - 클러스터 입구 Traefik도 요청 읽기 상한(`k3s_ingress_read_timeout`, `600s`)을 같게 둔다 ([k3s 문서](k3s.md)). 1GB를 10분 안에 올리려면 약 14Mbps 이상이 필요하다.
+
+## 펌웨어 내려받기 (cdn)
+
+nginx는 차량이 받는 속도보다 뒤쪽(Edge)이 주는 속도가 빠르면 메모리 버퍼를 넘는 응답을 임시 파일(`/var/lib/nginx/proxy`, 기본 최대 1GB)에 쌓는다. 2026-12-14 부하 시험에서 rp-core-1 · rp-cdn-1의 디스크 쓰기가 117MB/s · 84MB/s까지 올랐고 rp-core-1의 루트 디스크가 100%까지 찼다. 펌웨어는 Edge가 이미 캐시하므로 rp-core · rp-cdn의 `cdn` 사이트는 임시 파일을 쓰지 않는다.
+
+| 사이트 항목 | nginx | 값 | 이유 |
+| --- | --- | --- | --- |
+| `temp_file: false` | `proxy_max_temp_file_size 0` | | 응답을 디스크에 쌓지 않음. 메모리 버퍼(기본값)는 그대로 쓰고, 버퍼가 차면 차량이 받는 속도에 맞춰 뒤쪽에서 읽음 |
+
+- 뒤쪽(Edge) 연결이 차량 다운로드가 끝날 때까지 열려 있게 된다. 적용 뒤 Edge 연결 수를 같이 본다.
+- 적용 확인: 부하 중 `sudo du -sh /var/lib/nginx/proxy`가 늘지 않고 루트 디스크 사용률이 그대로다.
 
 ## GitHub 팀 로그인 (campaign, swagger)
 

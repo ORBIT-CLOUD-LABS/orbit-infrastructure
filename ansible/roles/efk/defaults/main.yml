@@ -90,10 +90,11 @@ efk_privilege_expect:
   admin: ["read orbit-k8s-check", "read orbit-host-check"]
   grafana_viewer: ["read orbit-k8s-check", "read orbit-host-check"]
 
-# 인덱스: 날짜별(orbit-k8s-YYYY.MM.DD, orbit-host-YYYY.MM.DD), primary 1·replica 0, 만든 지 7일 뒤 삭제
+# 인덱스: 날짜별(orbit-k8s-YYYY.MM.DD, orbit-host-YYYY.MM.DD), primary 1·replica 0, 만든 지 30일 뒤 삭제
 # rollover·쓰기 alias 없음. 템플릿을 바꾸면 그 뒤에 새로 만들어지는 인덱스(보통 다음 날)부터 적용됨
+# 정책 이름의 7d는 처음 값. 이미 있는 인덱스가 이 이름을 가리키므로 이름은 두고 기간만 바꾼다
 efk_ilm_policy: orbit-logs-7d
-efk_retention: 7d
+efk_retention: 30d   # 12/28 반납 전 백업까지 12/14 부하 시험 로그를 남긴다 (log 디스크 90GB)
 efk_index_template: orbit-logs
 efk_index_patterns: ["orbit-k8s-*", "orbit-host-*"]
 
