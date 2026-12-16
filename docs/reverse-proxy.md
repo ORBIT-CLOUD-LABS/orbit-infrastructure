@@ -87,6 +87,17 @@ orbit-server는 관리자 펌웨어 등록에서 최대 1GB 파일을 받고(요
 - 업로드 본문을 받는 대로 넘기므로, 업로드 도중 Main이 끊기면 그 요청은 Sub로 다시 보내지 않고 실패한다. 다시 올리면 된다.
 - 클러스터 입구 Traefik도 요청 읽기 상한(`k3s_ingress_read_timeout`, `600s`)을 같게 둔다 ([k3s 문서](k3s.md)). 1GB를 10분 안에 올리려면 약 14Mbps 이상이 필요하다.
 
+## 펌웨어 내려받기 (cdn)
+
+nginx는 차량이 받는 속도보다 뒤쪽(Edge)이 주는 속도가 빠르면 메모리 버퍼를 넘는 응답을 임시 파일(`/var/lib/nginx/proxy`, 기본 최대 1GB)에 쌓는다. 2026-12-14 부하 시험에서 rp-core-1 · rp-cdn-1의 디스크 쓰기가 117MB/s · 84MB/s까지 올랐고 rp-core-1의 루트 디스크가 100%까지 찼다. 펌웨어는 Edge가 이미 캐시하므로 rp-core · rp-cdn의 `cdn` 사이트는 임시 파일을 쓰지 않는다.
+
+| 사이트 항목 | nginx | 값 | 이유 |
+| --- | --- | --- | --- |
+| `temp_file: false` | `proxy_max_temp_file_size 0` | | 응답을 디스크에 쌓지 않음. 메모리 버퍼(기본값)는 그대로 쓰고, 버퍼가 차면 차량이 받는 속도에 맞춰 뒤쪽에서 읽음 |
+
+- 뒤쪽(Edge) 연결이 차량 다운로드가 끝날 때까지 열려 있게 된다. 적용 뒤 Edge 연결 수를 같이 본다.
+- 적용 확인: 부하 중 `sudo du -sh /var/lib/nginx/proxy`가 늘지 않고 루트 디스크 사용률이 그대로다.
+
 ## GitHub 팀 로그인 (campaign, swagger)
 
 `campaign`과 `swagger`는 rp-core에서 GitHub 로그인을 먼저 받는다. ORBIT-CLOUD-LABS의 `orbit` 팀(Vault GitHub 로그인과 같은 팀, `hvault_github_team`)만 통과한다. 로그인은 사이트에 `auth: true`를 둔 이름에만 걸고, 차량이 쓰는 `ota`는 그대로 둔다.
