@@ -95,8 +95,10 @@ server {
 {% if site.main is defined %}
         proxy_connect_timeout {{ rproxy_connect_timeout }};
         # 503은 넘기지 않음. 클러스터 입구(Traefik)는 Pod가 없으면 404를 주므로 503은 앱이 과부하로 준 응답이고,
-        # 이걸 Main 장애로 세면 Main을 빼고 Sub(Pod 1대)로 몰아 Sub까지 과부하가 됨
-        proxy_next_upstream error timeout http_502 http_504;
+        # 이걸 Main 장애로 세면 Main을 빼고 Sub(Pod 1대)로 몰아 Sub까지 과부하가 됨 (OTA 서버 기준)
+        # 예외: next_upstream_503이 있는 사이트(cdn). 펌웨어 다운로드는 GET이라 Sub에서 다시 받아도 안전하고,
+        # Edge 파드가 다시 뜨는 동안 Main이 503을 주면 Sub로 넘겨야 다운로드가 이어짐
+        proxy_next_upstream error timeout http_502 http_504{{ ' http_503' if site.next_upstream_503 | default(false) else '' }};
 {% endif %}
 {% if site.upstream is defined and site.upstream.startswith('https') %}
 {% if site.verify | default(false) %}

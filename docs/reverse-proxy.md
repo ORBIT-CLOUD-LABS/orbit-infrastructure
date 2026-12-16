@@ -73,7 +73,8 @@ nginx upstream의 `backup`이다. Main에 3초 안에 연결되지 않거나, �
 
 | 값 | nginx | 이유 |
 | --- | --- | --- |
-| 503은 넘기지 않음 | `proxy_next_upstream error timeout http_502 http_504` | 클러스터 입구 Traefik은 Pod가 없으면 404를 준다. 그래서 503은 앱(orbit-server)이 DB 커넥션을 받지 못해 돌려준 과부하 응답이다. 이걸 Main 장애로 세면 Main을 빼고 Sub(Pod 1대)로 몰아 Sub까지 503이 난다 |
+| 503은 넘기지 않음(ota) | `proxy_next_upstream error timeout http_502 http_504` | 클러스터 입구 Traefik은 Pod가 없으면 404를 준다. 그래서 503은 앱(orbit-server)이 DB 커넥션을 받지 못해 돌려준 과부하 응답이다. 이걸 Main 장애로 세면 Main을 빼고 Sub(Pod 1대)로 몰아 Sub까지 503이 난다 |
+| 503도 넘김(cdn) | 사이트 옵션 `next_upstream_503: true` → `http_503` 추가 | 펌웨어 다운로드는 GET이라 Sub에서 다시 받아도 안전하다. 2026-12-14 부하 시험에서 Edge 파드가 다시 뜨는 동안(20:02~20:07) Main이 다운로드를 처리하지 못했는데 Sub로 넘기지 않았다. 503도 실패 횟수로 세므로 10초에 3번을 넘으면 Main 전체가 10초 빠지고 모든 다운로드가 Sub로 간다. CDN Sub에 Edge가 배포된 뒤에 적용한다(없으면 Sub가 404를 줌) |
 | `max_fails=3` | `rproxy_max_fails` | 1이면 부하 중 시간 초과 한 번에 10초 동안 모든 요청이 Sub로 간다. 진짜 장애면 초당 수십 건이 실패하므로 3번은 바로 찬다 |
 | `fail_timeout=10s` | `rproxy_fail_timeout` | 실패를 세는 구간이자 Main을 빼 두는 시간 |
 

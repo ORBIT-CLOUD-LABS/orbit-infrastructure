@@ -10,6 +10,7 @@ rproxy_vips: [10.10.20.103]   # vip-rp-cdn
 rproxy_sites:
   - name: cdn
     listen: 10.10.20.103
+    next_upstream_503: true       # Main이 503이면 Sub로 (GET이라 다시 받아도 안전, docs/reverse-proxy.md)
     main: "10.10.51.100:30080"  # CDN-Main 클러스터 입구 VIP (Traefik NodePort HTTP)
     backup: "10.10.52.100:30080"  # CDN-Sub
     temp_file: false              # 펌웨어 응답을 디스크에 쌓지 않음 (Edge가 이미 캐시)
