@@ -234,3 +234,12 @@
     name: "{{ fw_strongswan_service }}"
     enabled: false
   when: not fw_skip
+
+- name: AWS VPN 터널 지표
+  ansible.builtin.include_role:
+    name: orbit_textfile
+  vars:
+    orbit_metric_name: vpn
+    orbit_fw_inner_if: "{{ fw_inner_if }}"
+    orbit_fw_vip: "{{ lan_ip | regex_replace('[.][0-9]+$', '.254') }}"
+  when: fw_vpn_enabled | bool

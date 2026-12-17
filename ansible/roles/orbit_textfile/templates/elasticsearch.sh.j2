@@ -1,0 +1,41 @@
+  cat <<'METADATA'
+# HELP orbit_elasticsearch_health_probe_success Whether the Elasticsearch cluster health query succeeded.
+# TYPE orbit_elasticsearch_health_probe_success gauge
+# HELP orbit_elasticsearch_cluster_health Elasticsearch cluster health by status.
+# TYPE orbit_elasticsearch_cluster_health gauge
+# HELP orbit_elasticsearch_disk_probe_success Whether the Elasticsearch local disk statistics query succeeded.
+# TYPE orbit_elasticsearch_disk_probe_success gauge
+# HELP orbit_elasticsearch_disk_total_bytes Total bytes of disk space reported by Elasticsearch on this node.
+# TYPE orbit_elasticsearch_disk_total_bytes gauge
+# HELP orbit_elasticsearch_disk_available_bytes Available bytes of disk space reported by Elasticsearch on this node.
+# TYPE orbit_elasticsearch_disk_available_bytes gauge
+METADATA
+
+  es_get() {
+    curl -fsS --connect-timeout 2 --max-time 6 \
+      --cacert {{ orbit_es_ca | quote }} \
+      --netrc-file /etc/orbit-textfile/elasticsearch.netrc "https://127.0.0.1:9200/$1"
+  }
+
+  if health=$(es_get '_cluster/health?filter_path=status') &&
+      state=$(jq -e -r '.status | select(. == "green" or . == "yellow" or . == "red")' <<< "$health"); then
+    printf 'orbit_elasticsearch_health_probe_success 1\n'
+    for color in green yellow red; do
+      value=0
+      if [[ "$state" == "$color" ]]; then value=1; fi
+      printf 'orbit_elasticsearch_cluster_health{status="%s"} %s\n' "$color" "$value"
+    done
+  else
+    printf 'orbit_elasticsearch_health_probe_success 0\n'
+  fi
+
+  if stats=$(es_get '_nodes/_local/stats/fs?filter_path=nodes.*.fs.total') &&
+      disk=$(jq -e -r '
+        .nodes[]?.fs.total |
+        select((.total_in_bytes | type) == "number" and (.available_in_bytes | type) == "number") |
+        "orbit_elasticsearch_disk_total_bytes \(.total_in_bytes)\norbit_elasticsearch_disk_available_bytes \(.available_in_bytes)"
+      ' <<< "$stats"); then
+    printf 'orbit_elasticsearch_disk_probe_success 1\n%s\n' "$disk"
+  else
+    printf 'orbit_elasticsearch_disk_probe_success 0\n'
+  fi

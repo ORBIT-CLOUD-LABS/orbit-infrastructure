@@ -112,3 +112,18 @@ server {
     }
 }
 {% endfor %}
+
+# Prometheus textfile 수집기가 로컬에서만 조회한다.
+server {
+    listen 127.0.0.1:18081;
+    server_name localhost;
+
+    location = /stub_status {
+        stub_status;
+        access_log off;
+    }
+
+    location / {
+        return 404;
+    }
+}

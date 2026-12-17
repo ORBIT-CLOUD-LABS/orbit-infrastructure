@@ -56,3 +56,12 @@
 
 - name: Kibana
   ansible.builtin.include_tasks: kibana.yml
+
+- name: Elasticsearch 로컬 상태 지표
+  ansible.builtin.include_role:
+    name: orbit_textfile
+  vars:
+    orbit_metric_name: elasticsearch
+    orbit_es_ca: "{{ efk_ca_path }}"
+    orbit_es_password: "{{ efk_secrets.es_monitor_password | default('') }}"
+  when: not (efk_skip_install | bool)

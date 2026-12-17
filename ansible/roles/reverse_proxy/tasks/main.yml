@@ -134,3 +134,10 @@
 
 - name: keepalived
   ansible.builtin.include_tasks: keepalived.yml
+
+- name: 리버스 프록시 로컬 상태 지표
+  ansible.builtin.include_role:
+    name: orbit_textfile
+  vars:
+    orbit_metric_name: nginx
+    orbit_rproxy_cert: "{{ rproxy_cert | default('') if rproxy_tls | bool else '' }}"
