@@ -53,6 +53,17 @@ argocd_workloads_resources:
   - { group: policy, kind: PodDisruptionBudget }
   - { group: external-secrets.io, kind: ExternalSecret }
 
+# 장애 주입 RBAC (orbit-gitops addons/fault-injection). 업무 앱 프로젝트가 있는 클러스터에만 만듦
+# 대상은 kube-system과 업무 앱 namespace. 둘 다 이미 있어서 이 플레이북이 만들지 않음
+# roleRef는 AppProject로 막을 수 없어 RoleBinding이 묶는 ClusterRole은 orbit-gitops 리뷰로 확인함 (docs/argocd.md)
+argocd_project_fault_injection: orbit-k3s-fault-injection
+argocd_fault_injection_namespaces: "{{ ['kube-system'] + argocd_workloads_namespaces }}"
+argocd_fault_injection_cluster_resources:
+  - { group: rbac.authorization.k8s.io, kind: ClusterRole }
+argocd_fault_injection_resources:
+  - { group: "", kind: ServiceAccount }
+  - { group: rbac.authorization.k8s.io, kind: RoleBinding }
+
 # root Application: orbit-gitops main의 clusters/<클러스터 이름>/apps에 있는 자식 Application을 argocd namespace에 만듦
 argocd_root_name: orbit-k3s-root
 argocd_root_revision: main
