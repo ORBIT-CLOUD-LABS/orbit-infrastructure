@@ -38,10 +38,11 @@ server {
 {% if site.body_max is defined %}
     client_max_body_size {{ site.body_max }};
 {% endif %}
-{% if site.allow is defined %}
+{% set allow = site.allow | default(rproxy_vip_allow[site.listen] | default([])) %}
+{% if allow %}
 
     # 이 출발지만 받고 나머지는 403
-{% for src in site.allow %}
+{% for src in allow %}
     allow {{ src }};
 {% endfor %}
     deny all;
