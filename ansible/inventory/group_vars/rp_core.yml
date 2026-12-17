@@ -8,6 +8,9 @@ net_rps_cpus: "3"
 rproxy_port: 443
 rproxy_vrrp_id: 100                  # 같은 L2에 VRRP가 여럿(fw, rp 쌍 3개)이라 쌍마다 다르게. VIP 끝자리
 rproxy_vips: [10.10.20.100, 10.10.20.101]   # vip-rp-svc, vip-rp-int. 한 묶음으로 함께 넘어감
+# 관제 화면을 받는 출발지. Tailscale 접속(astra가 SNAT해 바깥 주소로 보임)과 astra 자신. fw도 이 주소만 넘김
+# io는 Grafana만 (실행 서버 보고서·설치 점검이 Grafana로 Prometheus를 조회함, #266). fw가 io → vip-rp-int 443을 넘기므로 나머지 관제 화면은 여기서 막음
+rproxy_int_allow: ["{{ hostvars['astra'].outer_ip }}"]
 rproxy_sites:
   # 서비스 (vip-rp-svc). TLS를 끝내고 서비스별 nginx 쌍의 VIP로 넘김
   - name: ota
@@ -35,20 +38,24 @@ rproxy_sites:
     listen: 10.10.20.100
     upstream: "http://10.10.20.103:80"   # vip-rp-cdn
     temp_file: false                     # 펌웨어 응답을 디스크에 쌓지 않음 (Edge가 이미 캐시)
-  # 관제 (vip-rp-int, Tailscale로만 들어옴)
+  # 관제 (vip-rp-int, Tailscale로 들어옴. io는 grafana만)
   - name: wazuh
     listen: 10.10.20.101
     upstream: "https://{{ hostvars['secure'].lan_ip }}:443"
     verify: false   # Wazuh 자체 서명. 가져올 CA가 없음
+    allow: "{{ rproxy_int_allow }}"
   - name: kibana
     listen: 10.10.20.101
     upstream: "https://{{ hostvars['log'].lan_ip }}:5601"
     verify: true
     ca: "{{ rproxy_log_ca }}"
     ssl_name: log   # Kibana 인증서 SAN의 이름 (efk role의 efk_tls_sans: inventory_hostname)
+    allow: "{{ rproxy_int_allow }}"
   - name: grafana
     listen: 10.10.20.101
     upstream: "http://{{ hostvars['metric'].lan_ip }}:3000"
+    allow: "{{ rproxy_int_allow + [io_ip] }}"
   - name: hubble
     listen: 10.10.20.101
     upstream: "http://{{ hostvars['ota-main-1'].k3s_vip }}:31235"   # ota-main VIP의 Hubble UI NodePort (docs/k3s.md)
+    allow: "{{ rproxy_int_allow }}"   # 로그인이 없어 io에 열지 않음

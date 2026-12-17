@@ -38,6 +38,14 @@ server {
 {% if site.body_max is defined %}
     client_max_body_size {{ site.body_max }};
 {% endif %}
+{% if site.allow is defined %}
+
+    # 이 출발지만 받고 나머지는 403
+{% for src in site.allow %}
+    allow {{ src }};
+{% endfor %}
+    deny all;
+{% endif %}
 {% if site.auth | default(false) %}
 
     # GitHub 팀 로그인 (oauth2-proxy). 로그인, 콜백, 로그아웃
