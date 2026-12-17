@@ -93,8 +93,7 @@ table inet orbit_fw {
 		# Tailscale 접속 → 관제 화면 입구
 		ip saddr {{ fw_tailscale_src }} ip daddr {{ fw_rp_int_vip }} tcp dport 443 accept
 
-		# io → 관제 화면 입구. 실행 서버 보고서·설치 점검이 Grafana로 Prometheus를 조회함 (orbit-loadtest)
-		# rp-core가 io 출발지는 grafana만 받고 나머지 관제 화면은 403 (group_vars/rp_core.yml rproxy_int_allow)
+		# io → 관제 화면 입구. Grafana로 Prometheus를 조회함 (orbit-loadtest). rp-core가 io는 grafana만 받음
 		ip saddr {{ io_ip }} ip daddr {{ fw_rp_int_vip }} tcp dport 443 accept
 
 		# astra·Tailscale 접속(astra 바깥 주소로 보임) → 서비스 입구. ota·cdn은 지금 내부에서만 씀 (DNS가 vip-rp-svc를 바로 가리킴)
