@@ -107,8 +107,7 @@ table inet orbit_fw {
 		ip saddr @cluster_nets ip daddr {{ fw_vault_ip }} tcp dport {{ hvault_port }} accept
 		ip saddr {{ fw_vault_ip }} ip daddr @cluster_nets tcp dport 6443 accept
 
-		# io 실행 서버 → Vault (AppRole loadtest-runserver로 펌웨어 서명, orbit-loadtest)
-		# Vault 응답이 기본 경로인 fw로 오므로 io도 Vault는 fw 바깥 VIP로 보냄 (io netplan, docs/network.md)
+		# io 실행 서버 → Vault (AppRole loadtest-runserver로 펌웨어 서명, orbit-loadtest). io는 Vault를 fw 바깥 VIP로 보냄 (docs/network.md)
 		ip saddr {{ io_ip }} ip daddr {{ fw_vault_ip }} tcp dport {{ hvault_port }} accept
 
 		# nginx 쌍 → 클러스터 입구 VIP (rp-ota는 OTA, rp-cdn은 CDN 클러스터만), rp-core → Hubble UI

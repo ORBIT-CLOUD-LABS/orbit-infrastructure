@@ -89,7 +89,7 @@ io의 부하 시험 실행 서버(orbit-loadtest)가 사람 로그인 없이 회
 | 토큰 | 15분, 갱신 포함 최대 1시간 (`hvault_loadtest_token_*`) |
 | 출발지 | 로그인(`secret_id_bound_cidrs`)과 토큰 사용(`token_bound_cidrs`) 모두 io `10.10.10.207`만 |
 | secret id | 발급 뒤 12일(`hvault_loadtest_secret_id_ttl`). 반납(12/28)까지만 쓴다 |
-| 경로 | io → fw 바깥 VIP → Vault `8200`. Vault 응답이 기본 경로인 fw로 오므로 io의 netplan에서 `10.10.0.1/32`를 fw 바깥 VIP로 보낸다 ([네트워크](network.md)) |
+| 경로 | io → fw 바깥 VIP → Vault `8200` ([네트워크](network.md)) |
 
 역할은 `playbooks/vault.yml`(관리자 토큰)이 만들지만 secret id는 발급하지 않는다. io가 인벤토리 밖이라 넣을 곳이 없기 때문이다. 관리자(`vault-admin`)가 아래처럼 발급해 io에 넣는다. 값은 Git·이슈·채팅에 남기지 않는다.
 
