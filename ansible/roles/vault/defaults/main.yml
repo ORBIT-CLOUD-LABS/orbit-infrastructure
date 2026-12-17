@@ -35,4 +35,4 @@ hvault_snapshot_oncalendar: "*-*-* 18:30:00 UTC"      # KST 03:30. 타임존 변
 # 스냅샷 최소 크기(바이트). 이 값보다 작으면 업로드하지 않음
 hvault_snapshot_min_bytes: 4096
 # node-exporter textfile collector 경로 (폴더가 있을 때만 지표를 기록함)
-hvault_snapshot_metric_dir: /var/lib/node_exporter/textfile_collector
+hvault_snapshot_metric_dir: /var/lib/prometheus/node-exporter

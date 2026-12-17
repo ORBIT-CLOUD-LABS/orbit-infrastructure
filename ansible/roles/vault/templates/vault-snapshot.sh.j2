@@ -62,6 +62,21 @@ metric() {
   } > "$f.tmp" && mv -- "$f.tmp" "$f"
 }
 
+metric_last_success() {
+  local timestamp tmp
+  [[ -d "$METRIC_DIR" ]] || return 1
+  timestamp=$(date +%s) || return 1
+  tmp=$(mktemp "$METRIC_DIR/.vault_snapshot_last_success.XXXXXX") || return 1
+  if ! {
+    printf '%s\n' '# HELP vault_snapshot_last_success_timestamp_seconds 마지막 스냅숏 업로드 검증 성공 시각'
+    printf '%s\n' '# TYPE vault_snapshot_last_success_timestamp_seconds gauge'
+    printf 'vault_snapshot_last_success_timestamp_seconds %s\n' "$timestamp"
+  } > "$tmp" || ! chmod 0644 "$tmp" || ! mv -f -- "$tmp" "$METRIC_DIR/vault_snapshot_last_success.prom"; then
+    rm -f -- "$tmp"
+    return 1
+  fi
+}
+
 # 1. 사전 확인
 [[ -n "${VAULT_SNAPSHOT_ROLE_ID:-}"   ]] || die "VAULT_SNAPSHOT_ROLE_ID 없음 ({{ hvault_snapshot_approle_env }} 확인)"
 [[ -n "${VAULT_SNAPSHOT_SECRET_ID:-}" ]] || die "VAULT_SNAPSHOT_SECRET_ID 없음"
@@ -122,5 +137,6 @@ REMOTE=$(aws "${S3_ENDPOINT_ARGS[@]}" s3api head-object --bucket "$BUCKET" --key
 [[ "$REMOTE" == "$SIZE" ]] || die "크기 불일치 (로컬 ${SIZE}B / S3 ${REMOTE}B)"
 
 DONE=1
+metric_last_success || die "스냅숏 업로드 검증은 성공했지만 마지막 성공 지표를 기록하지 못함"
 metric 1 "$SIZE"
 log "완료"
