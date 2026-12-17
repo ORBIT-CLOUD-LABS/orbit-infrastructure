@@ -30,6 +30,7 @@ efk_secret_keys:
   - fluentbit_host_password     # astra·VM Fluent Bit (orbit-host-* 쓰기)
   - kibana_admin_password       # 사람이 Kibana에서 조회·대시보드 편집 (admin 계정)
   - grafana_viewer_password     # Grafana 데이터 소스
+  - query_reader_password       # io 조회 래퍼 (orbit_query, 읽기만). io에 손으로 넣음
 # k3s Fluent Bit 쓰기 계정은 k3s 구역에 둠. ESO가 읽어 k3s Secret으로 만듦 (orbit-gitops#46). 계정명은 비밀이 아니라 저장하지 않음
 efk_k8s_vault_path: "{{ hvault_kv_k3s_prefix }}/fluent-bit"   # secret/orbit/k3s/fluent-bit
 efk_k8s_secret_keys: [password]
@@ -66,6 +67,13 @@ efk_roles:
       - { names: ["orbit-k8s-*", "orbit-host-*"], privileges: [read, view_index_metadata], allow_restricted_indices: false }
     applications: []
     run_as: []
+  # io 분석 계정의 조회 래퍼(orbit-loadtest orbit-query)가 _search만 함. 클러스터 권한 없음 (docs/query-access.md)
+  orbit_query_reader:
+    cluster: []
+    indices:
+      - { names: ["orbit-k8s-*", "orbit-host-*"], privileges: [read, view_index_metadata], allow_restricted_indices: false }
+    applications: []
+    run_as: []
 
 # 계정. 비밀번호는 vault(infra: secret/orbit/infra/efk, k8s: secret/orbit/k3s/fluent-bit)의 key
 efk_users:
@@ -73,6 +81,7 @@ efk_users:
   - { name: fluentbit_host, roles: [orbit_host_writer], vault: infra, key: fluentbit_host_password }
   - { name: admin, roles: [orbit_log_admin], vault: infra, key: kibana_admin_password }
   - { name: grafana_viewer, roles: [orbit_grafana_viewer], vault: infra, key: grafana_viewer_password }
+  - { name: orbit_query, roles: [orbit_query_reader], vault: infra, key: query_reader_password }   # io에 손으로 넣음 (install.sh --es-user)
 
 # 없앤 계정과 역할. 남아 있으면 지움 (계정 먼저). kibana_viewer는 admin으로 바꿈
 efk_removed_users: [kibana_viewer]
@@ -89,6 +98,7 @@ efk_privilege_expect:
   fluentbit_host: ["create_doc orbit-host-check"]
   admin: ["read orbit-k8s-check", "read orbit-host-check"]
   grafana_viewer: ["read orbit-k8s-check", "read orbit-host-check"]
+  orbit_query: ["read orbit-k8s-check", "read orbit-host-check"]
 
 # 인덱스: 날짜별(orbit-k8s-YYYY.MM.DD, orbit-host-YYYY.MM.DD), primary 1·replica 0, 만든 지 30일 뒤 삭제
 # rollover·쓰기 alias 없음. 템플릿을 바꾸면 그 뒤에 새로 만들어지는 인덱스(보통 다음 날)부터 적용됨
