@@ -37,7 +37,7 @@ astra의 추가 지표는 `prometheus-node-exporter-collectors` 패키지의 타
 
 대상을 추가할 때는 `roles/lgtm/templates/prometheus.yml.j2`에 job을 더한다. node-exporter를 둘 호스트는 `lgtm_node_exporter_hosts`로 정한다.
 
-인벤토리 밖 대상은 `lgtm_extra_node_targets`(이름, 주소)로 `node` job에 더한다. 지금은 부하 발생기 io(`io_ip`, `10.10.10.207`) 하나다. 시험 결과가 나쁠 때 서버 쪽 한계인지 io가 부하를 다 만들지 못한 것인지 같은 화면에서 가리려고 둔다. io의 node-exporter는 Ansible이 설치하지 않으므로 io에서 손으로 설치하고, fw는 metric → io 9100만 연다(`nftables.conf.j2`). 확인 단계는 이 대상도 up이어야 통과하므로 lgtm을 적용하기 전에 io에 설치한다.
+인벤토리 밖 대상은 `lgtm_extra_node_targets`(이름, 주소)로 `node` job에 더한다. 지금은 부하 발생기 io(`io_ip`, `10.10.10.207`) 하나다. 시험 결과가 나쁠 때 서버 쪽 한계인지 io가 부하를 다 만들지 못한 것인지 같은 화면에서 가리려고 둔다. io의 node-exporter는 Ansible이 설치하지 않으므로 io에서 손으로 설치하고, fw는 metric → io 9100을 연다(`nftables.conf.j2`). 확인 단계는 이 대상도 up이어야 통과하므로 lgtm을 적용하기 전에 io에 설치한다.
 
 ```bash
 # io에서
@@ -249,13 +249,13 @@ Grafana의 패널·대시보드를 PNG로 받는다(`/render/d-solo/<uid>/x?pane
 
 ## 방화벽
 
-체인 `ORBIT-METRICS`가 아래 포트를 허용한 출발지에서만 받고 나머지는 버린다. 다른 포트는 건드리지 않는다. 연결은 INPUT 맨 뒤에 붙인다(vault의 `ORBIT-VAULT`, log의 `ORBIT-EFK`는 맨 앞). fw 쌍에는 이 체인을 두지 않고 fw role의 nftables가 metric의 9100만 받는다.
+체인 `ORBIT-METRICS`가 아래 포트를 허용한 출발지에서만 받고 나머지는 버린다. 출발지는 `lgtm_fw_allow`의 `hosts`(인벤토리 호스트, 주소는 `obs_src_ip`)나 `ips`(인벤토리 밖 주소)로 적는다. 다른 포트는 건드리지 않는다. 연결은 INPUT 맨 뒤에 붙인다(vault의 `ORBIT-VAULT`, log의 `ORBIT-EFK`는 맨 앞). fw 쌍에는 이 체인을 두지 않고 fw role의 nftables가 metric의 9100만 받는다.
 
 | 호스트 | 포트 | 허용 |
 | --- | --- | --- |
 | metric | 3000 | astra, rp-core 두 대, 자기 자신 |
 | metric | 9090 | astra, 클러스터 VM 12대(Prometheus agent의 remote write), 자기 자신 |
-| metric | 9093 | astra, 자기 자신 |
+| metric | 9093 | astra, io(`io_ip`, 부하 시험 알림 경로 감시), 자기 자신 |
 | 물리 호스트, fw를 뺀 클러스터 밖 VM | 9100 | metric, 자기 자신 |
 
 - 팀원은 Tailscale 정책에서 443이 astra 하나만 열려 있어 이 포트들에 직접 닿지 않는다.

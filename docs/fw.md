@@ -39,6 +39,7 @@
 | rp-cdn | CDN-Main·Sub 입구 VIP `10.10.51.100`, `10.10.52.100` | tcp 30080·30443 | 서비스 (Traefik NodePort) |
 | rp-core | OTA-Main VIP `10.10.41.100` | tcp 31235 | Hubble UI (NodePort) |
 | metric `10.10.30.2` | io `10.10.10.207` | tcp 9100 | 부하 발생기 node-exporter 수집 (`io_ip`) |
+| io `10.10.10.207` | metric `10.10.30.2` | tcp 9093 | 부하 시험 알림 경로 감시가 Alertmanager에서 Watchdog을 읽음 (orbit-loadtest) |
 | 클러스터 구역 | 클러스터 구역 | tcp 4240·4244·32379, udp 8472, ping | Cluster Mesh |
 | 모든 구역 | 인터넷 | tcp 53·80·443, udp 53·123, ping | DNS, NTP, 패키지, 이미지 |
 | 관리 구역 | 인터넷 | udp 3478, udp 출발 41641 | 물리 호스트의 Tailscale 직접 연결 |
