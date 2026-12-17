@@ -111,6 +111,8 @@ table inet orbit_fw {
 
 		# metric → io node-exporter (부하 발생기 지표)
 		ip saddr {{ fw_metric_ip }} ip daddr {{ io_ip }} tcp dport {{ fw_metric_scrape_port }} accept
+		# io → metric Alertmanager (부하 시험 알림 경로 감시가 Watchdog을 읽음)
+		ip saddr {{ io_ip }} ip daddr {{ fw_metric_ip }} tcp dport {{ fw_metric_alertmanager_port }} accept
 
 		# Cluster Mesh (클러스터 구역 사이)
 		ip saddr @cluster_nets ip daddr @cluster_nets tcp dport { {{ fw_mesh_tcp_ports | join(', ') }} } accept
