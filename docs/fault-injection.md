@@ -26,7 +26,7 @@ astra의 파일:
 | `/var/lib/orbit-fault/.ssh/authorized_keys` | `orbit-fault 0600` | io 키. `inventory/host_vars/astra.yml`의 `fault_injection_callers`로 파일 전체를 씀 |
 | `/var/log/orbit-fault/fault.log` | `orbit-fault` | 부를 때마다 한 줄 (journal `-t orbit-fault`에도) |
 
-- 대상 키의 `from=`에는 astra 주소 두 개(`10.10.0.200`, `10.10.10.200`)를 넣는다. 관리 구역(fw, 물리 호스트)은 `lan_ip`로 직접, 다른 구역(rp, 클러스터)은 바깥 다리에서 fw를 거쳐 나가기 때문이다.
+- 대상 키의 `from=`에는 astra 주소 두 개(`10.10.0.200`, `10.10.10.200`)를 넣는다. 관리 구역(fw, 물리 호스트)은 `lan_ip`로 직접, 다른 구역(rp, 클러스터)은 바깥 다리에서 fw를 거쳐 나가기 때문이다. Tailscale 접속도 이 주소로 보인다([권한의 범위](#권한의-범위)).
 - 호스트 키는 따로 두지 않는다. base role이 astra `/etc/ssh/ssh_known_hosts`에 모든 장비의 이름·주소·키를 넣어 두고, 스크립트의 ssh(`BatchMode=yes`)와 `qemu+ssh`가 이 파일을 읽는다.
 - 셸이 `/bin/bash`인 것은 sshd가 강제 명령을 계정 셸로 실행하기 때문이다. 비밀번호는 `*`(로그인 불가)다. `!`는 sshd가 잠긴 계정으로 보아 공개키 로그인도 막을 수 있다.
 - 개인 계정의 인증서 전용 sshd 설정(`Match User`, [personal-accounts.md](personal-accounts.md))은 개인 계정 목록에만 걸려 `orbit-fault`는 `authorized_keys`를 쓴다.
@@ -34,7 +34,8 @@ astra의 파일:
 ### 권한의 범위
 
 - 물리 호스트와 astra의 `libvirt` 그룹은 그 호스트의 VM 전부를 다룰 수 있어 root에 가까운 권한이다. astra에서는 vault·secure VM도 포함된다.
-  다룰 대상은 스크립트의 목록이 제한하고(vault·log·metric·secure·astra·io는 없음), io 키는 강제 명령으로 이 스크립트만 부른다. astra 키는 astra 주소에서만 받는다.
+  다룰 대상은 스크립트의 목록이 제한하고(vault·log·metric·secure·astra·io는 없음), io 키는 강제 명령으로 이 스크립트만 부른다.
+- astra 키의 `from=`은 astra 주소만 받지만, astra subnet router가 SNAT하는 Tailscale 접속도 같은 주소로 보여 통과한다. 그래서 `from=`은 "astra를 거친 접속"까지만 거르고, 실제 보호는 개인키(`/etc/orbit-fault/id_ed25519`, `orbit-fault 0600`)가 astra 밖으로 나가지 않는 것에 기댄다.
 - VM의 sudo는 인자까지 같은 `systemctl stop|start <서비스>`만 허용한다. 셸 로그인은 되지만 root 권한은 없다.
 - astra 키를 가진 사람(astra root, `orbit-fault`)은 위 권한을 모두 쓸 수 있다. 시험을 마치면 [반납](#반납)한다.
 
@@ -49,9 +50,9 @@ ansible-playbook playbooks/fault-injection.yml -K
 ansible-playbook playbooks/fault-injection.yml -K                   # 다시 실행해 changed=0
 ```
 
-astra 키를 대상에 배포하므로 `--limit`에는 astra를 함께 넣는다 (예: `--limit astra,rp-cdn-2`). 빼면 공개키 등록을 건너뛴다.
+대상 호스트는 astra 공개키(`/etc/orbit-fault/id_ed25519.pub`)를 astra에서 직접 읽는다. 어느 물리 호스트에 libvirt 계정을 둘지는 클러스터 VM의 `vm_host`, VM 서비스는 그룹별 `fault_injection_vm_services`로 정한다.
 
-마지막 play가 astra에서 `orbit-fault`로 아래를 읽어 본다. 장애는 넣지 않는다.
+마지막 play가 astra에서 `orbit-fault`로 아래를 읽어 본다. 장애는 넣지 않는다. astra에서 도는 play라 `--limit`에 astra가 있을 때만 돌고, `--limit` 범위 안의 호스트만 본다 (예: `--limit astra,rp-cdn-2`).
 
 - `orbit-fault.sh list` (기록에 `caller=ansible-verify`로 남음)
 - fw·rp·클러스터 VM마다 `ssh orbit-fault@<VM> sudo -n -l`에 그 VM 서비스의 stop·start가 있는지
@@ -109,7 +110,7 @@ c=<orbit-loadtest 커밋>
 curl -fsSL https://raw.githubusercontent.com/ORBIT-CLOUD-LABS/orbit-loadtest/$c/infra-fault/orbit-fault.sh | shasum -a 256
 ```
 
-대상 목록(VM·서비스)이 바뀌었으면 `fault_injection_vm_services`, `fault_injection_libvirt_hosts`도 스크립트의 `vm_services`, `vm_host`와 맞춘다.
+VM별 서비스가 바뀌었으면 `fault_injection_vm_services`도 스크립트의 `vm_services`와 맞춘다. 물리 호스트와 클러스터 이름은 인벤토리에서 구하므로, 클러스터 VM을 옮기면 스크립트의 `vm_host`만 같이 고치면 된다.
 
 ## 반납
 
