@@ -532,13 +532,16 @@ unset VAULT_TOKEN
 
 #### 모니터링 지표
 
-node-exporter textfile collector 경로(`/var/lib/node_exporter/textfile_collector`)가 존재하면 실행 결과를 아래 지표로 기록한다.
+스냅숏 서비스는 node-exporter의 textfile 디렉터리(`/var/lib/prometheus/node-exporter`)에 실행 결과를 기록한다. Ansible의 `hvault_snapshot_metric_dir` 값은 exporter가 실제로 읽는 경로와 같아야 한다.
 
-```text
-vault_snapshot_success 1
-vault_snapshot_last_run_timestamp_seconds <epoch>
-vault_snapshot_size_bytes <bytes>
-```
+| 파일 | 지표 | 의미 |
+| --- | --- | --- |
+| `vault_snapshot.prom` | `vault_snapshot_success` | 마지막 실행의 성공 여부(성공 1, 실패 0) |
+| `vault_snapshot.prom` | `vault_snapshot_last_run_timestamp_seconds` | 마지막 실행 결과를 기록한 Unix 시각 |
+| `vault_snapshot.prom` | `vault_snapshot_size_bytes` | 해당 실행이 기록한 스냅숏 크기 |
+| `vault_snapshot_last_success.prom` | `vault_snapshot_last_success_timestamp_seconds` | S3 업로드와 원격 객체 크기 검증이 끝난 마지막 성공 시각 |
+
+마지막 성공 시각은 실패한 백업 이후에도 이전 값을 유지한다. 이 지표는 새 스크립트의 첫 성공 검증이 끝난 뒤부터 수집된다. 서비스 알림 규칙은 마지막 성공 시각에서 26시간이 지나면 경고한다.
 
 ### 수동 스냅샷
 
