@@ -20,7 +20,7 @@ fw_tailscale_src: "{{ hostvars['astra'].outer_ip }}"
 
 # 리버스 프록시 VIP
 fw_rp_svc_vip: 10.10.20.100     # vip-rp-svc. 바깥 VIP로 들어온 443을 여기로 DNAT
-fw_rp_int_vip: 10.10.20.101     # vip-rp-int. Tailscale 접속만 (관제 화면)
+fw_rp_int_vip: 10.10.20.101     # vip-rp-int. Tailscale 접속과 io만 (관제 화면)
 
 # 클러스터 입구·API VIP는 클러스터 구역의 .100 (keepalived). 입구는 Traefik NodePort. OTA 클러스터 입구만 .101 따로 (group_vars/k3s.yml)
 # rp-ota는 OTA 클러스터 2개, rp-cdn은 CDN 클러스터 2개의 입구로만 보냄

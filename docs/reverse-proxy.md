@@ -23,6 +23,7 @@
 
 - `ota`, `cdn`, `campaign`, `swagger`는 지금 내부(io, Tailscale을 켠 팀원)에서만 쓴다. io는 바깥 VIP로만 들어오므로 rp와 Edge에는 모든 차량이 fw 주소 하나로 보인다. 바깥 공개(Cloudflare 프록시, Origin Rules)는 나중에 정한다.
 - 서비스 도메인은 `vip-rp-svc`에서만, 관제 도메인은 `vip-rp-int`에서만 받는다. 바깥에서 들어온 443은 `vip-rp-svc`로만 오므로 관제 화면에 닿지 않는다.
+- 관제 도메인은 출발지도 가린다(나머지는 403). `vip-rp-int`에 listen하는 사이트는 모두 `rproxy_vip_allow`의 기본값(Tailscale 접속, astra 바깥 주소 `10.10.10.200`으로 보임)만 받는다. `grafana`만 `allow`로 io `10.10.10.207`을 더 받는다. io의 실행 서버 보고서와 설치 점검이 Grafana로 Prometheus를 조회하기 때문이다(#266). fw가 io → `vip-rp-int` 443을 넘기므로, 로그인이 없는 Hubble UI 등 나머지는 여기서 막는다.
 - VIP마다 모르는 이름은 연결을 끊는다 (`default_server`, 444). 다른 VIP의 이름도 여기에 걸린다.
 - `http://`(80)는 rp-core에서 받지 않는다. rp-ota·rp-cdn의 80은 rp-core가 넘기는 요청만 받는다.
 
@@ -33,6 +34,7 @@
 팀원 ─Tailscale─▶ astra ─▶ fw ─▶ vip-rp-int 10.10.20.101:443 ─▶ log, metric, secure
 팀원 ─▶ astra ─▶ fw ─▶ vip-rp-svc 10.10.20.100:443 (ota, cdn, campaign 내부 경로)
 io 10.10.10.207 ─▶ fw 바깥 VIP 10.10.10.254:443 ─DNAT─▶ vip-rp-svc 10.10.20.100:443 (부하 시험, 실제 차량과 같은 경로)
+io 10.10.10.207 ─▶ astra ─▶ fw ─▶ vip-rp-int 10.10.20.101:443 ─▶ metric (grafana만)
 ```
 
 - Tailscale ACL(관리 콘솔)의 팀원 규칙은 `vip-rp-int` `10.10.20.101`과 `vip-rp-svc` `10.10.20.100`의 tcp 443을 연다. `.100`이 빠지면 팀원은 `campaign`에 연결이 멈춘다(관리자는 전체 허용이라 보이지 않음).
@@ -162,7 +164,7 @@ ansible-playbook playbooks/reverse-proxy.yml -K --diff           # 적용. 다�
 unset VAULT_TOKEN
 ```
 
-관제 사이트를 추가할 때는 `group_vars/rp_core.yml`의 `rproxy_sites`에 한 항목을 더하고(`name`은 앞부분만, `listen: 10.10.20.101`), Cloudflare에 `<앞부분>.orbit-labs.space`를 `10.10.20.101`로 등록한다. 와일드카드 인증서라 다시 받지 않는다.
+관제 사이트를 추가할 때는 `group_vars/rp_core.yml`의 `rproxy_sites`에 한 항목을 더하고(`name`은 앞부분만, `listen: 10.10.20.101`. 출발지 제한은 `rproxy_vip_allow`에서 VIP 단위로 걸리므로 따로 적지 않음), Cloudflare에 `<앞부분>.orbit-labs.space`를 `10.10.20.101`로 등록한다. 와일드카드 인증서라 다시 받지 않는다.
 
 ## 인증서
 
