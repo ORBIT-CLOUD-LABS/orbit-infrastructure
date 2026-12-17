@@ -63,18 +63,21 @@ ansible-playbook playbooks/query-access.yml -K
 # io: 60-io-internal-route.yaml의 routes에 더함
         - to: 10.10.30.1/32
           via: 10.10.10.254
-# log: /etc/netplan/60-orbit-io-route.yaml (0600)
+# log: /etc/netplan/60-orbit-io-route.yaml (0600). 이름은 cloud-init 파일(50-cloud-init.yaml)과 같은 lan
 network:
   version: 2
   ethernets:
-    enp1s0:
+    lan:
       routes:
         - to: 10.10.10.207/32
           via: 10.10.30.254
 ```
 
+log 파일의 이름은 반드시 `lan`이다. cloud-init이 이 NIC를 `lan`(MAC으로 찾아 `enp1s0`으로 이름을 바꿈)으로 정의하므로, 같은 이름이어야 netplan이 두 파일을 합친다. `enp1s0`처럼 다른 이름으로 쓰면 같은 NIC에 주소 없는 정의가 하나 더 생겨 log가 주소를 잃는다(2026-12-17 실제로 끊겨 콘솔로 복구함). 그래서 적용 전에 `sudo netplan get ethernets`로 `lan` 하나에 `addresses`와 `routes`가 함께 있는지 보고, 콘솔(`ssh luna` → `sudo virsh console log`, `orbit` 계정)을 열어 둔 채로 적용한다.
+
 ```bash
-sudo netplan generate && sudo netplan apply
+sudo netplan generate && sudo netplan get ethernets   # log: lan 하나에 addresses·routes가 함께 있어야 함
+sudo netplan apply
 ip route get 10.10.30.1      # io: via 10.10.10.254
 ip route get 10.10.10.207    # log: via 10.10.30.254
 ```
