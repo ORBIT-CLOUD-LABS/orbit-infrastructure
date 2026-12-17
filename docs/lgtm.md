@@ -39,12 +39,20 @@ astra의 추가 지표는 `prometheus-node-exporter-collectors` 패키지의 타
 
 인벤토리 밖 대상은 `lgtm_extra_node_targets`(이름, 주소)로 `node` job에 더한다. 지금은 부하 발생기 io(`io_ip`, `10.10.10.207`) 하나다. 시험 결과가 나쁠 때 서버 쪽 한계인지 io가 부하를 다 만들지 못한 것인지 같은 화면에서 가리려고 둔다. io의 node-exporter는 Ansible이 설치하지 않으므로 io에서 손으로 설치하고, fw는 metric → io 9100을 연다(`nftables.conf.j2`). 확인 단계는 이 대상도 up이어야 통과하므로 lgtm을 적용하기 전에 io에 설치한다.
 
+io는 astra 바깥 다리(`br-outer`)에 있어 metric이 직접 닿지 못한다. metric과 io 사이는 양쪽 모두 fw를 거치게 `/32` 경로를 둔다. 한쪽만 두면 가는 길과 오는 길이 달라 fw 연결 추적에 막힌다(#257).
+
+| 호스트 | 경로 | 파일 |
+| --- | --- | --- |
+| metric | `10.10.10.207/32 via 10.10.30.254` | 새로 만드는 관측 VM은 cloud-init(`libvirt/templates/network-config.j2`). 지금 metric은 손으로 둔 `/etc/netplan/60-orbit-io-route.yaml` |
+| io | `10.10.30.2/32 via 10.10.10.254` | io의 `/etc/netplan/60-io-internal-route.yaml` (나머지 `10.10.0.0/16`은 astra `10.10.10.200`) |
+
 ```bash
 # io에서
 sudo apt-get install -y prometheus-node-exporter
 systemctl is-active prometheus-node-exporter        # active
-ip route get 10.10.30.2                             # 유선(enp0s31f6)으로 나가야 함. 와이파이로 나가면 metric이 응답을 못 받음
+ip route get 10.10.30.2                             # via 10.10.10.254 dev enp0s31f6
 # metric에서
+ip route get 10.10.10.207                           # via 10.10.30.254 dev enp1s0
 curl -s http://10.10.10.207:9100/metrics | head -3
 ```
 

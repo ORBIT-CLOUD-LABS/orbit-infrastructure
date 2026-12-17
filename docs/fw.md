@@ -17,7 +17,7 @@
 
 - 안쪽 NIC는 astra `br0`, 바깥 NIC는 astra 바깥 브리지에 붙는다. 주소는 VM을 만들 때 cloud-init이 넣고(libvirt role), VIP는 keepalived가 붙인다.
 - fw의 기본 경로는 바깥 NIC로 astra 바깥 다리 `10.10.10.200`이다.
-- 관측 구역으로 가는 수집은 방화벽을 거치지 않는다(각 호스트의 직접 경로). 관측 VM도 모든 구역으로 직접 보낸다.
+- 관측 구역으로 가는 수집은 방화벽을 거치지 않는다(각 호스트의 직접 경로). 관측 VM도 모든 구역으로 직접 보낸다. 단, 바깥 구역의 io는 `br-outer`에 있어 직접 닿지 않으므로 metric ↔ io는 양쪽 모두 fw를 거친다([lgtm.md](lgtm.md#수집-대상)의 경로 표).
 
 ## 규칙 (nftables)
 
