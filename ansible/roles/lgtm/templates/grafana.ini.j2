@@ -11,6 +11,10 @@ root_url = {{ lgtm_grafana_public_url }}
 admin_user = admin
 # 처음 시작할 때 한 번만 읽음. 중괄호는 raw 블록 대신 식으로 씀 (블록 태그 뒤 줄바꿈은 trim_blocks로 지워져 다음 줄과 붙음)
 admin_password = $__file{{ '{' }}{{ lgtm_grafana_admin_password_file }}{{ '}' }}
+# 다른 사이트 안(iframe)에 대시보드를 띄움 (두둥 발표 화면). 로그인 쿠키도 iframe 안에서 보내지게 SameSite=None, Secure
+allow_embedding = true
+cookie_samesite = none
+cookie_secure = true
 
 [users]
 allow_sign_up = false
