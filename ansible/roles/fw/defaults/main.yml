@@ -85,3 +85,5 @@ fw_rp_cdn_ips: "{{ groups['rp_cdn'] | map('extract', hostvars, 'lan_ip') | list 
 fw_rp_zone_vip: "{{ fw_rp_svc_vip | regex_replace('\\.[0-9]+$', '.254') }}"
 fw_vault_ip: "{{ hostvars['vault'].lan_ip }}"
 fw_metric_ip: "{{ hostvars['metric'].lan_ip }}"
+fw_log_ip: "{{ hostvars['log'].lan_ip }}"
+fw_log_es_port: 9200   # efk role의 Elasticsearch HTTPS
