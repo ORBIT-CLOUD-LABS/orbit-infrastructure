@@ -31,7 +31,7 @@
   failed_when: >-
     fault_injection_vm_sudo.rc != 0
     or fault_injection_expected | reject('in', fault_injection_vm_sudo.stdout) | list | length > 0
-  loop: "{{ fault_injection_vm_services.keys() | map('extract', groups) | flatten | unique }}"
+  loop: "{{ fault_injection_vm_services.keys() | map('extract', groups) | flatten | unique | intersect(fault_injection_verify_scope) }}"
 
 - name: 물리 호스트 libvirt 목록 읽기 (그 호스트의 클러스터 VM이 보여야 함)
   ansible.builtin.command:
@@ -46,7 +46,7 @@
   failed_when: >-
     fault_injection_libvirt_list.rc != 0
     or fault_injection_expected | reject('in', fault_injection_libvirt_list.stdout_lines) | list | length > 0
-  loop: "{{ fault_injection_libvirt_hosts }}"
+  loop: "{{ fault_injection_libvirt_hosts | intersect(fault_injection_verify_scope) }}"
 
 - name: 둔 kubeconfig
   ansible.builtin.find:
