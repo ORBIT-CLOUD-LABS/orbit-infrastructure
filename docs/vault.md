@@ -91,19 +91,39 @@ io의 부하 시험 실행 서버(orbit-loadtest)가 사람 로그인 없이 회
 | secret id | 발급 뒤 12일(`hvault_loadtest_secret_id_ttl`). 반납(12/28)까지만 쓴다 |
 | 경로 | io → fw 바깥 VIP → Vault `8200` ([네트워크](network.md)) |
 
-역할은 `playbooks/vault.yml`(관리자 토큰)이 만들지만 secret id는 발급하지 않는다. io가 인벤토리 밖이라 넣을 곳이 없기 때문이다. 관리자(`vault-admin`)가 아래처럼 발급해 io에 넣는다. 값은 Git·이슈·채팅에 남기지 않는다.
+역할은 `playbooks/vault.yml`(관리자 토큰)이 만들지만 secret id는 발급하지 않는다. io가 인벤토리 밖이라 넣을 곳이 없기 때문이다. 관리자(`vault-admin`)가 발급하고, io에 넣는 사람(관리자가 아니어도 됨)에게 넘긴다. 값은 Git·이슈·채팅·공유 폴더에 남기지 않는다.
 
-```bash
-# 관리자 로그인 상태 (Mac 또는 astra)
-vault read -field=role_id auth/approle/role/loadtest-runserver/role-id                # 비밀값 아님. 설치 스크립트 인자로 씀
-vault write -f -field=secret_id auth/approle/role/loadtest-runserver/secret-id | pbcopy   # 화면에 찍지 않고 클립보드로 (Mac)
+1. 관리자가 발급한다. secret id는 원문 대신 응답 래핑(wrapping token)으로 넘긴다. wrapping token은 1시간 안에 한 번만 풀 수 있어서, 메신저에 남아도 원문이 드러나지 않고, 누가 먼저 풀었다면 받는 사람이 풀 때 실패해 알 수 있다. role id는 비밀값이 아니다.
 
-# Mac의 orbit-loadtest에서. secret id는 숨긴 입력(Vault AppRole secret id)에 붙여 넣음
-# ~/.orbit/vault-ca.crt가 있어야 io에 Vault CA가 올라감
-./deploy/io/install.sh <io> --ask-optional --vault-role-id <role id>
-```
+   ```bash
+   # 관리자 로그인 상태
+   vault read -field=role_id auth/approle/role/loadtest-runserver/role-id
+   vault write -f -wrap-ttl=1h -field=wrapping_token auth/approle/role/loadtest-runserver/secret-id   # hvs.로 시작
+   ```
+
+2. 받은 사람이 Mac에서 터미널 두 개로 넣는다. secret id를 클립보드에 넣은 뒤 다른 것을 복사하면 덮어써지므로, 설치 스크립트가 secret id를 물을 때까지 먼저 띄워 두고 그때 푼다. `~/.orbit/vault-ca.crt`가 있어야 io에 Vault CA가 올라간다.
+
+   ```bash
+   # 창 A (orbit-loadtest). "Vault AppRole secret id"를 물으면 그대로 둠
+   ./deploy/io/install.sh <io> --ask-optional --vault-role-id <role id>
+
+   # 창 B. read에서 wrapping token을 붙여 넣음 (한 번만 실행. 다시 실행하면 이미 풀린 토큰이라 실패하고 클립보드가 비워짐)
+   export VAULT_ADDR=https://vault.orbit-labs.space:8200 VAULT_CACERT=~/.orbit/vault-ca.crt
+   read -rs WRAP && VAULT_TOKEN=$WRAP vault unwrap -field=secret_id | pbcopy; unset WRAP; echo "끝"
+
+   # 창 A에서 Cmd+V, Enter. 끝나면 클립보드 비우기
+   pbcopy </dev/null
+   ```
 
 io에는 `/etc/orbit-loadtest/vault-secret-id`(root `0600`)와 실행 서버의 `-vault-role-id`로 들어간다. `install.sh <io> status`의 `Vault AppRole 로그인` 점검이 `[ok]`이면 된다.
+
+설치 스크립트는 값이 이미 있는 자격증명은 묻지 않고 덮어쓰지 않는다. secret id를 바꿀 때(만료, 재발급, `[다름] … HTTP 400`)는 io에서 파일 내용을 먼저 비운 뒤 위 2를 다시 한다. 파일 권한은 그대로 둔다.
+
+```bash
+sudo truncate -s 0 /etc/orbit-loadtest/vault-secret-id
+```
+
+role id는 실행 서버 설정에 이미 있으면 바꾸지 않는다(`/etc/orbit-loadtest/runserver.env`의 `-vault-role-id`). 역할을 지우고 다시 만들어 role id가 바뀌었을 때만 그 파일을 고친다.
 
 확인 (io에서 root로. 토큰은 변수에만 둔다):
 
