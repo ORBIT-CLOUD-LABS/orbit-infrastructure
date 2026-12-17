@@ -29,11 +29,23 @@
 | job | 대상 | 내용 |
 | --- | --- | --- |
 | `node` | 물리 호스트 6대와 VM 전부(클러스터 VM 12대 포함)의 `:9100` | 호스트 CPU, 메모리, 디스크, 네트워크. astra는 추가로 `smartmon_*`(SMART), `nvme_*`(NVMe 수명·오류), `apt_*`(대기 업데이트, 재부팅 필요) |
+| `node` 추가 textfile | vault, fw 두 대, rp 세 쌍, log의 기존 `:9100` | Vault HTTPS 응답·봉인, AWS VPN CHILD SA, rp TLS 인증서 만료·nginx 연결, Elasticsearch 상태·디스크 |
 | `prometheus`, `alertmanager`, `grafana` | metric 자신 | 스택 자체 상태 |
 | `argocd` | 클러스터 4개 VIP의 `:31082` (라벨 `cluster`) | Argo CD Application Sync·Health, Sync 결과, 진행 중 작업 ([Argo CD 문서](argocd.md#지표)). 클러스터 그룹은 `lgtm_argocd_cluster_groups` |
 | `argocd-repo-server` | 클러스터 4개 VIP의 `:31084` (라벨 `cluster`) | Argo CD repo-server의 Git 요청(새 커밋 확인 `ls-remote`, 내려받기 `fetch`) 수와 걸린 시간 |
 
 astra의 추가 지표는 `prometheus-node-exporter-collectors` 패키지의 타이머(`prometheus-node-exporter-{apt,nvme,smartmon}.timer`, 15분마다)가 `/var/lib/prometheus/node-exporter/*.prom`에 쓰고, node-exporter가 읽어 함께 내놓는다. 이 패키지가 함께 설치하는 `smartmontools`는 호스트 Fluent Bit이 로그를 수집하므로 지우지 않는다(`apt autoremove` 주의).
+
+추가 상태 지표는 각 호스트에서 `/var/lib/prometheus/node-exporter/orbit_*.prom`으로 기록한다. Vault와 Elasticsearch는 로컬 HTTPS, nginx는 `127.0.0.1:18081/stub_status`를 사용한다. Elasticsearch 수집 계정은 Vault의 기존 EFK 인프라 KV 경로에서 관리하며 클러스터 상태 조회 권한만 갖는다.
+
+| 대상 | 지표 |
+| --- | --- |
+| Vault | `orbit_vault_api_responding`, `orbit_vault_sealed` |
+| AWS VPN | `orbit_vpn_owner`, `orbit_vpn_tunnel_up` |
+| 프록시 | `orbit_nginx_connections`, `orbit_rproxy_cert_not_after_seconds`, `orbit_rproxy_cert_remaining_seconds` (일 단위 조회는 `/ 86400`) |
+| Elasticsearch | `orbit_elasticsearch_cluster_health`, `orbit_elasticsearch_disk_total_bytes`, `orbit_elasticsearch_disk_available_bytes` |
+
+VPN 장애 알림은 VIP를 가진 방화벽에서 주·예비 터널의 CHILD SA가 모두 없을 때 평가한다. TLS 인증서 지표는 TLS가 설정된 프록시에서 수집한다. 수집기 상태는 `node_textfile_scrape_error`와 textfile 수정 시각으로 확인할 수 있다.
 
 대상을 추가할 때는 `roles/lgtm/templates/prometheus.yml.j2`에 job을 더한다. node-exporter를 둘 호스트는 `lgtm_node_exporter_hosts`로 정한다.
 
