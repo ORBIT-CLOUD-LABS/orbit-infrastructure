@@ -1,0 +1,48 @@
+# astra 장애 스크립트가 붙는 쪽(물리 호스트, VM) 공통: orbit-fault 계정과 astra 키의 공개키
+# 부르는 쪽이 fault_injection_remote_groups(보조 그룹)를 정함. 공개키는 같은 플레이북에서 먼저 돈 astra의 fact
+
+- name: astra 공개키를 읽었는지
+  ansible.builtin.set_fact:
+    fault_injection_astra_pubkey: "{{ hostvars['astra'].fault_injection_pubkey | default('') }}"
+
+- name: astra 공개키가 없음
+  ansible.builtin.debug:
+    msg: >-
+      astra 공개키가 없어 등록을 건너뜀. --limit에 astra를 함께 넣었는지,
+      키를 처음 만드는 미리보기인지(적용하면 {{ fault_injection_key }}가 만들어짐) 확인
+  when: fault_injection_astra_pubkey | length == 0
+
+- name: 그룹
+  ansible.builtin.group:
+    name: "{{ fault_injection_user }}"
+    system: true
+
+- name: 계정
+  ansible.builtin.user:
+    name: "{{ fault_injection_user }}"
+    group: "{{ fault_injection_user }}"
+    groups: "{{ fault_injection_remote_groups }}"
+    append: true
+    system: true
+    home: "{{ fault_injection_home }}"
+    create_home: true
+    shell: /bin/bash
+    password: "*"   # 비밀번호 로그인 없음. "!"는 sshd가 잠긴 계정으로 보아 공개키 로그인도 막을 수 있음
+    comment: astra 인프라 장애 스크립트 (orbit-infrastructure fault_injection)
+
+- name: .ssh
+  ansible.builtin.file:
+    path: "{{ fault_injection_home }}/.ssh"
+    state: directory
+    owner: "{{ fault_injection_user }}"
+    group: "{{ fault_injection_user }}"
+    mode: "0700"
+
+- name: astra 키만 받음
+  ansible.builtin.template:
+    src: authorized_keys_astra.j2
+    dest: "{{ fault_injection_home }}/.ssh/authorized_keys"
+    owner: "{{ fault_injection_user }}"
+    group: "{{ fault_injection_user }}"
+    mode: "0600"
+  when: fault_injection_astra_pubkey | length > 0

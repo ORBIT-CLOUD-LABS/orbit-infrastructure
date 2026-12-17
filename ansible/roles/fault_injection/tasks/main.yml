@@ -2,3 +2,7 @@
 - name: astra 계정·스크립트·키
   ansible.builtin.include_tasks: astra.yml
   when: inventory_hostname == 'astra'
+
+- name: 물리 호스트 libvirt 접속 계정
+  ansible.builtin.include_tasks: libvirt_host.yml
+  when: inventory_hostname in fault_injection_libvirt_hosts

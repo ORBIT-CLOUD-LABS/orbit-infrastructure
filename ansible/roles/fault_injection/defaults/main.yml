@@ -26,3 +26,6 @@ fault_injection_caller_ip: "{{ io_ip }}"
 fault_injection_source_ips:
   - "{{ hostvars['astra'].lan_ip }}"
   - "{{ hostvars['astra'].outer_ip }}"
+
+# 클러스터 VM이 있는 물리 호스트. 스크립트의 vm_host와 같아야 함 (astra의 fw·rp는 qemu:///system으로 직접)
+fault_injection_libvirt_hosts: [sol, mercury, vesper, terra]
