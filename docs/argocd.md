@@ -198,4 +198,12 @@ k3s를 다시 설치하면 Argo CD와 AppProject, root가 모두 사라진다. `
 | 2026-11-10 | 재실행 | `ok=22`, `changed=0`, `failed=0`, `unreachable=0`, `skipped=0`. 모든 확인 단계 재통과 |
 | 2026-11-10 | orbit-gitops #45 연결 검증 | 사용자 확인: #45 적용 완료, ESO의 Vault 연결·비밀값 읽기와 ExternalSecret 동기화 검증 완료. `fluent-bit` namespace 생성·배포 허용 설정과 함께 기록 |
 
+장애 주입 프로젝트 추가(#263). 클러스터 4개(ota-main-1·ota-sub-1·cdn-main-1·cdn-sub-1)에서 `xoruddl`이 개인 계정으로 실행한 출력 기준이다.
+
+| 날짜 | 단계 | 결과 |
+| --- | --- | --- |
+| 2026-12-17 | 미리보기 (`--check --diff`) | 4대 모두 `ok=10`, `changed=1`, `failed=0`. projects.yaml에 `orbit-k3s-fault-injection` AppProject만 추가 (대상 `kube-system` + ota 클러스터 `ota`, cdn 클러스터 `cdn`). Namespace·기존 프로젝트·HelmChart·root 변경 없음 |
+| 2026-12-17 | 적용 | 4대 모두 `ok=18`, `changed=2`, `failed=0`, `unreachable=0`. namespace·AppProject 정의 파일과 적용 단계만 변경. default 잠금·프로젝트 존재(장애 주입 포함), root 프로젝트·소스·Sync 정책 검사 통과 |
+| 2026-12-17 | 재실행 | 4대 모두 `ok=18`, `changed=0`, `failed=0`, `skipped=0` |
+
 root의 Sync·Health 상태는 이 플레이북이 검사하지 않는다. orbit-gitops 연결 후 `Synced`·`Healthy` 확인과 허용 범위 밖 리소스 거부 시험을 별도로 기록한다.
