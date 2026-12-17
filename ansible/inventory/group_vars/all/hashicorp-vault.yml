@@ -68,3 +68,12 @@ hvault_snapshot_policy: vault-snapshot       # sys/storage/raft/snapshot read만
 hvault_snapshot_role: vault-snapshot         # AppRole 이름. 127.0.0.1/32로 묶음
 hvault_snapshot_token_ttl: 10m               # 스냅샷 한 번 받고 끝나는 토큰. 길 필요가 없다
 hvault_snapshot_token_max_ttl: 30m
+
+# 부하 시험 실행 서버(io)의 펌웨어 서명 (#259, orbit-loadtest #104). 사람 로그인 없이 회차마다 서명
+# 정책은 펌웨어 서명 정책 하나만(서명 + 공개 키 조회). 로그인과 토큰 사용을 io 주소로 묶음
+# role id·secret id는 관리자가 발급해 io에 넣음 (docs/vault.md 부하 시험 실행 서버 AppRole)
+hvault_loadtest_role: loadtest-runserver
+hvault_loadtest_src: "{{ io_ip }}"            # io가 fw를 거쳐 Vault에 닿으므로 주소가 그대로 보임 (docs/network.md)
+hvault_loadtest_token_ttl: 15m
+hvault_loadtest_token_max_ttl: 1h
+hvault_loadtest_secret_id_ttl: 288h           # 발급 뒤 12일. 반납(12/28)까지만 쓰고, 반납 때는 폐기 절차로 바로 지움
