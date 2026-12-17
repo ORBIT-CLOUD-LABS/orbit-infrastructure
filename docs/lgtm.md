@@ -22,6 +22,7 @@
 
 - Grafana: `https://grafana.orbit-labs.space` (Tailscale을 켠 팀원. astra 내부 리버스 프록시 경유, [docs/reverse-proxy.md](reverse-proxy.md))
 - 로그인: `admin`. 비밀번호는 Vault `secret/orbit/infra/lgtm`의 `grafana_admin_password`. 로그인 없이는 볼 수 없다. 팀원별 계정은 아직 없다.
+- 다른 사이트 안(iframe)에 넣기: 두둥 발표 화면의 웹페이지 요소에 대시보드를 띄우려고 `allow_embedding = true`, 로그인 쿠키 `SameSite=None`·`Secure`로 둔다 (`roles/lgtm/templates/grafana.ini.j2`의 `[security]`). Grafana는 Tailscale 안에서만 열리고 로그인해야 보인다. Safari는 다른 사이트 쿠키를 막아 iframe 안에서 로그인이 유지되지 않는다.
 - Prometheus(9090)와 Alertmanager(9093) 화면은 서비스 이름으로 열지 않는다. 관리자는 Tailscale에서 `http://10.10.30.2:9090`으로 볼 수 있다.
 
 ## 수집 대상

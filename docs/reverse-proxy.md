@@ -117,7 +117,7 @@ nginx는 차량이 받는 속도보다 뒤쪽(Edge)이 주는 속도가 빠르�
 | 프로그램 | oauth2-proxy `v7.15.6` (GitHub 릴리스, sha256 파일로 확인 뒤 설치). rp-core 두 대 각자 `127.0.0.1:4180` |
 | nginx | `location /`에서 `auth_request /oauth2/auth`로 묻고, 로그인하지 않았으면 `/oauth2/start`로 GitHub 로그인에 보냄. 로그인 뒤 처음 열던 주소로 돌아감 |
 | 콜백 | `redirect_url`을 적지 않아 로그인을 시작한 이름의 `/oauth2/callback`으로 돌아온다. 쿠키도 그 이름에 붙어 이름마다 한 번씩 로그인한다 |
-| 쿠키 | `_orbit_oauth2`, 7일(`rproxy_oauth2_cookie_expire`). 두 대가 같은 cookie secret을 써서 VIP가 넘어가도 로그인이 이어짐 |
+| 쿠키 | `_orbit_oauth2`, 7일(`rproxy_oauth2_cookie_expire`). 두 대가 같은 cookie secret을 써서 VIP가 넘어가도 로그인이 이어짐. `SameSite=None`(`cookie_samesite`)이라 다른 사이트 안(iframe, 두둥 발표 화면)에서도 쿠키가 보내짐. GitHub 로그인 화면은 iframe 안에서 열리지 않으므로 일반 탭에서 먼저 한 번 로그인한다 |
 | 비밀값 | Vault `secret/orbit/infra/oauth2-proxy`의 `client_id`, `client_secret`, `cookie_secret`. role이 Vault 호스트(`hvault_host`)에서 읽어 rp-core의 `/etc/oauth2-proxy/oauth2-proxy.env`(root:oauth2-proxy `0640`)에 둠 |
 | GitHub OAuth App | `ORBIT Team Login`, ORBIT-CLOUD-LABS 조직 소유. Homepage `https://campaign.orbit-labs.space`, Redirect URI `https://campaign.orbit-labs.space/oauth2/callback`, `https://swagger.orbit-labs.space/oauth2/callback` (wildcard 끔) |
 | 설정 위치 | `roles/reverse_proxy/defaults/main.yml`의 `rproxy_oauth2_*`, 사이트의 `auth: true` (`group_vars/rp_core.yml`) |
