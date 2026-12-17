@@ -6,3 +6,7 @@
 - name: 물리 호스트 libvirt 접속 계정
   ansible.builtin.include_tasks: libvirt_host.yml
   when: inventory_hostname in fault_injection_libvirt_hosts
+
+- name: VM 서비스 계정과 sudoers
+  ansible.builtin.include_tasks: vm.yml
+  when: fault_injection_services | length > 0

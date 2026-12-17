@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+# astra 장애 스크립트가 이 VM의 서비스만 멈추고 켬 (docs/fault-injection.md). 인자까지 같은 명령만 허용
+{{ fault_injection_user }} ALL=(root) NOPASSWD: {% for s in fault_injection_services %}/usr/bin/systemctl stop {{ s }}, /usr/bin/systemctl start {{ s }}{{ '' if loop.last else ', ' }}{% endfor %}
+

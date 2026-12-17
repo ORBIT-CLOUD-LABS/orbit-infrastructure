@@ -1,0 +1,16 @@
+# fw·rp·클러스터 VM: 장애 스크립트가 ssh orbit-fault@<VM> sudo -n systemctl stop|start <서비스>로 부름
+# 셸은 받지만 sudo는 이 VM의 서비스 stop·start만. 키는 astra 주소에서만
+
+- name: 계정과 astra 키
+  ansible.builtin.include_tasks: remote_account.yml
+  vars:
+    fault_injection_remote_groups: []
+
+- name: 서비스 stop·start만 허용
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: /etc/sudoers.d/90-orbit-fault
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
