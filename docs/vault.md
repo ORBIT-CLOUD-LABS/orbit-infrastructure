@@ -79,6 +79,56 @@ vault write -field=signature transit/sign/firmware-signing input=<base64 서명 
 vault read -format=json transit/keys/firmware-signing | jq -r '.data.keys["1"].public_key'
 ```
 
+### 부하 시험 실행 서버 AppRole
+
+io의 부하 시험 실행 서버(orbit-loadtest)가 사람 로그인 없이 회차마다 펌웨어에 서명하려고 AppRole `loadtest-runserver`로 로그인한다(#259).
+
+| 항목 | 값 |
+| --- | --- |
+| 정책 | `firmware-sign` 하나 (서명과 공개 키 조회만). `secret/` 등 다른 경로는 거부 |
+| 토큰 | 15분, 갱신 포함 최대 1시간 (`hvault_loadtest_token_*`) |
+| 출발지 | 로그인(`secret_id_bound_cidrs`)과 토큰 사용(`token_bound_cidrs`) 모두 io `10.10.10.207`만 |
+| secret id | 발급 뒤 12일(`hvault_loadtest_secret_id_ttl`). 반납(12/28)까지만 쓴다 |
+| 경로 | io → fw 바깥 VIP → Vault `8200`. Vault 응답이 기본 경로인 fw로 오므로 io의 netplan에서 `10.10.0.1/32`를 fw 바깥 VIP로 보낸다 ([네트워크](network.md)) |
+
+역할은 `playbooks/vault.yml`(관리자 토큰)이 만들지만 secret id는 발급하지 않는다. io가 인벤토리 밖이라 넣을 곳이 없기 때문이다. 관리자(`vault-admin`)가 아래처럼 발급해 io에 넣는다. 값은 Git·이슈·채팅에 남기지 않는다.
+
+```bash
+# 관리자 로그인 상태 (Mac 또는 astra)
+vault read -field=role_id auth/approle/role/loadtest-runserver/role-id                # 비밀값 아님. 설치 스크립트 인자로 씀
+vault write -f -field=secret_id auth/approle/role/loadtest-runserver/secret-id | pbcopy   # 화면에 찍지 않고 클립보드로 (Mac)
+
+# Mac의 orbit-loadtest에서. secret id는 숨긴 입력(Vault AppRole secret id)에 붙여 넣음
+# ~/.orbit/vault-ca.crt가 있어야 io에 Vault CA가 올라감
+./deploy/io/install.sh <io> --ask-optional --vault-role-id <role id>
+```
+
+io에는 `/etc/orbit-loadtest/vault-secret-id`(root `0600`)와 실행 서버의 `-vault-role-id`로 들어간다. `install.sh <io> status`의 `Vault AppRole 로그인` 점검이 `[ok]`이면 된다.
+
+확인 (io에서 root로. 토큰은 변수에만 둔다):
+
+```bash
+CA=/etc/orbit-loadtest/vault-ca.crt; V=https://vault.orbit-labs.space:8200/v1
+T=$(printf '{"role_id":"%s","secret_id":"%s"}' "<role id>" "$(cat /etc/orbit-loadtest/vault-secret-id)" |
+  curl -s --cacert $CA -X POST --data-binary @- $V/auth/approle/login |
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["auth"]["client_token"])')
+curl -s -o /dev/null -w 'sign %{http_code}\n' --cacert $CA -H "X-Vault-Token: $T" -X POST -d '{"input":"aGVsbG8="}' $V/transit/sign/firmware-signing   # 200
+curl -s -o /dev/null -w 'kv   %{http_code}\n' --cacert $CA -H "X-Vault-Token: $T" $V/secret/data/orbit/infra/oauth2-proxy                         # 403
+unset T
+```
+
+io가 아닌 곳에서 같은 role id·secret id로 로그인하면 거부된다(`secret_id_bound_cidrs`).
+
+다시 발급·폐기:
+
+- secret id가 만료됐거나 새어 나갔으면 기존 것을 지우고 위 발급을 다시 한다. 지울 때는 accessor로 지운다.
+  ```bash
+  vault list auth/approle/role/loadtest-runserver/secret-id    # accessor 목록
+  vault write auth/approle/role/loadtest-runserver/secret-id-accessor/destroy secret_id_accessor=<accessor>
+  ```
+  그 secret id로 받은 토큰은 지우지 않아도 최대 1시간 안에 끝난다.
+- 반납(12/28) 때는 secret id를 모두 지우고 `vault delete auth/approle/role/loadtest-runserver`로 역할을 지운다. 역할을 지운 뒤 `playbooks/vault.yml`을 다시 실행하면 역할이 다시 생기므로, 같은 때 `group_vars/all/hashicorp-vault.yml`의 `hvault_loadtest_*`와 `roles/vault/tasks/configure.yml`의 `loadtest_role`, fw의 io → Vault 규칙도 지운다. io의 `/etc/orbit-loadtest/vault-secret-id`도 지운다.
+
 ### ESO 자기 토큰 권한
 
 `eso` 역할은 `token_no_default_policy: true`이므로 기본 정책의 자기 토큰 권한도 받지 않는다. `eso-orbit`에는 비밀값 읽기 외에 `auth/token/lookup-self`의 `read`와 `auth/token/revoke-self`의 `update`를 명시한다. ESO의 로그인 후 토큰 확인과 사용한 토큰 정리에 필요하다. 다른 토큰 조회·폐기나 비밀값 읽기 범위를 추가하지 않는다.
