@@ -17,7 +17,7 @@
 
 - 안쪽 NIC는 astra `br0`, 바깥 NIC는 astra 바깥 브리지에 붙는다. 주소는 VM을 만들 때 cloud-init이 넣고(libvirt role), VIP는 keepalived가 붙인다.
 - fw의 기본 경로는 바깥 NIC로 astra 바깥 다리 `10.10.10.200`이다.
-- 관측 구역으로 가는 수집은 방화벽을 거치지 않는다(각 호스트의 직접 경로). 관측 VM도 모든 구역으로 직접 보낸다.
+- 관측 구역으로 가는 수집은 방화벽을 거치지 않는다(각 호스트의 직접 경로). 관측 VM도 모든 구역으로 직접 보낸다. 단, 바깥 구역의 io는 `br-outer`에 있어 직접 닿지 않으므로 metric ↔ io는 양쪽 모두 fw를 거친다([lgtm.md](lgtm.md#수집-대상)의 경로 표).
 
 ## 규칙 (nftables)
 
@@ -39,6 +39,7 @@
 | rp-cdn | CDN-Main·Sub 입구 VIP `10.10.51.100`, `10.10.52.100` | tcp 30080·30443 | 서비스 (Traefik NodePort) |
 | rp-core | OTA-Main VIP `10.10.41.100` | tcp 31235 | Hubble UI (NodePort) |
 | metric `10.10.30.2` | io `10.10.10.207` | tcp 9100 | 부하 발생기 node-exporter 수집 (`io_ip`) |
+| io `10.10.10.207` | metric `10.10.30.2` | tcp 9093 | 부하 시험 알림 경로 감시가 Alertmanager에서 Watchdog을 읽음 (orbit-loadtest) |
 | 클러스터 구역 | 클러스터 구역 | tcp 4240·4244·32379, udp 8472, ping | Cluster Mesh |
 | 모든 구역 | 인터넷 | tcp 53·80·443, udp 53·123, ping | DNS, NTP, 패키지, 이미지 |
 | 관리 구역 | 인터넷 | udp 3478, udp 출발 41641 | 물리 호스트의 Tailscale 직접 연결 |

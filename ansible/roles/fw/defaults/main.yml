@@ -43,6 +43,8 @@ fw_tailscale_udp_sports: [41641]
 
 # 관측 VM이 fw에서 수집하는 것 (metric → node-exporter)
 fw_metric_scrape_port: 9100
+# io의 부하 시험 알림 감시가 metric Alertmanager에서 Watchdog을 읽음 (orbit-loadtest)
+fw_metric_alertmanager_port: 9093
 
 # AWS (Site-to-Site VPN). 터널을 지나는 것만 허용하며 IPsec+NAT-T 오버헤드 단편화 방지를 위해 TCP MSS를 줄임
 fw_aws_net: 10.20.0.0/16

@@ -35,6 +35,9 @@ ethernets:
       # 관측 VM: 온프레미스 전체로 직접 보냄 (요청과 응답이 모두 방화벽을 거치지 않게)
       - to: {{ lan_net }}
         scope: link
+      # 단, io는 astra 바깥 다리(br-outer)에 있어 직접 닿지 않음. 방화벽 VIP를 거쳐 오감 (io도 관측 VM으로는 방화벽 바깥 VIP로 보냄)
+      - to: {{ io_ip }}/32
+        via: {{ vm.lan_gw }}
 {% else %}
       # 관측 구역으로 가는 수집은 방화벽을 거치지 않고 직접 보냄
       - to: {{ obs_net }}
