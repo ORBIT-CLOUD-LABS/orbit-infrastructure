@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+# io 조회 래퍼가 조회 스크립트만 부르는 키. restrict로 포트·에이전트 전달·pty·~/.ssh/rc를 끄고, command=로 보낸 명령 대신 스크립트를 실행함
+# 보낸 명령은 스크립트가 SSH_ORIGINAL_COMMAND로 받아 목록과 대조함. 끝의 이름은 기록의 caller (docs/query-access.md)
+{% for c in query_access_callers %}
+restrict,from="{{ query_access_caller_ip }}",command="{{ query_access_script }} {{ c.name }}" {{ c.key }}
+{% endfor %}

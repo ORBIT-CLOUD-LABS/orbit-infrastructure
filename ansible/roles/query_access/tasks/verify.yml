@@ -1,0 +1,49 @@
+# astra에서 orbit-query로 조회 스크립트를 불러 봄. 기록에는 caller=ansible-verify로 남음
+# kubeconfig가 없으면 kubectl은 건너뛰고 안내만 함
+
+- name: 허용하지 않는 명령은 거부돼야 함 (종료 코드 2)
+  ansible.builtin.command: "{{ query_access_script }} ansible-verify"
+  environment:
+    SSH_ORIGINAL_COMMAND: kubectl delete pod x
+  become_user: "{{ query_access_user }}"
+  register: query_access_reject
+  changed_when: false
+  failed_when: query_access_reject.rc != 2
+
+- name: secret 조회는 거부돼야 함 (종료 코드 2)
+  ansible.builtin.command: "{{ query_access_script }} ansible-verify"
+  environment:
+    SSH_ORIGINAL_COMMAND: kubectl get secrets -A
+  become_user: "{{ query_access_user }}"
+  register: query_access_secret
+  changed_when: false
+  failed_when: query_access_secret.rc != 2
+
+- name: 둔 kubeconfig
+  ansible.builtin.stat:
+    path: "{{ query_access_kubeconfig }}"
+  register: query_access_kubeconfig_stat
+
+- name: kubeconfig가 없음 (손으로 발급, orbit-gitops docs/query-access.md)
+  ansible.builtin.debug:
+    msg: "{{ query_access_kubeconfig }}가 없어 kubectl 조회가 실패함. 발급해 둔 뒤 다시 실행"
+  when: not query_access_kubeconfig_stat.stat.exists
+
+- name: 클러스터마다 namespace 목록 (읽기 전용 kubeconfig)
+  ansible.builtin.command: "{{ query_access_script }} ansible-verify"
+  environment:
+    SSH_ORIGINAL_COMMAND: "kubectl get namespaces --no-headers --context {{ item }}"
+  become_user: "{{ query_access_user }}"
+  register: query_access_namespaces
+  changed_when: false
+  failed_when: query_access_namespaces.rc != 0 or 'kube-system' not in query_access_namespaces.stdout
+  loop: "{{ query_access_contexts }}"
+  when: query_access_kubeconfig_stat.stat.exists
+
+- name: 서비스 로그 읽기 (journalctl, systemd-journal 그룹)
+  ansible.builtin.command: "{{ query_access_script }} ansible-verify"
+  environment:
+    SSH_ORIGINAL_COMMAND: "journalctl -u ssh --no-pager -o short-iso -n 1 --since @{{ (now(utc=true).timestamp() | int) - 86400 }}"
+  become_user: "{{ query_access_user }}"
+  register: query_access_journal
+  changed_when: false

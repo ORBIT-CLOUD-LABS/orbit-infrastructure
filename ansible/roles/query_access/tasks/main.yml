@@ -1,0 +1,97 @@
+# astra: io 조회 래퍼가 강제 명령 키로 붙는 orbit-query 계정과 읽기 전용 스크립트
+# 이름·경로·권한은 orbit-loadtest docs/io-setup.md "astra 조회 강제 명령"과 같음
+
+- name: io 공개키 형식 (이름은 기록에 남고, 키는 한 줄)
+  ansible.builtin.assert:
+    that:
+      - item.name is match('^[a-z0-9-]+$')
+      - item.key is match('^ssh-ed25519 [A-Za-z0-9+/=]+( [^\n]*)?$')
+    fail_msg: "query_access_callers 형식이 다름: {{ item.name | default('?') }}"
+    quiet: true
+  loop: "{{ query_access_callers }}"
+  loop_control:
+    label: "{{ item.name | default('?') }}"
+
+- name: kubectl 위치
+  ansible.builtin.command: bash -c 'command -v kubectl'
+  register: query_access_kubectl
+  changed_when: false
+  failed_when: false
+  check_mode: false   # 읽기만 함
+
+- name: kubectl이 있어야 함
+  ansible.builtin.assert:
+    that: query_access_kubectl.rc == 0
+    fail_msg: "astra에 kubectl이 없음. 조회 래퍼의 kubectl get·logs가 실패함"
+    quiet: true
+
+- name: 그룹
+  ansible.builtin.group:
+    name: "{{ query_access_user }}"
+    system: true
+
+# systemd-journal은 journalctl -u <유닛>으로 서비스 로그를 읽으려고
+# 셸이 nologin이면 sshd가 강제 명령도 실행하지 못함
+- name: 계정
+  ansible.builtin.user:
+    name: "{{ query_access_user }}"
+    group: "{{ query_access_user }}"
+    groups: [systemd-journal]
+    append: true
+    system: true
+    home: "{{ query_access_home }}"
+    create_home: true
+    shell: /bin/bash
+    password: "*"   # 비밀번호 로그인 없음. "!"는 sshd가 잠긴 계정으로 보아 공개키 로그인도 막을 수 있음
+    comment: io 분석 조회 래퍼 (orbit-infrastructure query_access)
+
+- name: 디렉터리 (설정은 root가 씀)
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ query_access_user }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ query_access_home }}", owner: "{{ query_access_user }}", mode: "0750" }
+    - { path: "{{ query_access_home }}/.ssh", owner: "{{ query_access_user }}", mode: "0700" }
+    - { path: "{{ query_access_log_dir }}", owner: "{{ query_access_user }}", mode: "0750" }
+    - { path: "{{ query_access_conf_dir }}", owner: root, mode: "0750" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: 조회 스크립트 (orbit-loadtest 고정 커밋)
+  ansible.builtin.get_url:
+    url: "{{ query_access_script_url }}"
+    dest: "{{ query_access_script }}"
+    checksum: "sha256:{{ query_access_script_sha256 }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: io 강제 명령 키
+  ansible.builtin.template:
+    src: authorized_keys.j2
+    dest: "{{ query_access_home }}/.ssh/authorized_keys"
+    owner: "{{ query_access_user }}"
+    group: "{{ query_access_user }}"
+    mode: "0600"
+
+- name: io 공개키가 없음
+  ansible.builtin.debug:
+    msg: "query_access_callers가 비어 있어 io가 붙을 수 없음. io 공개키를 inventory/host_vars/astra.yml에 넣고 다시 실행 (docs/query-access.md)"
+  when: query_access_callers | length == 0
+
+# kubeconfig는 토큰이 들어 있어 손으로 발급해 둠 (orbit-gitops docs/query-access.md). 여기서는 권한만 맞춤
+- name: 둔 kubeconfig
+  ansible.builtin.stat:
+    path: "{{ query_access_kubeconfig }}"
+  register: query_access_kubeconfig_stat
+
+- name: kubeconfig 권한 (root:orbit-query 0640)
+  ansible.builtin.file:
+    path: "{{ query_access_kubeconfig }}"
+    owner: root
+    group: "{{ query_access_user }}"
+    mode: "0640"
+  when: query_access_kubeconfig_stat.stat.exists
