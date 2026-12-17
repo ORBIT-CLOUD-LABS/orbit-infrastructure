@@ -45,7 +45,9 @@ astra의 저장소 `ansible/`에서 개인 계정으로 실행한다 ([personal-
 
 ```bash
 ../scripts/orbit-ssh-cert.sh                                        # SSH 인증서 (8시간)
-ansible-playbook playbooks/fault-injection.yml -K --check --diff    # 미리보기. 처음에는 astra 키가 없어 대상의 공개키 등록을 건너뜀
+ansible-playbook playbooks/fault-injection.yml -K --check --diff --limit astra   # 처음 미리보기는 /etc/orbit-fault가 아직 없어 접속 키 단계에서 멈춤. 그 앞까지 보고 astra를 먼저 적용
+ansible-playbook playbooks/fault-injection.yml -K --limit astra
+ansible-playbook playbooks/fault-injection.yml -K --check --diff    # 이제 대상의 계정·키·sudoers를 미리보기
 ansible-playbook playbooks/fault-injection.yml -K
 ansible-playbook playbooks/fault-injection.yml -K                   # 다시 실행해 changed=0
 ```
