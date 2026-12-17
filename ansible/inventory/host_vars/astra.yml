@@ -1,6 +1,6 @@
 # io가 astra 장애 스크립트를 부르는 공개키 (fault_injection role, docs/fault-injection.md). 공개키라 평문
 # io에서 만들어 받음: 관리 앱용은 io 계정의 ~/.ssh/orbit-fault.pub, 실행 서버용은 /etc/orbit-loadtest/orbit-fault-key.pub
 # (orbit-loadtest docs/io-setup.md "인프라 장애 키 (astra)"). 바꾸면 playbooks/fault-injection.yml --limit astra로 다시 적용
-#   - { name: io, key: "ssh-ed25519 AAAA... orbit-fault@io" }
-#   - { name: runserver, key: "ssh-ed25519 AAAA... orbit-fault@io-runserver" }
-fault_injection_callers: []
+fault_injection_callers:
+  - { name: io, key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJVimLa0QY3bpHCY+sWQicd+8cCr0zKMG+BB7bJe11o0 orbit-fault@io" }               # io orbit 계정, 2026-12-17
+  - { name: runserver, key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJiCA0nEQUUBK4Zj6wTaPptWyKC3C86q+t9TMXsW2/WG orbit-fault@io-runserver" }  # 실행 서버, 2026-12-17
