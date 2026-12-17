@@ -29,11 +29,16 @@
       -A INPUT -p tcp -m multiport --dports {{ efk_fw_allow | map(attribute='port') | sort | join(',') }} -j {{ efk_fw_chain_name }}
   vars:
     # 자기 자신(lo)은 허용. 검증과 Kibana가 efk 안에서 9200에 접속함
-    # (포트, 호스트) 쌍마다 "-s <obs_src_ip>/32 --dport <포트>" 허용 규칙 하나
-    efk_fw_pairs: "{{ efk_fw_allow | subelements('hosts') }}"   # noqa: jinja[invalid]
+    # (포트, 출발지) 쌍마다 "-s <주소>/32 --dport <포트>" 허용 규칙 하나 (lgtm role의 firewall.yml과 같은 방식)
+    # hosts는 인벤토리 호스트(주소는 obs_src_ip), ips는 인벤토리 밖 주소. 둘 중 하나만 써도 됨
+    efk_fw_host_pairs: "{{ efk_fw_allow | subelements('hosts', skip_missing=true) }}"   # noqa: jinja[invalid]
+    efk_fw_ip_pairs: "{{ efk_fw_allow | subelements('ips', skip_missing=true) }}"   # noqa: jinja[invalid]
+    efk_fw_srcs: >-   # noqa: jinja[invalid]
+      {{ (efk_fw_host_pairs | map('last') | map('extract', hostvars, 'obs_src_ip') | list)
+         + (efk_fw_ip_pairs | map('last') | list) }}
     efk_fw_accept: >-   # noqa: jinja[invalid]
-      {{ efk_fw_pairs | map('last') | map('extract', hostvars, 'obs_src_ip')
-         | zip(efk_fw_pairs | map('first') | map(attribute='port'))
+      {{ efk_fw_srcs
+         | zip((efk_fw_host_pairs + efk_fw_ip_pairs) | map('first') | map(attribute='port'))
          | map('join', '/32 -p tcp -m tcp --dport ')
          | map('regex_replace', '^', '-A ' ~ efk_fw_chain_name ~ ' -s ')
          | map('regex_replace', '$', ' -j ACCEPT')

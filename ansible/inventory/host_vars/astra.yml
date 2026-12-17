@@ -4,3 +4,8 @@
 fault_injection_callers:
   - { name: io, key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJVimLa0QY3bpHCY+sWQicd+8cCr0zKMG+BB7bJe11o0 orbit-fault@io" }               # io orbit 계정, 2026-12-17
   - { name: runserver, key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJiCA0nEQUUBK4Zj6wTaPptWyKC3C86q+t9TMXsW2/WG orbit-fault@io-runserver" }  # 실행 서버, 2026-12-17
+
+# io 분석 조회 래퍼가 astra 조회 스크립트를 부르는 공개키 (query_access role, docs/query-access.md). 공개키라 평문
+# io에서 orbit-loadtest install.sh --analysis가 만들고 보여 줌 (/etc/orbit-query/astra_ed25519.pub). 바꾸면 playbooks/query-access.yml로 다시 적용
+query_access_callers:
+  - { name: io, key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOL88GG0RVxMu2QmsuXIRyUFnCpHjPVXbioyrEus/f02 orbit-query@io" }   # io 조회 래퍼 /etc/orbit-query/astra_ed25519.pub, 2026-12-17

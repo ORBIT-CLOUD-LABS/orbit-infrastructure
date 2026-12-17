@@ -54,6 +54,7 @@ unset VAULT_TOKEN
 | `fluentbit_host` | `orbit_host_writer` | `orbit-host-*` 문서 생성만 | `orbit/infra/efk` / `fluentbit_host_password` |
 | `admin` | `orbit_log_admin` | 두 인덱스 읽기, Kibana default 공간 전체(대시보드·시각화·저장된 검색 만들기·고치기). 인덱스 삭제·템플릿·ILM·계정 관리는 못 함 | `orbit/infra/efk` / `kibana_admin_password` |
 | `grafana_viewer` | `orbit_grafana_viewer` | 두 인덱스 읽기, 클러스터 상태(`monitor`) | `orbit/infra/efk` / `grafana_viewer_password` |
+| `orbit_query` | `orbit_query_reader` | 두 인덱스 읽기만. io 분석 조회 래퍼가 검색 ([분석 조회 접근](query-access.md)) | `orbit/infra/efk` / `query_reader_password` |
 
 - 2026-12-04 `kibana_viewer`(`orbit_log_viewer`, 읽기 전용)를 `admin`으로 바꿨다. `efk.yml`이 옛 계정과 역할을 지운다. 비밀번호는 새 키 `kibana_admin_password`로 새로 만들어지므로 옛 키 `kibana_viewer_password`는 쓰지 않는다(Vault에서 지워도 됨).
 - 데이터 뷰 `orbit-k8s`·`orbit-host`의 이름·패턴·시간 필드는 `admin`으로 바꿔도 다음 `efk.yml` 실행에서 되돌아간다. 대시보드·시각화는 Ansible이 관리하지 않으므로 그대로 남는다.
@@ -312,7 +313,7 @@ Retry_Limit          no_limits
 
 | 위치 | 규칙 | 이유 |
 | --- | --- | --- |
-| log `ORBIT-EFK` (filter INPUT 맨 앞) | 9200: 물리 호스트 6대와 VM 전체(fw 쌍은 관측 구역 주소 `.252`·`.253`). 5601: astra, rp-core 두 대. 둘 다 `lo` 허용. 나머지 DROP. 22 등 다른 포트는 건드리지 않음 | 송신기·Grafana만 9200, 사람은 rp-core 경유(이전 중에는 astra)로만 5601 |
+| log `ORBIT-EFK` (filter INPUT 맨 앞) | 9200: 물리 호스트 6대와 VM 전체(fw 쌍은 관측 구역 주소 `.252`·`.253`), 인벤토리 밖 io `10.10.10.207`(`efk_fw_allow`의 `ips`, [분석 조회](query-access.md)). 5601: astra, rp-core 두 대. 둘 다 `lo` 허용. 나머지 DROP. 22 등 다른 포트는 건드리지 않음 | 송신기·Grafana만 9200, 사람은 rp-core 경유(이전 중에는 astra)로만 5601 |
 | astra `ORBIT-TS-EFK` (mangle FORWARD 맨 앞) | `tailscale0` → `10.10.30.1`는 TCP 22·5601과 ICMP만, 나머지 DROP | 서브넷 라우터 SNAT 때문에 log에서는 tailnet 접속과 astra가 같은 IP로 보여 구분할 수 없음 |
 
 - astra 규칙을 filter가 아닌 mangle에 둔 이유: Tailscale은 재시작할 때 filter FORWARD 맨 앞에 tailnet 통과를 허용하는 `ts-forward`를 다시 넣는다. mangle은 filter보다 먼저 보고, mangle에서 버린 패킷은 뒤의 허용과 관계없이 버려진다.
