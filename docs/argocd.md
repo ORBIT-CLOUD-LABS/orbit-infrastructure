@@ -35,7 +35,9 @@
 - 허용 namespace는 플레이북이 미리 만든다. 프로젝트에는 Namespace 생성 권한이 없다.
 - 업무 앱 프로젝트(`orbit-k3s-workloads`)는 `argocd_workloads_namespaces`가 있는 클러스터에만 만든다. ota-main·ota-sub는 `ota`, cdn-main·cdn-sub는 `cdn`(CDN Edge)이다.
 - 장애 주입 프로젝트(`orbit-k3s-fault-injection`)도 같은 클러스터에만 만든다. 대상 `kube-system`과 업무 앱 namespace는 이미 있어서 플레이북이 만들지 않는다. 애드온 프로젝트에 넣지 않은 이유는 애드온 프로젝트가 namespace 안 리소스를 거의 다 허용해서, 넣으면 `kube-system`과 업무 앱 namespace에도 Secret·Deployment 등을 배포할 수 있게 되기 때문이다.
-- AppProject는 RoleBinding의 `roleRef`를 제한하지 못한다. 이 프로젝트의 Application은 `kube-system`에 `cluster-admin` 같은 ClusterRole을 묶는 RoleBinding도 만들 수 있으므로, orbit-gitops `addons/fault-injection` 변경을 리뷰할 때 RoleBinding이 `orbit-fault` ClusterRole만 묶는지 확인한다.
+- AppProject는 리소스 종류만 제한하고 이름·내용(RoleBinding의 `roleRef`·`subjects`, ClusterRole의 `rules`·label)은 제한하지 못한다. 이 프로젝트의 Application은 `kube-system`에 `cluster-admin`을 묶는 RoleBinding, 다른 namespace의 ServiceAccount를 `subjects`로 넣은 RoleBinding, 기존 ClusterRole(`view`·`edit`, 애드온 ClusterRole 등)을 덮어쓰거나 `rbac.authorization.k8s.io/aggregate-to-*` label로 권한을 합치는 ClusterRole도 만들 수 있다. 그래서 orbit-gitops `addons/fault-injection` 변경을 리뷰할 때 아래를 확인한다.
+  - ClusterRole은 `orbit-fault` 하나뿐이고, `aggregationRule`과 `aggregate-to-*` label이 없으며, `rules`가 장애 주입에 필요한 동사·리소스로만 되어 있다 (`*` 없음, Secret 없음).
+  - RoleBinding은 `orbit-fault` ClusterRole만 묶고, `subjects`는 같은 Application이 만든 장애 주입 ServiceAccount만 가리킨다.
 
 지표 수집(namespace `monitoring`)은 orbit-gitops가 클러스터마다 Prometheus agent와 kube-state-metrics(chart `prometheus-community`)를 둔다. agent는 metric VM으로 remote write하며 수신·방화벽은 [lgtm 문서](lgtm.md#클러스터에서-받는-지표)에 있다.
 
