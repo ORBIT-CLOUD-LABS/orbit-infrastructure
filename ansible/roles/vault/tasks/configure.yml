@@ -16,6 +16,9 @@
     hvault_eso_token_max_ttl_s: "{{ (hvault_eso_token_max_ttl[:-1] | int) * hvault_unit[hvault_eso_token_max_ttl[-1]] }}"
     hvault_snapshot_token_ttl_s: "{{ (hvault_snapshot_token_ttl[:-1] | int) * hvault_unit[hvault_snapshot_token_ttl[-1]] }}"
     hvault_snapshot_token_max_ttl_s: "{{ (hvault_snapshot_token_max_ttl[:-1] | int) * hvault_unit[hvault_snapshot_token_max_ttl[-1]] }}"
+    hvault_loadtest_token_ttl_s: "{{ (hvault_loadtest_token_ttl[:-1] | int) * hvault_unit[hvault_loadtest_token_ttl[-1]] }}"
+    hvault_loadtest_token_max_ttl_s: "{{ (hvault_loadtest_token_max_ttl[:-1] | int) * hvault_unit[hvault_loadtest_token_max_ttl[-1]] }}"
+    hvault_loadtest_secret_id_ttl_s: "{{ (hvault_loadtest_secret_id_ttl[:-1] | int) * hvault_unit[hvault_loadtest_secret_id_ttl[-1]] }}"
   vars:
     hvault_unit: { s: 1, m: 60, h: 3600 }
 
@@ -167,7 +170,7 @@
             write: sys/auth/userpass
             body: { type: userpass }
           - id: approle_mount
-            name: AppRole 로그인 켜기 (스냅샷 백업용)
+            name: AppRole 로그인 켜기 (스냅샷 백업, 부하 시험 실행 서버)
             read: sys/auth
             exists_key: approle/
             write: sys/auth/approle
@@ -189,6 +192,19 @@
               token_max_ttl: "{{ hvault_snapshot_token_max_ttl_s }}"
               secret_id_num_uses: 0
               secret_id_ttl: 0
+          # io 실행 서버가 회차마다 로그인해 펌웨어에 서명. 펌웨어 서명 정책만 주고 io 주소로 묶음
+          # secret_id는 role이 발급하지 않음 (io가 인벤토리 밖). 관리자가 발급해 io에 넣음 (docs/vault.md)
+          - id: loadtest_role
+            name: 부하 시험 실행 서버 AppRole ({{ io_ip }})
+            read: "auth/approle/role/{{ hvault_loadtest_role }}"
+            body:
+              token_policies: ["{{ hvault_firmware_sign_policy }}"]
+              secret_id_bound_cidrs: ["{{ io_ip }}/32"]   # io는 fw를 거쳐 Vault에 닿아 주소가 그대로 보임 (docs/network.md)
+              token_bound_cidrs: ["{{ io_ip }}"]
+              token_ttl: "{{ hvault_loadtest_token_ttl_s }}"
+              token_max_ttl: "{{ hvault_loadtest_token_max_ttl_s }}"
+              secret_id_num_uses: 0
+              secret_id_ttl: "{{ hvault_loadtest_secret_id_ttl_s }}"
 
     # 클러스터마다 로그인 경로 하나 (auth/kubernetes-<클러스터 이름>). ESO는 자기 클러스터의 경로로 로그인
     - name: 클러스터별 Kubernetes 로그인
