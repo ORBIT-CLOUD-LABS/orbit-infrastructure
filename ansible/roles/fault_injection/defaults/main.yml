@@ -1,0 +1,28 @@
+# 장애 주입 접근 (fault_injection role): io의 장애 스크립트가 astra에서 VM·물리 호스트·클러스터를 다루는 계정과 권한. 문서: docs/fault-injection.md
+# 이름·경로는 orbit-loadtest docs/io-setup.md "인프라 장애 키 (astra)"와 같아야 함 (io 설치 스크립트가 이 이름으로 점검)
+fault_injection_user: orbit-fault
+fault_injection_home: /var/lib/orbit-fault                      # 스크립트의 장애 상태(active, last)도 여기
+fault_injection_conf_dir: /etc/orbit-fault
+fault_injection_kube_dir: "{{ fault_injection_conf_dir }}/kube"   # 클러스터별 kubeconfig orbit-<클러스터>.yaml (손으로 발급해 둠)
+fault_injection_log_dir: /var/log/orbit-fault
+fault_injection_key: "{{ fault_injection_conf_dir }}/id_ed25519"  # astra → VM·물리 호스트 접속 키
+fault_injection_script: /usr/local/sbin/orbit-fault.sh
+
+# 스크립트는 orbit-loadtest의 고정 커밋에서 받음. 올릴 때는 커밋과 sha256을 함께 고침
+# sha256: curl -fsSL <url> | shasum -a 256
+fault_injection_script_commit: cce121e633361e2b130ebdbf28e7a6bae09aa77e
+fault_injection_script_sha256: bf3a5e28e3240f4682a17fd7499eaca7fa893f507aee9c8c798c5e2a25a17387
+fault_injection_script_url: "https://raw.githubusercontent.com/ORBIT-CLOUD-LABS/orbit-loadtest/{{ fault_injection_script_commit }}/infra-fault/orbit-fault.sh"
+
+# 되돌린 장애를 다시 복구받는 시간(분). 0이면 받지 않음 (orbit-loadtest infra-fault/README.md "다시 복구")
+fault_injection_rerun_minutes: 60
+
+# astra authorized_keys에 넣는 io 공개키. name은 스크립트 인자로 기록(caller)에 남음 (io: 관리 앱, runserver: 실행 서버)
+# 공개키라 평문으로 둠 (inventory/host_vars/astra.yml). 비어 있으면 강제 명령 줄을 쓰지 않음
+fault_injection_callers: []
+fault_injection_caller_ip: "{{ io_ip }}"
+
+# astra가 VM·물리 호스트에 붙을 때의 출발지. 관리 구역(fw, 물리 호스트)은 lan_ip로 직접, 다른 구역은 바깥 다리에서 fw를 거침
+fault_injection_source_ips:
+  - "{{ hostvars['astra'].lan_ip }}"
+  - "{{ hostvars['astra'].outer_ip }}"

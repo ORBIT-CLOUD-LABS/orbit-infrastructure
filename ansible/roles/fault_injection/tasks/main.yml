@@ -1,0 +1,4 @@
+# 대상 종류에 따라 나눔. astra는 장애 스크립트가 도는 곳
+- name: astra 계정·스크립트·키
+  ansible.builtin.include_tasks: astra.yml
+  when: inventory_hostname == 'astra'

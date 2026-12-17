@@ -1,0 +1,125 @@
+# astra: io가 강제 명령 키로 붙는 orbit-fault 계정과 장애 스크립트, VM·물리 호스트 접속 키
+# 이름·경로·권한은 orbit-loadtest docs/io-setup.md "astra: 계정·스크립트·키 등록"과 같음
+
+- name: io 공개키 형식 (이름은 기록에 남고, 키는 한 줄)
+  ansible.builtin.assert:
+    that:
+      - item.name is match('^[a-z0-9-]+$')
+      - item.key is match('^ssh-ed25519 [A-Za-z0-9+/=]+( [^\n]*)?$')
+    fail_msg: "fault_injection_callers 형식이 다름: {{ item.name | default('?') }}"
+    quiet: true
+  loop: "{{ fault_injection_callers }}"
+  loop_control:
+    label: "{{ item.name | default('?') }}"
+
+# 스크립트가 파드 삭제·개수 변경에, io 설치 스크립트가 권한 점검에 sudo -u orbit-fault kubectl을 씀
+- name: kubectl 위치
+  ansible.builtin.command: bash -c 'command -v kubectl'
+  register: fault_injection_kubectl
+  changed_when: false
+  failed_when: false
+  check_mode: false   # 읽기만 함
+
+- name: kubectl이 있어야 함
+  ansible.builtin.assert:
+    that: fault_injection_kubectl.rc == 0
+    fail_msg: "astra에 kubectl이 없음. 파드 삭제·Deployment 0개 장애가 실패함"
+    quiet: true
+
+- name: 그룹
+  ansible.builtin.group:
+    name: "{{ fault_injection_user }}"
+    system: true
+
+# 셸이 nologin이면 sshd가 강제 명령도 실행하지 못함. libvirt 그룹은 astra의 fw·rp VM을 virsh로 다루려고
+- name: 계정
+  ansible.builtin.user:
+    name: "{{ fault_injection_user }}"
+    group: "{{ fault_injection_user }}"
+    groups: [libvirt]
+    append: true
+    system: true
+    home: "{{ fault_injection_home }}"
+    create_home: true
+    shell: /bin/bash
+    password: "*"   # 비밀번호 로그인 없음. "!"는 sshd가 잠긴 계정으로 보아 공개키 로그인도 막을 수 있음
+    comment: io 인프라 장애 스크립트 (orbit-infrastructure fault_injection)
+
+- name: 디렉터리 (홈은 장애 상태, 설정은 root가 씀)
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ fault_injection_user }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ fault_injection_home }}", owner: "{{ fault_injection_user }}", mode: "0750" }
+    - { path: "{{ fault_injection_home }}/.ssh", owner: "{{ fault_injection_user }}", mode: "0700" }
+    - { path: "{{ fault_injection_log_dir }}", owner: "{{ fault_injection_user }}", mode: "0750" }
+    - { path: "{{ fault_injection_conf_dir }}", owner: root, mode: "0750" }
+    - { path: "{{ fault_injection_kube_dir }}", owner: root, mode: "0750" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: 장애 스크립트 (orbit-loadtest 고정 커밋)
+  ansible.builtin.get_url:
+    url: "{{ fault_injection_script_url }}"
+    dest: "{{ fault_injection_script }}"
+    checksum: "sha256:{{ fault_injection_script_sha256 }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: 스크립트 설정
+  ansible.builtin.template:
+    src: orbit-fault.conf.j2
+    dest: "{{ fault_injection_conf_dir }}/orbit-fault.conf"
+    owner: root
+    group: "{{ fault_injection_user }}"
+    mode: "0640"
+
+# 개인키는 astra 밖으로 나가지 않음. 공개키만 VM·물리 호스트에 배포
+- name: VM·물리 호스트 접속 키
+  community.crypto.openssh_keypair:
+    path: "{{ fault_injection_key }}"
+    type: ed25519
+    comment: "{{ fault_injection_user }}@astra"
+    owner: "{{ fault_injection_user }}"
+    group: "{{ fault_injection_user }}"
+    mode: "0600"
+  register: fault_injection_keypair
+
+# 대상 호스트가 hostvars['astra']로 읽음. 키가 아직 없는 미리보기에서는 비어 있음
+- name: 배포할 공개키
+  ansible.builtin.set_fact:
+    fault_injection_pubkey: "{{ fault_injection_keypair.public_key | default('', true) }}"
+
+- name: io 강제 명령 키
+  ansible.builtin.template:
+    src: authorized_keys.j2
+    dest: "{{ fault_injection_home }}/.ssh/authorized_keys"
+    owner: "{{ fault_injection_user }}"
+    group: "{{ fault_injection_user }}"
+    mode: "0600"
+
+- name: io 공개키가 없음
+  ansible.builtin.debug:
+    msg: "fault_injection_callers가 비어 있어 io가 붙을 수 없음. io 공개키를 inventory/host_vars/astra.yml에 넣고 다시 실행 (docs/fault-injection.md)"
+  when: fault_injection_callers | length == 0
+
+# kubeconfig는 토큰이 들어 있어 손으로 발급해 둠 (orbit-gitops docs/fault-injection.md). 여기서는 권한만 맞춤
+- name: 둔 kubeconfig
+  ansible.builtin.find:
+    paths: "{{ fault_injection_kube_dir }}"
+    patterns: "orbit-*.yaml"
+  register: fault_injection_kubeconfigs
+
+- name: kubeconfig 권한 (root:orbit-fault 0640)
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    owner: root
+    group: "{{ fault_injection_user }}"
+    mode: "0640"
+  loop: "{{ fault_injection_kubeconfigs.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
