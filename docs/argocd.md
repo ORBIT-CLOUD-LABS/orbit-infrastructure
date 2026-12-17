@@ -29,10 +29,13 @@
 | `orbit-k3s-root` | root Application 전용 | orbit-gitops | `argocd` | Application만 |
 | `orbit-k3s-addons` | 애드온 (ESO, Fluent Bit, 지표 수집 등) | orbit-gitops, `https://charts.external-secrets.io`, `https://fluent.github.io/helm-charts`, `https://prometheus-community.github.io/helm-charts` | `external-secrets`, `fluent-bit`, `monitoring` | 클러스터: CRD, ClusterRole, ClusterRoleBinding, ValidatingWebhookConfiguration, ClusterSecretStore. namespace 안: Application·ApplicationSet·AppProject를 뺀 전부 |
 | `orbit-k3s-workloads` | 업무 앱 (OTA, CDN Edge) | orbit-gitops | `ota`(ota-main·ota-sub), `cdn`(cdn-main·cdn-sub) | 클러스터: 없음. namespace 안: Deployment, Service, ConfigMap, Ingress, HorizontalPodAutoscaler, PodDisruptionBudget, ExternalSecret |
+| `orbit-k3s-fault-injection` | 장애 주입 RBAC (orbit-gitops `addons/fault-injection`) | orbit-gitops | `kube-system`, 업무 앱 namespace(`ota` 또는 `cdn`) | 클러스터: ClusterRole. namespace 안: ServiceAccount, RoleBinding |
 
 - `default`는 Argo CD가 자동으로 만들고 모든 것을 허용한다. 자식 Application이 `project: default`로 제한을 우회하지 못하게 비워 둔다.
 - 허용 namespace는 플레이북이 미리 만든다. 프로젝트에는 Namespace 생성 권한이 없다.
 - 업무 앱 프로젝트(`orbit-k3s-workloads`)는 `argocd_workloads_namespaces`가 있는 클러스터에만 만든다. ota-main·ota-sub는 `ota`, cdn-main·cdn-sub는 `cdn`(CDN Edge)이다.
+- 장애 주입 프로젝트(`orbit-k3s-fault-injection`)도 같은 클러스터에만 만든다. 대상 `kube-system`과 업무 앱 namespace는 이미 있어서 플레이북이 만들지 않는다. 애드온 프로젝트에 넣지 않은 이유는 애드온 프로젝트가 namespace 안 리소스를 거의 다 허용해서, 넣으면 `kube-system`과 업무 앱 namespace에도 Secret·Deployment 등을 배포할 수 있게 되기 때문이다.
+- AppProject는 RoleBinding의 `roleRef`를 제한하지 못한다. 이 프로젝트의 Application은 `kube-system`에 `cluster-admin` 같은 ClusterRole을 묶는 RoleBinding도 만들 수 있으므로, orbit-gitops `addons/fault-injection` 변경을 리뷰할 때 RoleBinding이 `orbit-fault` ClusterRole만 묶는지 확인한다.
 
 지표 수집(namespace `monitoring`)은 orbit-gitops가 클러스터마다 Prometheus agent와 kube-state-metrics(chart `prometheus-community`)를 둔다. agent는 metric VM으로 remote write하며 수신·방화벽은 [lgtm 문서](lgtm.md#클러스터에서-받는-지표)에 있다.
 
