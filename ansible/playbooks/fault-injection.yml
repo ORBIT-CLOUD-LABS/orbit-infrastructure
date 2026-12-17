@@ -1,0 +1,39 @@
+# io 인프라 장애 스크립트(orbit-loadtest infra-fault/orbit-fault.sh)의 계정과 권한 (fault_injection role). astra 개인 계정으로 실행 (docs/personal-accounts.md#ansible-실행)
+# 문서: docs/fault-injection.md
+#   astra: orbit-fault 계정, 스크립트, io 강제 명령 키(inventory/host_vars/astra.yml), VM·물리 호스트 접속 키
+#   물리 호스트(클러스터 VM의 vm_host): orbit-fault 계정, libvirt 그룹, astra 키
+#   fw·rp·클러스터 VM: orbit-fault 계정, astra 키, 서비스 stop·start만 되는 sudoers
+# kubeconfig(/etc/orbit-fault/kube)는 토큰이 들어 있어 손으로 발급해 둠 (orbit-gitops docs/fault-injection.md). 여기서는 권한만 맞춤
+#   ../scripts/orbit-ssh-cert.sh                                  # SSH 인증서 (8시간)
+#   미리보기: ansible-playbook playbooks/fault-injection.yml -K --check --diff   # -K는 자기 sudo 비밀번호
+#   실행:    ansible-playbook playbooks/fault-injection.yml -K
+# 확인 play는 astra에서 돌므로 --limit에 astra가 있을 때만 돎 (예: --limit astra,rp-cdn-2)
+
+- name: 장애 스크립트 계정·스크립트·키 (astra)
+  hosts: astra
+  become: true
+  gather_facts: false
+  tasks:
+    - name: astra
+      ansible.builtin.include_role:
+        name: fault_injection
+        tasks_from: astra.yml
+
+# 어느 호스트에 무엇을 둘지는 role이 인벤토리(vm_host, 그룹별 서비스)로 정함. 해당 없는 호스트(astra, luna)는 건너뜀
+- name: 장애 스크립트가 붙는 계정 (물리 호스트, fw·rp·클러스터 VM)
+  hosts: vm_hosts:fw:rp_core:rp_ota:rp_cdn:k3s
+  become: true
+  gather_facts: false
+  roles:
+    - fault_injection
+
+- name: 확인 (astra에서 orbit-fault로)
+  hosts: astra
+  become: true
+  gather_facts: false
+  tasks:
+    - name: 스크립트, VM sudo, 물리 호스트 libvirt, kubeconfig
+      ansible.builtin.include_role:
+        name: fault_injection
+        tasks_from: verify.yml
+      when: not ansible_check_mode   # 미리보기에서는 계정·키가 아직 없을 수 있음
