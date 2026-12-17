@@ -26,24 +26,11 @@
     fail_msg: "astra에 kubectl이 없음. 파드 삭제·Deployment 0개 장애가 실패함"
     quiet: true
 
-- name: 그룹
-  ansible.builtin.group:
-    name: "{{ fault_injection_user }}"
-    system: true
-
-# 셸이 nologin이면 sshd가 강제 명령도 실행하지 못함. libvirt 그룹은 astra의 fw·rp VM을 virsh로 다루려고
+# libvirt 그룹은 astra의 fw·rp VM을 virsh로 다루려고
 - name: 계정
-  ansible.builtin.user:
-    name: "{{ fault_injection_user }}"
-    group: "{{ fault_injection_user }}"
-    groups: [libvirt]
-    append: true
-    system: true
-    home: "{{ fault_injection_home }}"
-    create_home: true
-    shell: /bin/bash
-    password: "*"   # 비밀번호 로그인 없음. "!"는 sshd가 잠긴 계정으로 보아 공개키 로그인도 막을 수 있음
-    comment: io 인프라 장애 스크립트 (orbit-infrastructure fault_injection)
+  ansible.builtin.include_tasks: account.yml
+  vars:
+    fault_injection_account_groups: [libvirt]
 
 - name: 디렉터리 (홈은 장애 상태, 설정은 root가 씀)
   ansible.builtin.file:
@@ -87,12 +74,6 @@
     owner: "{{ fault_injection_user }}"
     group: "{{ fault_injection_user }}"
     mode: "0600"
-  register: fault_injection_keypair
-
-# 대상 호스트가 hostvars['astra']로 읽음. 키가 아직 없는 미리보기에서는 비어 있음
-- name: 배포할 공개키
-  ansible.builtin.set_fact:
-    fault_injection_pubkey: "{{ fault_injection_keypair.public_key | default('', true) }}"
 
 - name: io 강제 명령 키
   ansible.builtin.template:

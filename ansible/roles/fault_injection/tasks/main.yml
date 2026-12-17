@@ -1,10 +1,11 @@
-# 대상 종류에 따라 나눔. astra는 장애 스크립트가 도는 곳
-- name: astra 계정·스크립트·키
-  ansible.builtin.include_tasks: astra.yml
-  when: inventory_hostname == 'astra'
+# 장애 스크립트가 붙는 쪽(물리 호스트, VM). astra 쪽은 tasks_from: astra.yml (playbooks/fault-injection.yml)
 
+# 클러스터 VM을 qemu+ssh://orbit-fault@<호스트>/system으로 끄고 켜고 NIC를 끊음
+# libvirt 그룹은 이 호스트의 VM 전부를 다룰 수 있어 root에 가까운 권한. 대상은 스크립트가 제한함
 - name: 물리 호스트 libvirt 접속 계정
-  ansible.builtin.include_tasks: libvirt_host.yml
+  ansible.builtin.include_tasks: remote_account.yml
+  vars:
+    fault_injection_account_groups: [libvirt]
   when: inventory_hostname in fault_injection_libvirt_hosts
 
 - name: VM 서비스 계정과 sudoers

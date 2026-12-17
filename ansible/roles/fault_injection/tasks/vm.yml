@@ -4,7 +4,7 @@
 - name: 계정과 astra 키
   ansible.builtin.include_tasks: remote_account.yml
   vars:
-    fault_injection_remote_groups: []
+    fault_injection_account_groups: []
 
 - name: 서비스 stop·start만 허용
   ansible.builtin.template:
