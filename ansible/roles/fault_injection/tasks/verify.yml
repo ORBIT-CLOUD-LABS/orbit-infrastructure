@@ -1,0 +1,64 @@
+# astra에서 orbit-fault로 장애 스크립트가 쓰는 길을 하나씩 읽어 봄. 장애는 넣지 않음
+# VM은 sudo 규칙, 물리 호스트는 VM 목록, 클러스터는 둔 kubeconfig만 봄
+
+- name: 장애 스크립트 list (기록에는 caller=ansible-verify로 남음)
+  ansible.builtin.command: "{{ fault_injection_script }} ansible-verify"
+  environment:
+    SSH_ORIGINAL_COMMAND: list
+  become_user: "{{ fault_injection_user }}"
+  register: fault_injection_list
+  changed_when: false
+
+- name: 목록에 대상이 있어야 함
+  ansible.builtin.assert:
+    that: "'target fw-1 ' in fault_injection_list.stdout"
+    fail_msg: "orbit-fault.sh list에 대상이 없음: {{ fault_injection_list.stdout_lines[:5] }}"
+    quiet: true
+
+# BatchMode라 호스트 키를 모르거나 키가 거부되면 바로 실패함 (호스트 키는 base role의 /etc/ssh/ssh_known_hosts)
+- name: VM에 들어가 sudo 규칙 읽기 (그 VM 서비스의 stop·start가 있어야 함)
+  ansible.builtin.command:
+    argv: [ssh, -i, "{{ fault_injection_key }}", -o, BatchMode=yes, -o, IdentitiesOnly=yes, -o, ConnectTimeout=10,
+           "{{ fault_injection_user }}@{{ item }}", sudo, -n, -l]
+  become_user: "{{ fault_injection_user }}"
+  vars:
+    fault_injection_expected: >-
+      {{ hostvars[item].group_names | select('in', fault_injection_vm_services)
+         | map('extract', fault_injection_vm_services) | flatten | unique
+         | map('regex_replace', '^', 'systemctl stop ') | list }}
+  register: fault_injection_vm_sudo
+  changed_when: false
+  failed_when: >-
+    fault_injection_vm_sudo.rc != 0
+    or fault_injection_expected | reject('in', fault_injection_vm_sudo.stdout) | list | length > 0
+  loop: "{{ fault_injection_vm_services.keys() | map('extract', groups) | flatten | unique }}"
+
+- name: 물리 호스트 libvirt 목록 읽기 (그 호스트의 클러스터 VM이 보여야 함)
+  ansible.builtin.command:
+    argv: [virsh, -c, "qemu+ssh://{{ fault_injection_user }}@{{ item }}/system?keyfile={{ fault_injection_key }}", list, --all, --name]
+  become_user: "{{ fault_injection_user }}"
+  vars:
+    fault_injection_expected: >-
+      {{ groups['k3s'] | map('extract', hostvars) | selectattr('vm_host', 'equalto', item)
+         | map(attribute='inventory_hostname') | list }}
+  register: fault_injection_libvirt_list
+  changed_when: false
+  failed_when: >-
+    fault_injection_libvirt_list.rc != 0
+    or fault_injection_expected | reject('in', fault_injection_libvirt_list.stdout_lines) | list | length > 0
+  loop: "{{ fault_injection_libvirt_hosts }}"
+
+- name: 둔 kubeconfig
+  ansible.builtin.find:
+    paths: "{{ fault_injection_kube_dir }}"
+    patterns: "orbit-*.yaml"
+  register: fault_injection_kube_files
+
+- name: kubeconfig가 없는 클러스터 (손으로 발급, orbit-gitops docs/fault-injection.md)
+  ansible.builtin.debug:
+    msg: "이 클러스터의 파드 삭제·Deployment 0개 장애가 실패함: {{ fault_injection_kube_missing | join(', ') }}"
+  vars:
+    fault_injection_kube_missing: >-
+      {{ fault_injection_clusters | map('regex_replace', '^', 'orbit-') | map('regex_replace', '$', '.yaml')
+         | difference(fault_injection_kube_files.files | map(attribute='path') | map('basename')) }}
+  when: fault_injection_kube_missing | length > 0

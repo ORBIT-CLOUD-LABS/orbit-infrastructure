@@ -29,6 +29,8 @@ fault_injection_source_ips:
 
 # 클러스터 VM이 있는 물리 호스트. 스크립트의 vm_host와 같아야 함 (astra의 fw·rp는 qemu:///system으로 직접)
 fault_injection_libvirt_hosts: [sol, mercury, vesper, terra]
+# kubeconfig를 두는 클러스터. 파일 이름은 orbit-<클러스터>.yaml (스크립트의 WORKLOADS 앞부분)
+fault_injection_clusters: [ota-main, ota-sub, cdn-main, cdn-sub]
 
 # 장애 스크립트가 멈추고 켜는 VM 서비스 (인벤토리 그룹별). 스크립트의 vm_services와 같아야 함
 # 여기 없는 그룹(vault, 관측 VM)에는 계정을 만들지 않음. 클러스터 VM은 모두 server라 k3s
