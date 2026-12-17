@@ -1,5 +1,4 @@
-# astra: io 조회 래퍼가 강제 명령 키로 붙는 orbit-query 계정과 읽기 전용 스크립트
-# 이름·경로·권한은 orbit-loadtest docs/io-setup.md "astra 조회 강제 명령"과 같음
+# astra: io 조회 래퍼가 강제 명령 키로 붙는 orbit-query 계정과 읽기 전용 스크립트 (이름·경로는 defaults 참고)
 
 - name: io 공개키 형식 (이름은 기록에 남고, 키는 한 줄)
   ansible.builtin.assert:

@@ -26,7 +26,7 @@
          + efk_fw_accept
          + ['-A ' ~ efk_fw_chain_name ~ ' -j DROP'] }}
     efk_fw_jump: >-
-      -A INPUT -p tcp -m multiport --dports {{ efk_fw_allow | map(attribute='port') | unique | sort | join(',') }} -j {{ efk_fw_chain_name }}
+      -A INPUT -p tcp -m multiport --dports {{ efk_fw_allow | map(attribute='port') | sort | join(',') }} -j {{ efk_fw_chain_name }}
   vars:
     # 자기 자신(lo)은 허용. 검증과 Kibana가 efk 안에서 9200에 접속함
     # (포트, 출발지) 쌍마다 "-s <주소>/32 --dport <포트>" 허용 규칙 하나 (lgtm role의 firewall.yml과 같은 방식)

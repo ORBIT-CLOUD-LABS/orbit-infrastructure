@@ -1,30 +1,19 @@
 # astra에서 orbit-query로 조회 스크립트를 불러 봄. 기록에는 caller=ansible-verify로 남음
-# kubeconfig가 없으면 kubectl은 건너뛰고 안내만 함
+# main.yml 뒤에 돌아 그 kubeconfig 확인 결과(query_access_kubeconfig_stat)를 씀. 없으면 kubectl은 건너뜀
 
 - name: 허용하지 않는 명령은 거부돼야 함 (종료 코드 2)
   ansible.builtin.command: "{{ query_access_script }} ansible-verify"
   environment:
-    SSH_ORIGINAL_COMMAND: kubectl delete pod x
+    SSH_ORIGINAL_COMMAND: "{{ item }}"
   become_user: "{{ query_access_user }}"
   register: query_access_reject
   changed_when: false
   failed_when: query_access_reject.rc != 2
+  loop:
+    - kubectl delete pod x
+    - kubectl get secrets -A
 
-- name: secret 조회는 거부돼야 함 (종료 코드 2)
-  ansible.builtin.command: "{{ query_access_script }} ansible-verify"
-  environment:
-    SSH_ORIGINAL_COMMAND: kubectl get secrets -A
-  become_user: "{{ query_access_user }}"
-  register: query_access_secret
-  changed_when: false
-  failed_when: query_access_secret.rc != 2
-
-- name: 둔 kubeconfig
-  ansible.builtin.stat:
-    path: "{{ query_access_kubeconfig }}"
-  register: query_access_kubeconfig_stat
-
-- name: kubeconfig가 없음 (손으로 발급, orbit-gitops docs/query-access.md)
+- name: kubeconfig가 없음 (손으로 발급, docs/query-access.md)
   ansible.builtin.debug:
     msg: "{{ query_access_kubeconfig }}가 없어 kubectl 조회가 실패함. 발급해 둔 뒤 다시 실행"
   when: not query_access_kubeconfig_stat.stat.exists
@@ -45,5 +34,4 @@
   environment:
     SSH_ORIGINAL_COMMAND: "journalctl -u ssh --no-pager -o short-iso -n 1 --since @{{ (now(utc=true).timestamp() | int) - 86400 }}"
   become_user: "{{ query_access_user }}"
-  register: query_access_journal
   changed_when: false
