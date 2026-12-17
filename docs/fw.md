@@ -30,6 +30,7 @@
 | astra (`10.10.0.200`, `10.10.10.200`) | 모든 구역 | tcp 22, ping | Ansible, 관리 접속 |
 | astra | 클러스터 구역 (API VIP `.100`) | tcp 6443 | `kubectl` |
 | Tailscale 접속 (astra `10.10.10.200`으로 보임) | `vip-rp-int` `10.10.20.101` | tcp 443 | 관제 화면 |
+| io `10.10.10.207` | `vip-rp-int` `10.10.20.101` | tcp 443 | 실행 서버 보고서·설치 점검이 Grafana로 Prometheus를 조회함 (orbit-loadtest). rp-core가 io는 `grafana`만 받고 나머지 관제 화면은 403 ([리버스 프록시 문서](reverse-proxy.md#이름)) |
 | astra · Tailscale 접속 (astra `10.10.10.200`) | `vip-rp-svc` `10.10.20.100` | tcp 443 | 서비스 (`ota`, `cdn`은 지금 내부에서만 씀). io는 이 길로 들어오지 않고 바깥 VIP로만 들어와 실제 차량과 같이 주소 변환을 거친다 |
 | 바깥 VIP `10.10.10.254`로 들어온 요청 | `vip-rp-svc` `10.10.20.100` | tcp 443 | 서비스 입구 (DNAT, SNAT) |
 | 클러스터 구역 | `vip-rp-svc` `10.10.20.100` | tcp 443 | OTA 서버의 CDN Edge 헬스체크(`cdn`), Edge의 차단 목록 조회(`ota`) |
