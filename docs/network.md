@@ -123,7 +123,7 @@ grep -q 'grafana.orbit-labs.space' /etc/hosts || echo '10.10.20.101 grafana.orbi
 
 ```bash
 ip route show default            # enp0s31f6 via 10.10.10.200 metric 100 이 먼저, 와이파이는 metric 600
-traceroute -n -m 2 1.1.1.1       # 첫 홉 10.10.10.200 (방화벽 10.10.10.254를 거치지 않음)
+tracepath -n -m 2 1.1.1.1        # 첫 홉 10.10.10.200 (방화벽 10.10.10.254를 거치지 않음)
 resolvectl status                # enp0s31f6에 8.8.8.8 1.1.1.1. tailscale0이 ~. 를 가지면 아래 참고
 sudo nmcli radio wifi off
 curl -sI https://discord.com https://api.anthropic.com https://ghcr.io | grep -i '^HTTP'
