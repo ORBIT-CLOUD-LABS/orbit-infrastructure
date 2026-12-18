@@ -93,7 +93,8 @@ lgtm_dashboards:
     checksum: sha256:e58ddc5dc535d4c901f94da9648bc3e3d5ae7b6f78e98e185bce8b289961cea3
 
 # 방화벽: 아래 포트는 허용한 출발지에서만 받고 나머지는 버림 (전용 체인 ORBIT-METRICS). 다른 포트는 건드리지 않음
-# 자기 자신(lo)은 항상 허용. 팀원은 rp-core nginx를 거쳐 Grafana만 봄. 출발지 주소는 호스트마다 obs_src_ip
+# 자기 자신(lo)은 항상 허용. 팀원은 rp-core nginx를 거쳐 Grafana만 봄
+# 출발지는 hosts(인벤토리 호스트, 주소는 obs_src_ip)나 ips(인벤토리 밖 주소)로 적음
 # fw 쌍은 이 단계를 건너뜀 (fw role의 nftables가 입력을 맡음. node-exporter.yml)
 lgtm_fw_chain_name: ORBIT-METRICS
 lgtm_fw_allow_exporter:
@@ -102,5 +103,6 @@ lgtm_fw_allow_stack:
   - { port: "{{ lgtm_grafana_port }}", hosts: "{{ ['astra'] + groups['rp_core'] }}" }   # rp-core nginx, astra(Tailscale로 직접 확인)
   # 관리자 확인용(astra), 클러스터 VM 12대의 Prometheus agent가 보내는 지표(remote write). 파드가 나갈 때 출발지는 노드 주소
   - { port: "{{ lgtm_prometheus_port }}", hosts: "{{ ['astra'] + groups['k3s'] }}" }
-  - { port: "{{ lgtm_alertmanager_port }}", hosts: [astra] }
+  # 관리자 확인용(astra), 부하 발생기 io의 알림 경로 감시가 Watchdog을 읽음 (orbit-loadtest. fw 쌍을 지나므로 fw role에도 허용)
+  - { port: "{{ lgtm_alertmanager_port }}", hosts: [astra], ips: ["{{ io_ip }}"] }
 lgtm_fw_allow: "{{ lgtm_fw_allow_exporter + (lgtm_fw_allow_stack if inventory_hostname == 'metric' else []) }}"

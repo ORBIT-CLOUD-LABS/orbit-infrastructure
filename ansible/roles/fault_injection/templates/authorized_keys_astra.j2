@@ -1,0 +1,3 @@
+# {{ ansible_managed }}
+# astra 장애 스크립트(orbit-fault.sh)의 키. astra 주소에서만, 포트·에이전트 전달·pty 없이 (docs/fault-injection.md)
+restrict,from="{{ fault_injection_source_ips | join(',') }}" {{ fault_injection_astra_pubkey }}

@@ -83,4 +83,21 @@ spec:
 {% endfor %}
   clusterResourceWhitelist: []
   namespaceResourceWhitelist: {{ argocd_workloads_resources | to_json }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: {{ argocd_project_fault_injection | to_json }}
+  namespace: {{ argocd_namespace | to_json }}
+spec:
+  description: 장애 주입 RBAC. kube-system과 업무 앱 namespace에 ServiceAccount·RoleBinding만
+  sourceRepos:
+    - {{ argocd_gitops_repo_url | to_json }}
+  destinations:
+{% for ns in argocd_fault_injection_namespaces %}
+    - server: {{ argocd_cluster_server | to_json }}
+      namespace: {{ ns | to_json }}
+{% endfor %}
+  clusterResourceWhitelist: {{ argocd_fault_injection_cluster_resources | to_json }}
+  namespaceResourceWhitelist: {{ argocd_fault_injection_resources | to_json }}
 {% endif %}

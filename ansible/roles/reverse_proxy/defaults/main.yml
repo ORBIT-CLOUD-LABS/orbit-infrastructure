@@ -28,7 +28,12 @@ rproxy_pair: "{{ group_names | intersect(['rp_core', 'rp_ota', 'rp_cdn']) | firs
 # 선택: body_max(요청 크기 상한, 없으면 nginx 기본 1m), stream(true면 요청·응답 버퍼링 끔), read_timeout(응답 대기, 없으면 60s)
 #       auth(true면 GitHub 팀 로그인을 먼저 받음. TLS를 끝내는 rp_core에서만, 아래 rproxy_oauth2_*)
 #       index(/ 로 오면 이 경로로 넘김. 첫 화면이 / 가 아닌 서비스)
+#       allow(받을 출발지 주소 목록. 나머지는 403. 없으면 아래 rproxy_vip_allow의 listen VIP 값)
 rproxy_sites: []
+
+# VIP → 받을 출발지 주소 목록. 그 VIP에 listen하는 사이트의 기본값이고, 사이트의 allow가 있으면 그걸 씀
+# 여기 없는 VIP의 사이트는 allow가 없으면 출발지를 가리지 않음
+rproxy_vip_allow: {}
 
 # ota 사이트 값. 요청이 rp-core와 rp-ota를 모두 지나므로 두 쌍의 group_vars가 이 값을 씀
 # body_max: orbit-server 요청 상한(spring.servlet.multipart.max-request-size 1025MB)과 같게

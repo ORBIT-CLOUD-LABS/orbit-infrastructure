@@ -17,7 +17,7 @@
 
 - 안쪽 NIC는 astra `br0`, 바깥 NIC는 astra 바깥 브리지에 붙는다. 주소는 VM을 만들 때 cloud-init이 넣고(libvirt role), VIP는 keepalived가 붙인다.
 - fw의 기본 경로는 바깥 NIC로 astra 바깥 다리 `10.10.10.200`이다.
-- 관측 구역으로 가는 수집은 방화벽을 거치지 않는다(각 호스트의 직접 경로). 관측 VM도 모든 구역으로 직접 보낸다.
+- 관측 구역으로 가는 수집은 방화벽을 거치지 않는다(각 호스트의 직접 경로). 관측 VM도 모든 구역으로 직접 보낸다. 단, 바깥 구역의 io는 `br-outer`에 있어 직접 닿지 않으므로 metric ↔ io는 양쪽 모두 fw를 거친다([lgtm.md](lgtm.md#수집-대상)의 경로 표).
 
 ## 규칙 (nftables)
 
@@ -30,15 +30,19 @@
 | astra (`10.10.0.200`, `10.10.10.200`) | 모든 구역 | tcp 22, ping | Ansible, 관리 접속 |
 | astra | 클러스터 구역 (API VIP `.100`) | tcp 6443 | `kubectl` |
 | Tailscale 접속 (astra `10.10.10.200`으로 보임) | `vip-rp-int` `10.10.20.101` | tcp 443 | 관제 화면 |
+| io `10.10.10.207` | `vip-rp-int` `10.10.20.101` | tcp 443 | Grafana로 Prometheus를 조회함 (orbit-loadtest). rp-core가 io는 `grafana`만 받음 ([리버스 프록시 문서](reverse-proxy.md#이름)) |
 | astra · Tailscale 접속 (astra `10.10.10.200`) | `vip-rp-svc` `10.10.20.100` | tcp 443 | 서비스 (`ota`, `cdn`은 지금 내부에서만 씀). io는 이 길로 들어오지 않고 바깥 VIP로만 들어와 실제 차량과 같이 주소 변환을 거친다 |
 | 바깥 VIP `10.10.10.254`로 들어온 요청 | `vip-rp-svc` `10.10.20.100` | tcp 443 | 서비스 입구 (DNAT, SNAT) |
 | 클러스터 구역 | `vip-rp-svc` `10.10.20.100` | tcp 443 | OTA 서버의 CDN Edge 헬스체크(`cdn`), Edge의 차단 목록 조회(`ota`) |
 | 클러스터 구역 | Vault `10.10.0.1` | tcp 8200 | ESO, 인증 |
 | Vault | 클러스터 구역 | tcp 6443 | Kubernetes 인증 |
+| io `10.10.10.207` | Vault `10.10.0.1` | tcp 8200 | 부하 시험 실행 서버의 펌웨어 서명 (AppRole `loadtest-runserver`, [Vault 문서](vault.md#부하-시험-실행-서버-approle)). io는 Vault를 fw 바깥 VIP로 보낸다([네트워크](network.md)) |
 | rp-ota | OTA-Main·Sub 입구 VIP `10.10.41.101`, `10.10.42.101` (API VIP `.100`도) | tcp 30080·30443 | 서비스 (Traefik NodePort). 입구 전용 VIP ([k3s 문서](k3s.md#입구-vip-ota)). `.100`은 입구 VIP로 옮기는 동안 끊기지 않게 둠 |
 | rp-cdn | CDN-Main·Sub 입구 VIP `10.10.51.100`, `10.10.52.100` | tcp 30080·30443 | 서비스 (Traefik NodePort) |
 | rp-core | OTA-Main VIP `10.10.41.100` | tcp 31235 | Hubble UI (NodePort) |
 | metric `10.10.30.2` | io `10.10.10.207` | tcp 9100 | 부하 발생기 node-exporter 수집 (`io_ip`) |
+| io `10.10.10.207` | metric `10.10.30.2` | tcp 9093 | 부하 시험 알림 경로 감시가 Alertmanager에서 Watchdog을 읽음 (orbit-loadtest) |
+| io `10.10.10.207` | log `10.10.30.1` | tcp 9200 | 분석 조회 래퍼가 읽기 전용 계정 `orbit_query`로 로그 검색 ([분석 조회 접근](query-access.md)) |
 | 클러스터 구역 | 클러스터 구역 | tcp 4240·4244·32379, udp 8472, ping | Cluster Mesh |
 | 모든 구역 | 인터넷 | tcp 53·80·443, udp 53·123, ping | DNS, NTP, 패키지, 이미지 |
 | 관리 구역 | 인터넷 | udp 3478, udp 출발 41641 | 물리 호스트의 Tailscale 직접 연결 |

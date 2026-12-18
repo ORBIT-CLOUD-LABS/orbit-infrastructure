@@ -20,7 +20,7 @@ fw_tailscale_src: "{{ hostvars['astra'].outer_ip }}"
 
 # 리버스 프록시 VIP
 fw_rp_svc_vip: 10.10.20.100     # vip-rp-svc. 바깥 VIP로 들어온 443을 여기로 DNAT
-fw_rp_int_vip: 10.10.20.101     # vip-rp-int. Tailscale 접속만 (관제 화면)
+fw_rp_int_vip: 10.10.20.101     # vip-rp-int. Tailscale 접속과 io만 (관제 화면)
 
 # 클러스터 입구·API VIP는 클러스터 구역의 .100 (keepalived). 입구는 Traefik NodePort. OTA 클러스터 입구만 .101 따로 (group_vars/k3s.yml)
 # rp-ota는 OTA 클러스터 2개, rp-cdn은 CDN 클러스터 2개의 입구로만 보냄
@@ -43,6 +43,8 @@ fw_tailscale_udp_sports: [41641]
 
 # 관측 VM이 fw에서 수집하는 것 (metric → node-exporter)
 fw_metric_scrape_port: 9100
+# io의 부하 시험 알림 감시가 metric Alertmanager에서 Watchdog을 읽음 (orbit-loadtest)
+fw_metric_alertmanager_port: 9093
 
 # AWS (Site-to-Site VPN). 터널을 지나는 것만 허용하며 IPsec+NAT-T 오버헤드 단편화 방지를 위해 TCP MSS를 줄임
 fw_aws_net: 10.20.0.0/16
@@ -83,3 +85,5 @@ fw_rp_cdn_ips: "{{ groups['rp_cdn'] | map('extract', hostvars, 'lan_ip') | list 
 fw_rp_zone_vip: "{{ fw_rp_svc_vip | regex_replace('\\.[0-9]+$', '.254') }}"
 fw_vault_ip: "{{ hostvars['vault'].lan_ip }}"
 fw_metric_ip: "{{ hostvars['metric'].lan_ip }}"
+fw_log_ip: "{{ hostvars['log'].lan_ip }}"
+fw_log_es_port: 9200   # efk role의 Elasticsearch HTTPS

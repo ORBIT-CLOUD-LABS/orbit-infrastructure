@@ -1,0 +1,40 @@
+# astra 장애 스크립트가 붙는 쪽(물리 호스트, VM) 공통: orbit-fault 계정과 astra 키의 공개키
+# 부르는 쪽이 fault_injection_account_groups(보조 그룹)를 정함
+
+# astra에서 직접 읽어 --limit에 astra가 없어도 됨. 키가 아직 없으면(처음 미리보기) 등록만 건너뜀
+- name: astra 공개키 읽기
+  ansible.builtin.slurp:
+    src: "{{ fault_injection_key }}.pub"
+  delegate_to: astra
+  run_once: true
+  register: fault_injection_astra_pub
+  failed_when: false
+
+- name: astra 공개키
+  ansible.builtin.set_fact:
+    fault_injection_astra_pubkey: "{{ fault_injection_astra_pub.content | default('') | b64decode | trim }}"
+
+- name: astra 공개키가 아직 없음
+  ansible.builtin.debug:
+    msg: "astra에 {{ fault_injection_key }}.pub가 없어 공개키 등록을 건너뜀. 적용하면 astra play가 먼저 만듦"
+  when: fault_injection_astra_pubkey | length == 0
+
+- name: 계정
+  ansible.builtin.include_tasks: account.yml
+
+- name: .ssh
+  ansible.builtin.file:
+    path: "{{ fault_injection_home }}/.ssh"
+    state: directory
+    owner: "{{ fault_injection_user }}"
+    group: "{{ fault_injection_user }}"
+    mode: "0700"
+
+- name: astra 키만 받음
+  ansible.builtin.template:
+    src: authorized_keys_astra.j2
+    dest: "{{ fault_injection_home }}/.ssh/authorized_keys"
+    owner: "{{ fault_injection_user }}"
+    group: "{{ fault_injection_user }}"
+    mode: "0600"
+  when: fault_injection_astra_pubkey | length > 0

@@ -1,0 +1,20 @@
+# orbit-fault 계정 (astra, 물리 호스트, VM 공통). 보조 그룹은 부르는 쪽이 fault_injection_account_groups로 정함
+# 셸이 nologin이면 sshd가 강제 명령도 실행하지 못함
+
+- name: 그룹
+  ansible.builtin.group:
+    name: "{{ fault_injection_user }}"
+    system: true
+
+- name: 계정
+  ansible.builtin.user:
+    name: "{{ fault_injection_user }}"
+    group: "{{ fault_injection_user }}"
+    groups: "{{ fault_injection_account_groups }}"
+    append: true
+    system: true
+    home: "{{ fault_injection_home }}"
+    create_home: true
+    shell: /bin/bash
+    password: "*"   # 비밀번호 로그인 없음. "!"는 sshd가 잠긴 계정으로 보아 공개키 로그인도 막을 수 있음
+    comment: io 인프라 장애 스크립트 (orbit-infrastructure fault_injection)
