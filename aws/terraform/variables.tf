@@ -247,3 +247,27 @@ variable "telemetry_discord_webhook_url" {
   type        = string
   sensitive   = true
 }
+
+# ---------------------------------------------------------------------------
+# 콘솔에서 옮겨 온 비용봇 Lambda 의 환경 변수 (finops.tf)
+# ---------------------------------------------------------------------------
+variable "finops_discord_webhook_url" {
+  description = "비용봇이 리포트를 보내는 Discord Webhook URL (orbit-daily-finops-report 의 DISCORD_WEBHOOK_URL)"
+  type        = string
+  sensitive   = true
+}
+
+variable "finops_vpn_primary_tunnel_ip" {
+  description = "비용봇이 주 터널로 판정할 VPN 터널 외부 IP (VPN_PRIMARY_TUNNEL_IP)"
+  type        = string
+}
+
+variable "finops_vault_owner_discord_id" {
+  description = "비용봇 환경 변수 VAULT_OWNER_DISCORD_ID (Discord 사용자 ID, 코드에서 쓰지 않음)"
+  type        = string
+}
+
+variable "finops_alter_user_id" {
+  description = "비용봇 환경 변수 ALTER_USER_ID (코드에서 쓰지 않음)"
+  type        = string
+}
