@@ -30,6 +30,7 @@ Phase 2 AWS 저장소(S3, RDS) 및 사설 네트워크 구성을 기록한다.
 | `aws/terraform/rds.tf` | 사설 RDS for MySQL 8.4 LTS(`orbit-vehicle-mysql`), 파라미터 그룹(`require_secure_transport=1`), 최소 권한 보안 그룹 |
 | `aws/terraform/s3_iam.tf` | 기존/신규 계정 S3·IAM 분기, 펌웨어 버킷 `aws:SourceVpce` 정책, 서비스 최소 권한 정책 |
 | `aws/terraform/telemetry.tf` | 차량 텔레메트리 파이프라인(collector·processor·notifier Lambda, Firehose, S3 데이터 레이크, Glue 테이블, SQS) |
+| `aws/terraform/finops.tf` | 일일 비용 리포트 봇(`orbit-daily-finops-report`) Lambda·EventBridge 스케줄·실행 역할·로그 그룹 |
 | `aws/lambda/<함수 이름>/` | 위 Lambda 의 소스 코드 (`archive_file` 로 묶어 배포) |
 | `aws/terraform/governance_outputs.tf` | 보안·예산 기본선 리소스 및 연동 출력값(VPN 터널 주소·사전 공유 키 `sensitive` 처리) |
 | `aws/terraform/terraform.tfvars.example` | 로컬 `.tfvars` 작성용 예시 파일 (실제 `terraform.tfvars` 및 `.tfstate`는 `.gitignore`로 제외) |
@@ -262,6 +263,15 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\orbit-aws-cutover-check.ps1 -Mode cleanup -Profile <기존-계정-프로파일>
    ```
+
+## 비용봇 (`finops.tf`)
+
+콘솔에서 만든 일일 비용 리포트 봇을 `import` 블록(`imports_finops.tf`)으로 state 에 편입했다. 콘솔 설정값을 그대로 옮겼으며, 콘솔이 붙인 역할·정책 이름은 바꾸면 교체되므로 유지한다.
+
+- 흐름: EventBridge `orbit-daily-finops-9am-kst`(KST 07·10·13·16·19시) → `orbit-daily-finops-report` → Discord
+- 내용: 어제 사용량, 이번 달 누적과 크레딧 잔여, 현재 지출 속도, VPN 터널·Vault 스냅샷 상태, 최근 14일 추이
+- Webhook URL 은 `sensitive` 변수로 받고 값은 로컬 `terraform.tfvars` 에만 둔다.
+- SQS `orbit-finops-report-failures` 는 만들어져 있지만 아직 어디에도 연결돼 있지 않다.
 
 ## 텔레메트리 파이프라인 (`telemetry.tf`)
 
