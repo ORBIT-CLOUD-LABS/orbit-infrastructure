@@ -227,6 +227,27 @@ CA를 신뢰하면 이 CA로 서명된 인증서는 모두 믿게 된다. CA 개
 - 숫자 필드에 `-` 같은 값이 오면 문서는 저장되고 그 필드만 버려진다(`ignore_malformed`).
 - `host.name`처럼 점이 들어간 이름으로 보내면 Elasticsearch가 객체로 색인한다. `_source`에는 보낸 모양(`"host.name"`) 그대로 남는다.
 
+### Grafana 경보 검색 기준
+
+Kibana Discover에서 `orbit-k8s`(`orbit-k8s-*`) 또는 `orbit-host`(`orbit-host-*`) 데이터 뷰를 선택한다. 시간 필드는 `@timestamp`다. 아래 검색식은 Discover의 KQL 기준이며, 수치 조건은 Grafana가 매분 평가한다. 알림을 조사할 때는 Grafana의 평가 시각에 맞춰 Discover의 시간 범위를 조정한다.
+
+| 규칙 | Discover 데이터 뷰 및 KQL | Grafana 조건 | 등급 |
+| --- | --- | --- | --- |
+| Edge 차단 급증 | `orbit-k8s` · `parsed.nginx.reason: ("revoked" OR "signature" OR "expired")` | 최근 5분 합계 > 100 | warning |
+| Edge 5xx 급증 | `orbit-k8s` · `parsed.nginx.status >= 500 AND parsed.nginx.status <= 599` | 최근 5분 합계 > 20 | warning |
+| 커널 메모리 부족 종료 | `orbit-host` · `syslog.identifier: "kernel" AND message: "Out of memory"` | 최근 5분 합계 > 0 | warning |
+| 연결 추적 테이블 포화 | `orbit-host` · `syslog.identifier: "kernel" AND message: "nf_conntrack: table full"` | 최근 5분 합계 > 0 | critical |
+| 디스크 I/O 오류 | `orbit-host` · `syslog.identifier: "kernel" AND message: "I/O error"` | 최근 5분 합계 > 0 | critical |
+| keepalived MASTER 진입 | `orbit-host` · `systemd.unit: "keepalived.service" AND message: "Entering MASTER STATE"` | 최근 5분 합계 > 0 | warning |
+| k3s etcd 리더 변경 | `orbit-host` · `systemd.unit: "k3s.service" AND message: "raft.node" AND message: "elected leader"` | 최근 5분 합계 > 0 | warning |
+| 호스트 로그 미수집 | `orbit-host` · `host.name: "<호스트 이름>"` | 최근 10분 합계 < 1 또는 No Data | warning |
+
+미수집 감시 대상은 `astra`, `metric`, `vault`와 `cdn-main-1~3`, `cdn-sub-1~3`, `ota-main-1~3`, `ota-sub-1~3`의 총 15대다. 새 호스트를 추가하기 전에 정상 운영 중 10분 구간마다 수집되는지 확인한다. 경보가 오면 해당 호스트의 최신 로그 시각과 다른 호스트의 같은 시간대 수집 상태를 비교한다. Grafana에 `Error`가 표시되면 Elasticsearch 데이터 소스와 조회 오류를 확인한다.
+
+Fluent Bit 전송 실패 경보는 Grafana **Explore → Prometheus**에서 `job="fluent-bit"`인 `fluentbit_output_errors_total` 또는 `fluentbit_output_retries_failed_total`의 최근 5분 증가분이 0을 초과하면 warning으로 평가한다. 이 카운터의 중앙 조회 범위는 k3s 4개 클러스터다. Discord의 [Fluent Bit 조사 링크](https://kibana.orbit-labs.space/app/r/s/lzgye)는 `orbit-host`에서 `systemd.unit: "elasticsearch.service" AND level: ("warn" OR "error")`로 수신 측 Elasticsearch를 확인하는 데 쓴다.
+
+새 조사 링크가 필요하면 Discover에서 데이터 뷰와 KQL을 적용한 뒤 **Save → 제목 입력 → Save and add to library**로 세션을 저장한다. 상단 메뉴에서 **Share → Copy link**로 링크를 복사해 규칙의 `annotations.kibana_url`에 넣는다. 링크를 새 탭에서 열어 데이터 뷰, 쿼리, 시간 범위가 의도대로 복원되는지 확인한다. 기존 링크는 [이벤트 규칙 YAML](../ansible/roles/lgtm/files/grafana-alerting/orbit-log-rules.yml)과 [호스트 규칙 YAML](../ansible/roles/lgtm/files/grafana-alerting/orbit-host-log-silence.yml)에서 확인할 수 있다. [Elastic Discover 세션 저장](https://www.elastic.co/docs/explore-analyze/discover/save-open-search)
+
 ## 호스트 Fluent Bit (물리 호스트, 클러스터 밖 VM)
 
 | 호스트 | journald | 파일 |
