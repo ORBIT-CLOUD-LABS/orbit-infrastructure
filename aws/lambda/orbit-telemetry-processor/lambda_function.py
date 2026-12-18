@@ -1,4 +1,4 @@
-import json, math, os, urllib.parse
+import json, math, os, time, urllib.parse
 import boto3
 
 s3 = boto3.client("s3", region_name="ap-northeast-2")
@@ -56,6 +56,18 @@ def enrich_record(raw):
     return cleaned
 
 
+def put_records(records):
+    """Firehose 는 일부만 받고도 정상 응답한다. 거절된 레코드만 골라 다시 보낸다."""
+    for attempt in range(4):
+        res = firehose.put_record_batch(DeliveryStreamName=FIREHOSE_STREAM, Records=records)
+        if not res.get("FailedPutCount"):
+            return
+        records = [r for r, x in zip(records, res["RequestResponses"]) if x.get("ErrorCode")]
+        if attempt < 3:
+            time.sleep(0.5 * 2 ** attempt)
+    raise RuntimeError(f"Firehose 가 레코드 {len(records)}건을 받지 않았습니다")
+
+
 def lambda_handler(event, context):
     total_sent = 0
     for s3_event in event.get("Records", []):
@@ -70,11 +82,11 @@ def lambda_handler(event, context):
             enriched = enrich_record(row)
             batch.append({"Data": (json.dumps(enriched, ensure_ascii=False) + "\n").encode("utf-8")})
             if len(batch) == 500:
-                firehose.put_record_batch(DeliveryStreamName=FIREHOSE_STREAM, Records=batch)
+                put_records(batch)
                 total_sent += len(batch)
                 batch = []
         if batch:
-            firehose.put_record_batch(DeliveryStreamName=FIREHOSE_STREAM, Records=batch)
+            put_records(batch)
             total_sent += len(batch)
 
     return {"firehose_records_sent": total_sent}

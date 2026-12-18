@@ -275,5 +275,6 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
 - Lambda 환경 변수의 DB 비밀번호는 `sensitive` 변수로 받고 값은 로컬 `terraform.tfvars` 에만 둔다.
 - `orbit-pymysql-layer` 는 버전을 바꿀 수 없는 리소스라 데이터 소스로 참조만 한다.
 - collector 의 RDS(3306)·S3 엔드포인트(443) 인바운드와 엔드포인트 정책의 데이터 레이크 버킷은 `rds.tf`, `network.tf` 에 함께 선언한다. 이 규칙을 지우면 수집이 끊긴다.
+- collector 는 한 번에 상태·이벤트를 각각 최대 5,000행 가져온다. 차량이 이보다 많으면 일부 차량의 위치가 10분 간격으로 쌓이지 않는다.
 - 빌드 산출물(`aws/terraform/.build/`)은 커밋하지 않는다.
 - Firehose 는 GZIP 으로 압축해 `raw/` 에 쌓는다. 압축 전환 이전의 비압축 파일도 Athena 에서 함께 조회된다.

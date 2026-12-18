@@ -7,6 +7,8 @@ import pymysql
 BUCKET = os.environ["LAKE_BUCKET"]
 WATERMARK_KEY = "state/watermark.json"
 DEFAULT_TS = "1970-01-01 00:00:00.000"
+# 한 번에 가져오는 최대 행 수. 부하 시험 차량(2,500대)이 10분마다 모두 들어오도록 여유 있게 둔다
+ROW_LIMIT = 5000
 
 s3 = boto3.client("s3", region_name="ap-northeast-2", config=Config(s3={"addressing_style": "path"}))
 
@@ -83,9 +85,9 @@ def lambda_handler(event, context):
                        campaign_id, result, failure_reason, failure_detail,
                        last_seen_at, finished_at, updated_at
                 FROM vehicle_status
-                WHERE updated_at > %s ORDER BY updated_at ASC LIMIT 500
+                WHERE updated_at > %s ORDER BY updated_at ASC LIMIT %s
                 """,
-                (last_ts,),
+                (last_ts, ROW_LIMIT),
             )
             status_rows = cur.fetchall()
 
@@ -95,9 +97,9 @@ def lambda_handler(event, context):
                        e.campaign_id, e.result, e.failure_reason, e.failure_detail,
                        e.edge_id, e.finished_at, e.recorded_at
                 FROM vehicle_event e JOIN vehicle v ON v.id = e.vehicle_id
-                WHERE e.id > %s ORDER BY e.id ASC LIMIT 500
+                WHERE e.id > %s ORDER BY e.id ASC LIMIT %s
                 """,
-                (last_event_id,),
+                (last_event_id, ROW_LIMIT),
             )
             event_rows = cur.fetchall()
 
