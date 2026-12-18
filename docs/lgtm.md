@@ -265,10 +265,10 @@ Grafana 조직 `1`의 `ORBIT 로그 알림` 폴더에 이벤트 규칙 8개와 �
 | --- | --- |
 | `orbit-log-rules.yml` | `orbit-log-alerts` 그룹의 Edge·Fluent Bit·커널·keepalived·etcd 경보 |
 | `orbit-host-log-silence.yml` | `orbit-host-log-silence` 그룹의 호스트별 미수집 경보 |
-| `orbit-log-policy.yml` | 조직 전체 알림 정책. 기본 수신처 `empty` 아래에 로그 알림 분기를 둔다 |
+| `orbit-log-policy.yml` | 조직 전체 알림 정책. Grafana 기본 수신처 `empty` 아래에 로그 알림 분기를 둔다 |
 | `orbit-log-contacts.yml` | Ansible이 `grafana-log-contacts.yml.j2`에서 렌더링하는 Discord 수신처 |
 
-`alert_scope=logs`인 경보는 `severity=warning`이면 `orbit-log-warning`(경고 채널), `severity=critical`이면 `orbit-log-critical`(장애 채널)로 간다. Discord 메시지에 규칙 요약과 `kibana_url`이 포함된다. 두 웹훅은 Vault `secret/orbit/infra/lgtm`의 `discord_warning_webhook_url`, `discord_critical_webhook_url`에서 읽는다.
+`alert_scope=logs`인 경보는 `severity=warning`이면 `orbit-log-warning`(경고 채널), `severity=critical`이면 `orbit-log-critical`(장애 채널)로 간다. Discord 메시지에 규칙 요약과 `kibana_url`이 포함된다. 어느 분기에도 맞지 않는 경보는 기본 수신처 `empty`로 가고 전송되지 않는다. `empty`는 Grafana가 기본 Alertmanager 설정(`pkg/setting/setting_unified_alerting.go`의 `alertmanagerDefaultConfiguration`)으로 빈 DB에도 만드는 전송 수단 없는 수신처라 저장소에서 정의하지 않는다. 파일 provisioning은 `receivers`가 빈 연락처를 만들지 않으므로 같은 수신처를 파일로 정의할 수도 없다. Grafana 판을 올릴 때는 빈 DB에서 이 기본값이 그대로인지 확인한다. 두 웹훅은 Vault `secret/orbit/infra/lgtm`의 `discord_warning_webhook_url`, `discord_critical_webhook_url`에서 읽는다.
 
 1. 적용 전에 운영 Grafana의 **Alerting → Notification configuration → Notification policies → Default policy → More → Export**에서 정책 트리 전체를 YAML로 보관한다. 배포 시점에 기존 분기가 있으면 저장소 정책에 반영한 뒤 적용한다. 최초 전환에는 UI 규칙 그룹도 내보내고, 검증용 Grafana에서 먼저 로드한 뒤 운영의 동일 UID 규칙과 astra 시험용 규칙을 확인한다. [Grafana 파일 provisioning](https://grafana.com/docs/grafana/latest/alerting/set-up/provision-alerting-resources/file-provisioning/)
 2. astra에서 [LGTM 플레이북](#플레이북)을 `--limit metric`으로 실행한다. `grafana-log-alerting.yml`이 `metric`의 `/etc/grafana/provisioning/alerting/`에 파일 4개를 설치하고, 파일이 바뀌면 `grafana-server`를 재시작한다. 규칙 변경은 저장소의 YAML에 반영하고 같은 방식으로 적용한다.
