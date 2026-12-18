@@ -10,7 +10,6 @@
 
 locals {
   import_policy_prefix = "arn:aws:iam::${local.account_id}:policy/service-role"
-  import_sqs_prefix    = "https://sqs.${var.aws_region}.amazonaws.com/${local.account_id}"
 }
 
 # 콘솔에서 만든 Lambda 보안 그룹을 이름으로 찾아 import ID 로 쓴다.
@@ -187,50 +186,4 @@ import {
 import {
   to = aws_glue_catalog_table.vehicle_telemetry
   id = "${local.account_id}:orbit_telemetry:vehicle_telemetry"
-}
-
-# --- 알림 ---
-import {
-  to = aws_sqs_queue.telemetry_alert_dlq
-  id = "${local.import_sqs_prefix}/orbit-telemetry-alert-dlq"
-}
-
-import {
-  to = aws_sqs_queue.telemetry_alert
-  id = "${local.import_sqs_prefix}/orbit-telemetry-alert-queue"
-}
-
-import {
-  to = aws_cloudwatch_log_group.telemetry_notifier
-  id = "/aws/lambda/orbit-telemetry-alert-notifier"
-}
-
-import {
-  to = aws_iam_role.telemetry_notifier
-  id = "orbit-telemetry-alert-notifier-role-on15khkm"
-}
-
-import {
-  to = aws_iam_policy.telemetry_notifier_logs
-  id = "${local.import_policy_prefix}/AWSLambdaBasicExecutionRole-b472eb5f-2df9-4c7a-bf2a-e8c0569323ea"
-}
-
-import {
-  to = aws_iam_role_policy_attachment.telemetry_notifier["logs"]
-  id = "orbit-telemetry-alert-notifier-role-on15khkm/${local.import_policy_prefix}/AWSLambdaBasicExecutionRole-b472eb5f-2df9-4c7a-bf2a-e8c0569323ea"
-}
-
-import {
-  to = aws_iam_role_policy_attachment.telemetry_notifier["sqs"]
-  id = "orbit-telemetry-alert-notifier-role-on15khkm/arn:aws:iam::aws:policy/service-role/AWSLambdaSQSQueueExecutionRole"
-}
-
-import {
-  to = aws_lambda_function.telemetry_notifier
-  id = "orbit-telemetry-alert-notifier"
-}
-
-import {
-  to = aws_lambda_event_source_mapping.telemetry_notifier
-  id = "a7d983ee-464c-46b1-874f-4a580f726864"
 }

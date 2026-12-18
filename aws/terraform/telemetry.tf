@@ -3,12 +3,11 @@
 #
 #   EventBridge(10분) → collector Lambda(VPC 안, RDS 증분 조회) → S3 landing/
 #   → S3 이벤트 → processor Lambda(VPC 밖, 정제·권역 태깅) → Firehose → S3 raw/
-#                                                       └→ SQS(이상 요약) → notifier Lambda → Discord
 #   Athena 는 Glue 테이블 orbit_telemetry.vehicle_telemetry 로 raw/ 를 조회한다.
 #
 # 콘솔에서 만든 리소스를 그대로 옮긴 것이다. 이름의 무작위 접미사와 콘솔 자동 생성 정책 이름,
 # 보안 그룹 이름의 오타(telemery)는 바꾸면 교체되므로 그대로 둔다.
-# 기존 리소스 연결은 imports_console.tf 의 import 블록이 맡는다.
+# 기존 리소스 연결은 imports_telemetry.tf 의 import 블록이 맡는다.
 # ---------------------------------------------------------------------------
 
 locals {
@@ -244,7 +243,7 @@ resource "aws_lambda_permission" "telemetry_collector_events" {
 }
 
 # ---------------------------------------------------------------------------
-# 정제·분기: processor Lambda (VPC 밖)
+# 정제: processor Lambda (VPC 밖)
 # ---------------------------------------------------------------------------
 data "archive_file" "telemetry_processor" {
   type        = "zip"
@@ -304,11 +303,6 @@ resource "aws_iam_role_policy" "telemetry_processor" {
         Effect   = "Allow"
         Action   = ["firehose:PutRecord", "firehose:PutRecordBatch"]
         Resource = "arn:aws:firehose:${var.aws_region}:*:deliverystream/orbit-telemetry-stream"
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["sqs:SendMessage"]
-        Resource = "arn:aws:sqs:${var.aws_region}:*:orbit-telemetry-alert-queue"
       }
     ]
   })
@@ -329,8 +323,6 @@ resource "aws_lambda_function" "telemetry_processor" {
   environment {
     variables = {
       FIREHOSE_STREAM = aws_kinesis_firehose_delivery_stream.telemetry.name
-      # notifier 가 읽는 서울 큐. IAM 정책(OrbitTelemetryProcessorPolicy)도 이 큐만 허용한다
-      ALERT_QUEUE_URL = aws_sqs_queue.telemetry_alert.url
     }
   }
 
@@ -610,117 +602,4 @@ resource "aws_glue_catalog_table" "vehicle_telemetry" {
   lifecycle {
     ignore_changes = [parameters["last_modified_by"], parameters["last_modified_time"]]
   }
-}
-
-# ---------------------------------------------------------------------------
-# 알림: SQS(이상 요약) → notifier Lambda → Discord
-# processor 는 실패·좌표 이탈·카나리 변경·펌웨어 폐기가 있는 배치에만 요약 1건을 보낸다.
-# ---------------------------------------------------------------------------
-resource "aws_sqs_queue" "telemetry_alert_dlq" {
-  name                      = "orbit-telemetry-alert-dlq"
-  message_retention_seconds = 345600
-  sqs_managed_sse_enabled   = true
-
-  # 콘솔 큐는 1 MiB 로 만들어졌고 고정된 프로바이더(5.100)는 256 KiB 까지만 받는다. 줄어들지 않도록 이 값은 관리하지 않는다.
-  lifecycle {
-    ignore_changes = [max_message_size]
-  }
-}
-
-resource "aws_sqs_queue" "telemetry_alert" {
-  name                      = "orbit-telemetry-alert-queue"
-  message_retention_seconds = 345600
-  sqs_managed_sse_enabled   = true
-
-  # 콘솔 큐는 1 MiB 로 만들어졌고 고정된 프로바이더(5.100)는 256 KiB 까지만 받는다. 줄어들지 않도록 이 값은 관리하지 않는다.
-  lifecycle {
-    ignore_changes = [max_message_size]
-  }
-
-  redrive_policy = jsonencode({
-    deadLetterTargetArn = aws_sqs_queue.telemetry_alert_dlq.arn
-    maxReceiveCount     = 3
-  })
-}
-
-data "archive_file" "telemetry_notifier" {
-  type        = "zip"
-  source_file = "${path.module}/../lambda/orbit-telemetry-alert-notifier/lambda_function.py"
-  output_path = "${path.module}/.build/orbit-telemetry-alert-notifier.zip"
-}
-
-resource "aws_cloudwatch_log_group" "telemetry_notifier" {
-  name = "/aws/lambda/orbit-telemetry-alert-notifier"
-}
-
-resource "aws_iam_role" "telemetry_notifier" {
-  name               = "orbit-telemetry-alert-notifier-role-on15khkm"
-  path               = "/service-role/"
-  assume_role_policy = local.lambda_assume_role
-}
-
-resource "aws_iam_policy" "telemetry_notifier_logs" {
-  name = "AWSLambdaBasicExecutionRole-b472eb5f-2df9-4c7a-bf2a-e8c0569323ea"
-  path = "/service-role/"
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = "logs:CreateLogGroup"
-        Resource = "arn:aws:logs:${var.aws_region}:${local.account_id}:*"
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-        Resource = ["${aws_cloudwatch_log_group.telemetry_notifier.arn}:*"]
-      }
-    ]
-  })
-}
-
-resource "aws_iam_role_policy_attachment" "telemetry_notifier" {
-  for_each = {
-    logs = aws_iam_policy.telemetry_notifier_logs.arn
-    sqs  = "arn:aws:iam::aws:policy/service-role/AWSLambdaSQSQueueExecutionRole"
-  }
-
-  role       = aws_iam_role.telemetry_notifier.name
-  policy_arn = each.value
-}
-
-resource "aws_lambda_function" "telemetry_notifier" {
-  function_name = "orbit-telemetry-alert-notifier"
-  role          = aws_iam_role.telemetry_notifier.arn
-  runtime       = "python3.12"
-  handler       = "lambda_function.lambda_handler"
-  architectures = ["x86_64"]
-  memory_size   = 128
-  # Discord 요청 제한 시간(8초)보다 길게 둔다. 콘솔 기본값 3초는 응답이 늦으면 전송 중에 끊긴다
-  timeout       = 15
-
-  filename         = data.archive_file.telemetry_notifier.output_path
-  source_code_hash = data.archive_file.telemetry_notifier.output_base64sha256
-
-  environment {
-    variables = {
-      DISCORD_WEBHOOK_URL = var.telemetry_discord_webhook_url
-    }
-  }
-
-  logging_config {
-    log_format = "Text"
-    log_group  = aws_cloudwatch_log_group.telemetry_notifier.name
-  }
-
-  depends_on = [aws_iam_role_policy_attachment.telemetry_notifier]
-}
-
-resource "aws_lambda_event_source_mapping" "telemetry_notifier" {
-  event_source_arn                   = aws_sqs_queue.telemetry_alert.arn
-  function_name                      = aws_lambda_function.telemetry_notifier.arn
-  batch_size                         = 1
-  maximum_batching_window_in_seconds = 0
-  enabled                            = true
 }

@@ -241,9 +241,3 @@ variable "telemetry_db_password" {
   type        = string
   sensitive   = true
 }
-
-variable "telemetry_discord_webhook_url" {
-  description = "텔레메트리 이상 요약을 보내는 Discord Webhook URL (orbit-telemetry-alert-notifier 의 DISCORD_WEBHOOK_URL)"
-  type        = string
-  sensitive   = true
-}
