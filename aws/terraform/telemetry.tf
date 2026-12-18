@@ -480,8 +480,8 @@ resource "aws_kinesis_firehose_delivery_stream" "telemetry" {
     buffering_size      = 1
     buffering_interval  = 60
     # Athena 는 .gz 확장자를 보고 자동으로 풀어 읽는다. 이전에 쌓인 비압축 파일도 그대로 함께 조회된다
-    compression_format  = "GZIP"
-    custom_time_zone    = "UTC"
+    compression_format = "GZIP"
+    custom_time_zone   = "UTC"
 
     cloudwatch_logging_options {
       enabled         = true
