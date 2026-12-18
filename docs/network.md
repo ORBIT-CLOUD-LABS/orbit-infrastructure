@@ -66,20 +66,20 @@ ansible-playbook playbooks/network.yml -K --ask-vault-pass --private-key ~/.ssh/
 
 io(부하 발생기, 바깥 구역 `10.10.10.207`)는 Ansible이 관리하지 않는다. 아래 설정은 io에 손으로 두고, 바꾸면 이 절을 고친다.
 
-io가 방화벽 쌍을 거치는 것은 차량이 보내는 통신(바깥 VIP `10.10.10.254`로 들어오는 서비스 요청, [reverse-proxy.md](reverse-proxy.md))과, 응답이 방화벽으로 돌아와 어쩔 수 없는 경우뿐이다. 인터넷(Discord, Anthropic API, ghcr.io, DNS)은 방화벽을 거치지 않고 astra 바깥 다리 `10.10.10.200`으로 바로 보낸다. astra NAT가 `br-outer`의 `10.10.0.0/16`을 와이파이로 내보내므로 astra·방화벽 규칙은 따로 두지 않는다.
+io가 방화벽 쌍을 거치는 것은 차량이 보내는 통신(바깥 VIP `10.10.10.254`로 들어오는 서비스 요청, [reverse-proxy.md](reverse-proxy.md))과 다른 구역으로 가는 내부망 통신이다(관리·관측 구역 예외는 아래 경로 표). 인터넷(Discord, Anthropic API, ghcr.io, DNS)은 방화벽을 거치지 않고 astra 바깥 다리 `10.10.10.200`으로 바로 보낸다. astra NAT가 `br-outer`의 `10.10.0.0/16`을 와이파이로 내보내므로 astra·방화벽 규칙은 따로 두지 않는다.
 
 ### 경로
 
 | 목적지 | 다음 홉 | 이유 |
 | --- | --- | --- |
 | 기본 경로 | astra `10.10.10.200` (유선 `enp0s31f6`, metric 100) | 인터넷. USB 와이파이 어댑터가 절전에서 못 깨어나 11시간 끊긴 일(2026-12-18, #274) 뒤로 유선으로 바꿈 |
-| 기본 경로 (예비) | 와이파이 `rapa_classroom-5` (NetworkManager, metric 600) | 유선·astra가 끊겼을 때만 |
-| `10.10.0.0/16` | astra `10.10.10.200` | 내부망. astra가 방화벽 바깥 VIP로 넘김 |
+| 기본 경로 (예비) | 와이파이 `rapa_classroom-5` (NetworkManager, metric 600) | 유선 링크가 끊겼을 때만. astra가 꺼지거나 astra 와이파이가 끊겨도 유선 링크가 살아 있으면 넘어가지 않으므로 손으로 내린다(`sudo ip route del default via 10.10.10.200`, 재부팅·`netplan apply`로 돌아옴) |
+| `10.10.0.0/16` | astra `10.10.10.200` | 내부망. astra가 방화벽 바깥 VIP로 넘김. 단 관리 `10.10.0.0/24`, 관측 `10.10.30.0/24`는 astra가 `br0`로 직접 보내 방화벽을 건너뛰므로, 응답이 방화벽으로 돌아오는 VM은 아래처럼 `/32`로 방화벽에 바로 보낸다 |
 | metric `10.10.30.2/32`, log `10.10.30.1/32`, Vault `10.10.0.1/32` | 방화벽 바깥 VIP `10.10.10.254` | 이 VM들은 io로 가는 응답을 방화벽으로 보내므로(metric·log는 `/32` 경로, Vault는 기본 경로), io가 astra로 바로 보내면 방화벽이 처음 보는 응답을 버림 ([lgtm.md](lgtm.md#수집-대상), [query-access.md](query-access.md#경로-io--elasticsearch), [vault.md](vault.md#부하-시험-실행-서버-approle)) |
 
 ### 이름 풀이
 
-- DNS는 유선에 `8.8.8.8`, `1.1.1.1`(물리 호스트의 `dns`와 같음)을 둔다. 와이파이 연결은 DNS를 받지 않는다(`ipv4.ignore-auto-dns yes`).
+- DNS는 유선에 `8.8.8.8`, `1.1.1.1`(물리 호스트의 `dns`와 같음)을 둔다. 와이파이 연결은 DHCP DNS를 받지 않고 같은 서버를 직접 둔다(`ipv4.ignore-auto-dns yes`, `ipv4.dns "8.8.8.8 1.1.1.1"`). 유선 링크가 내려가면 그 링크의 DNS도 빠지므로, 예비 경로로 넘어갔을 때 이름 풀이가 되려면 와이파이에도 있어야 한다.
 - `grafana.orbit-labs.space`는 `/etc/hosts`에 `10.10.20.101`로 고정한다. rp-core는 io를 `vip-rp-int`로만 받으므로([reverse-proxy.md](reverse-proxy.md#이름)) 공용 DNS 답으로는 닿지 않는다.
 
 ### 파일
@@ -87,7 +87,7 @@ io가 방화벽 쌍을 거치는 것은 차량이 보내는 통신(바깥 VIP `1
 | 파일 | 내용 |
 | --- | --- |
 | `/etc/netplan/60-io-internal-route.yaml` | `enp0s31f6`의 위 경로 표(기본 경로 포함)와 `nameservers` |
-| NetworkManager `rapa_classroom-5` | `ipv4.route-metric 600`, `ipv4.ignore-auto-dns yes`, `802-11-wireless.powersave 2` |
+| NetworkManager `rapa_classroom-5` | `ipv4.route-metric 600`, `ipv4.ignore-auto-dns yes`, `ipv4.dns "8.8.8.8 1.1.1.1"`, `802-11-wireless.powersave 2` |
 | `/etc/modprobe.d/rtw88-no-lps.conf` | `options rtw88_core disable_lps_deep=y`. 예비 와이파이가 절전에서 안 깨어나는 것을 막음 |
 | `/etc/hosts` | `10.10.20.101 grafana.orbit-labs.space` |
 
@@ -110,9 +110,14 @@ Tailscale로 io에 붙어 있으면 기본 경로가 바뀔 때 접속이 끊길
 ```bash
 sudo netplan generate
 sudo netplan try                 # 다른 창에서 아래 확인 후 Enter. 못 하면 120초 뒤 되돌아감
-sudo nmcli connection modify rapa_classroom-5 ipv4.route-metric 600 ipv4.ignore-auto-dns yes
+sudo nmcli connection modify rapa_classroom-5 ipv4.route-metric 600 ipv4.ignore-auto-dns yes \
+  ipv4.dns "8.8.8.8 1.1.1.1" 802-11-wireless.powersave 2
 sudo nmcli connection up rapa_classroom-5
+echo 'options rtw88_core disable_lps_deep=y' | sudo tee /etc/modprobe.d/rtw88-no-lps.conf
+grep -q 'grafana.orbit-labs.space' /etc/hosts || echo '10.10.20.101 grafana.orbit-labs.space' | sudo tee -a /etc/hosts
 ```
+
+`rtw88-no-lps.conf`는 모듈을 다시 올릴 때 적용되므로 io를 재부팅한 뒤 `cat /sys/module/rtw88_core/parameters/disable_lps_deep`이 `Y`인지 본다.
 
 ### 확인
 
