@@ -15,7 +15,7 @@ EnvironmentFile={{ hvault_snapshot_aws_env }}
 EnvironmentFile={{ hvault_snapshot_approle_env }}
 ExecStart={{ hvault_snapshot_bin }}
 # 스냅샷과 임시 파일만 쓴다
-ReadWritePaths={{ hvault_snapshot_work_dir }}
+ReadWritePaths={{ hvault_snapshot_work_dir }} -{{ hvault_snapshot_metric_dir }}
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true

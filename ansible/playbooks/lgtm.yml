@@ -2,7 +2,7 @@
 # 문서: docs/lgtm.md
 #   먼저: ansible-playbook playbooks/efk.yml -K          (Elasticsearch 조회 계정 grafana_viewer)
 #         ansible-playbook playbooks/fluent-bit.yml -K   (metric의 /etc/fluent-bit/efk-ca.crt)
-# 방화벽: 3000은 astra·rp-core, 9090·9093은 astra에서만, 9100은 metric에서만 (roles/lgtm/defaults의 lgtm_fw_allow, 체인 ORBIT-METRICS. fw 쌍은 fw role의 nftables)
+# 방화벽: 3000은 astra·rp-core, 9090은 astra·클러스터 VM, 9093은 astra·io에서만, 9100은 metric에서만 (roles/lgtm/defaults의 lgtm_fw_allow, 체인 ORBIT-METRICS. fw 쌍은 fw role의 nftables)
 # 비밀번호는 Vault에 있음. 없는 키는 처음 실행할 때 만들어 저장
 #   secret/orbit/infra/lgtm: Grafana 관리자 (grafana_admin_password)
 #   secret/orbit/infra/efk:  Elasticsearch 조회 계정 (grafana_viewer_password, 읽기만)

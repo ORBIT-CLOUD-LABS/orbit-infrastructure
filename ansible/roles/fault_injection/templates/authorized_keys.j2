@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+# io가 장애 스크립트만 부르는 키. restrict로 포트·에이전트 전달·pty·~/.ssh/rc를 끄고, command=로 보낸 명령 대신 스크립트를 실행함
+# 보낸 명령은 스크립트가 SSH_ORIGINAL_COMMAND로 받아 목록과 대조함. 끝의 이름은 기록의 caller (docs/fault-injection.md)
+{% for c in fault_injection_callers %}
+restrict,from="{{ fault_injection_caller_ip }}",command="{{ fault_injection_script }} {{ c.name }}" {{ c.key }}
+{% endfor %}

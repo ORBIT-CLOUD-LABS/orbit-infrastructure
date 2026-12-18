@@ -1,0 +1,13 @@
+# 장애 스크립트가 붙는 쪽(물리 호스트, VM). astra 쪽은 tasks_from: astra.yml (playbooks/fault-injection.yml)
+
+# 클러스터 VM을 qemu+ssh://orbit-fault@<호스트>/system으로 끄고 켜고 NIC를 끊음
+# libvirt 그룹은 이 호스트의 VM 전부를 다룰 수 있어 root에 가까운 권한. 대상은 스크립트가 제한함
+- name: 물리 호스트 libvirt 접속 계정
+  ansible.builtin.include_tasks: remote_account.yml
+  vars:
+    fault_injection_account_groups: [libvirt]
+  when: inventory_hostname in fault_injection_libvirt_hosts
+
+- name: VM 서비스 계정과 sudoers
+  ansible.builtin.include_tasks: vm.yml
+  when: fault_injection_services | length > 0

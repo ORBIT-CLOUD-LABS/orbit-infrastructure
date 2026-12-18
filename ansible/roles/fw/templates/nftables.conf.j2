@@ -93,6 +93,9 @@ table inet orbit_fw {
 		# Tailscale 접속 → 관제 화면 입구
 		ip saddr {{ fw_tailscale_src }} ip daddr {{ fw_rp_int_vip }} tcp dport 443 accept
 
+		# io → 관제 화면 입구. Grafana로 Prometheus를 조회함 (orbit-loadtest). rp-core가 io는 grafana만 받음
+		ip saddr {{ io_ip }} ip daddr {{ fw_rp_int_vip }} tcp dport 443 accept
+
 		# astra·Tailscale 접속(astra 바깥 주소로 보임) → 서비스 입구. ota·cdn은 지금 내부에서만 씀 (DNS가 vip-rp-svc를 바로 가리킴)
 		# io는 여기로 들어오지 않고 바깥 VIP(DNAT, 위 규칙)로만 들어옴. 실제 차량과 같이 fw의 주소 변환·연결 추적을 거치게 함
 		ip saddr {{ fw_tailscale_src }} ip daddr {{ fw_rp_svc_vip }} tcp dport 443 accept
@@ -104,6 +107,9 @@ table inet orbit_fw {
 		ip saddr @cluster_nets ip daddr {{ fw_vault_ip }} tcp dport {{ hvault_port }} accept
 		ip saddr {{ fw_vault_ip }} ip daddr @cluster_nets tcp dport 6443 accept
 
+		# io 실행 서버 → Vault (AppRole loadtest-runserver로 펌웨어 서명, orbit-loadtest). io는 Vault를 fw 바깥 VIP로 보냄 (docs/network.md)
+		ip saddr {{ io_ip }} ip daddr {{ fw_vault_ip }} tcp dport {{ hvault_port }} accept
+
 		# nginx 쌍 → 클러스터 입구 VIP (rp-ota는 OTA, rp-cdn은 CDN 클러스터만), rp-core → Hubble UI
 		ip saddr @rp_ota ip daddr @ota_ingress tcp dport { {{ fw_cluster_ingress_ports | join(', ') }} } accept
 		ip saddr @rp_cdn ip daddr @cdn_ingress tcp dport { {{ fw_cluster_ingress_ports | join(', ') }} } accept
@@ -111,6 +117,10 @@ table inet orbit_fw {
 
 		# metric → io node-exporter (부하 발생기 지표)
 		ip saddr {{ fw_metric_ip }} ip daddr {{ io_ip }} tcp dport {{ fw_metric_scrape_port }} accept
+		# io → metric Alertmanager (부하 시험 알림 경로 감시가 Watchdog을 읽음)
+		ip saddr {{ io_ip }} ip daddr {{ fw_metric_ip }} tcp dport {{ fw_metric_alertmanager_port }} accept
+		# io → log Elasticsearch (분석 조회 래퍼가 읽기 전용 계정으로 검색. docs/query-access.md)
+		ip saddr {{ io_ip }} ip daddr {{ fw_log_ip }} tcp dport {{ fw_log_es_port }} accept
 
 		# Cluster Mesh (클러스터 구역 사이)
 		ip saddr @cluster_nets ip daddr @cluster_nets tcp dport { {{ fw_mesh_tcp_ports | join(', ') }} } accept

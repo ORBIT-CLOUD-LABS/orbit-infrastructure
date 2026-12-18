@@ -1,0 +1,241 @@
+rule_files:
+- ../files/rules/orbit-pods.yml
+evaluation_interval: 5s
+tests:
+- interval: 5s
+  input_series:
+  - series: kube_deployment_status_replicas_ready{cluster="cdn-main",namespace="cdn",deployment="edge-seoul"}
+    values: 0+0x8
+  - series: kube_deployment_spec_replicas{cluster="cdn-main",namespace="cdn",deployment="edge-seoul"}
+    values: 0+0x8
+  - series: kube_deployment_status_replicas_ready{cluster="cdn-main",namespace="cdn",deployment="orbit-visualization"}
+    values: 0+0x8
+  - series: kube_deployment_status_replicas_ready{cluster="cdn-main",namespace="cdn",deployment="edge-busan"}
+    values: 1+0x8
+  alert_rule_test:
+  - eval_time: 25s
+    alertname: OrbitServicePodsZero
+    exp_alerts: []
+  - eval_time: 30s
+    alertname: OrbitServicePodsZero
+    exp_alerts:
+    - exp_labels:
+        cluster: cdn-main
+        namespace: cdn
+        deployment: edge-seoul
+        severity: critical
+        team: orbit
+        alert_scope: service
+        target_type: k8s_workload
+        target: cdn-main/cdn/edge-seoul
+      exp_annotations:
+        summary: 서비스 준비 파드 0개 (edge-seoul)
+        description: 클러스터 cdn-main, namespace cdn, edge-seoul. Ready 파드가 0개입니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+- interval: 5s
+  input_series:
+  - series: kube_deployment_status_replicas_available{cluster="cdn-main",namespace="cdn",deployment="edge-seoul"}
+    values: 1+0x61
+  - series: kube_deployment_spec_replicas{cluster="cdn-main",namespace="cdn",deployment="edge-seoul"}
+    values: 2+0x61
+  alert_rule_test:
+  - eval_time: 4m55s
+    alertname: OrbitDeploymentReplicasLow
+    exp_alerts: []
+  - eval_time: 5m
+    alertname: OrbitDeploymentReplicasLow
+    exp_alerts:
+    - exp_labels:
+        cluster: cdn-main
+        namespace: cdn
+        deployment: edge-seoul
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: k8s_workload
+        target: cdn-main/cdn/edge-seoul
+      exp_annotations:
+        summary: Deployment 가용 파드 부족 (edge-seoul)
+        description: 클러스터 cdn-main, namespace cdn, edge-seoul. 가용 파드가 원하는 복제본 수보다 적습니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+- interval: 5s
+  input_series:
+  - series: kube_pod_container_status_restarts_total{cluster="cdn-main",namespace="cdn",pod="edge-seoul-abc-xyz",container="edge",uid="uid-test"}
+    values: 0 1 2 3 4
+  alert_rule_test:
+  - eval_time: 10s
+    alertname: OrbitPodRestartsHigh
+    exp_alerts: []
+  - eval_time: 20s
+    alertname: OrbitPodRestartsHigh
+    exp_alerts:
+    - exp_labels:
+        cluster: cdn-main
+        namespace: cdn
+        pod: edge-seoul-abc-xyz
+        container: edge
+        uid: uid-test
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: k8s_container
+        target: cdn-main/cdn/edge-seoul-abc-xyz/edge
+      exp_annotations:
+        summary: 컨테이너 재시작 반복 (edge-seoul-abc-xyz/edge)
+        description: 클러스터 cdn-main, namespace cdn, edge-seoul-abc-xyz/edge. 최근 10분 재시작 증가량이 3 이상입니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+- interval: 5s
+  input_series:
+  - series: kube_pod_container_status_restarts_total{cluster="cdn-main",namespace="cdn",pod="edge-seoul-abc-xyz",container="edge",uid="uid-test"}
+    values: 0 0 1 1
+  - series: kube_pod_container_status_last_terminated_reason{cluster="cdn-main",namespace="cdn",pod="edge-seoul-abc-xyz",container="edge",uid="uid-test",reason="OOMKilled"}
+    values: 1+0x3
+  - series: kube_pod_container_status_last_terminated_reason{cluster="cdn-main",namespace="cdn",pod="edge-seoul-abc-xyz",container="edge",uid="uid-test",reason="Error"}
+    values: 0+0x3
+  alert_rule_test:
+  - eval_time: 5s
+    alertname: OrbitPodOOMKilled
+    exp_alerts: []
+  - eval_time: 10s
+    alertname: OrbitPodOOMKilled
+    exp_alerts:
+    - exp_labels:
+        cluster: cdn-main
+        namespace: cdn
+        pod: edge-seoul-abc-xyz
+        container: edge
+        uid: uid-test
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: k8s_container
+        target: cdn-main/cdn/edge-seoul-abc-xyz/edge
+      exp_annotations:
+        summary: 컨테이너 메모리 부족 종료 (edge-seoul-abc-xyz/edge)
+        description: 클러스터 cdn-main, namespace cdn, edge-seoul-abc-xyz/edge. 마지막 종료 이유가 OOMKilled이며 최근 2분 내 재시작이 감지됐습니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+- interval: 5s
+  input_series:
+  - series: container_memory_working_set_bytes{cluster="cdn-main",namespace="cdn",pod="edge-seoul-abc-xyz",container="edge"}
+    values: 91+0x25
+  - series: container_memory_working_set_bytes{cluster="cdn-main",namespace="cdn",pod="edge-seoul-abc-xyz",container="no-limit"}
+    values: 200+0x25
+  - series: kube_pod_container_resource_limits{cluster="cdn-main",namespace="cdn",pod="edge-seoul-abc-xyz",container="edge",resource="memory",unit="byte"}
+    values: 100+0x25
+  - series: kube_pod_container_resource_limits{cluster="cdn-main",namespace="cdn",pod="edge-seoul-abc-xyz",container="no-limit",resource="memory",unit="byte"}
+    values: 0+0x25
+  alert_rule_test:
+  - eval_time: 1m55s
+    alertname: OrbitPodMemoryLimitHigh
+    exp_alerts: []
+  - eval_time: 2m
+    alertname: OrbitPodMemoryLimitHigh
+    exp_alerts:
+    - exp_labels:
+        cluster: cdn-main
+        namespace: cdn
+        pod: edge-seoul-abc-xyz
+        container: edge
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: k8s_container
+        target: cdn-main/cdn/edge-seoul-abc-xyz/edge
+      exp_annotations:
+        summary: 컨테이너 메모리 한도 근접 (edge-seoul-abc-xyz/edge)
+        description: 클러스터 cdn-main, namespace cdn, edge-seoul-abc-xyz/edge. 메모리 working set이 한도의 90%를 초과했습니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+- interval: 5s
+  input_series:
+  - series: container_cpu_cfs_throttled_periods_total{cluster="cdn-main",namespace="cdn",pod="edge-seoul-abc-xyz",container="edge"}
+    values: 0+3x65
+  - series: container_cpu_cfs_periods_total{cluster="cdn-main",namespace="cdn",pod="edge-seoul-abc-xyz",container="edge"}
+    values: 0+10x65
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: OrbitPodCPUThrottlingHigh
+    exp_alerts: []
+  - eval_time: 5m5s
+    alertname: OrbitPodCPUThrottlingHigh
+    exp_alerts:
+    - exp_labels:
+        cluster: cdn-main
+        namespace: cdn
+        pod: edge-seoul-abc-xyz
+        container: edge
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: k8s_container
+        target: cdn-main/cdn/edge-seoul-abc-xyz/edge
+      exp_annotations:
+        summary: 컨테이너 CPU 쓰로틀링 (edge-seoul-abc-xyz/edge)
+        description: 클러스터 cdn-main, namespace cdn, edge-seoul-abc-xyz/edge. 최근 5분 제한 주기 비율이 25%를 초과했습니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+- interval: 5s
+  input_series:
+  - series: kube_horizontalpodautoscaler_status_current_replicas{cluster="cdn-sub",namespace="cdn",horizontalpodautoscaler="edge-seoul"}
+    values: 3+0x61
+  - series: kube_horizontalpodautoscaler_spec_max_replicas{cluster="cdn-sub",namespace="cdn",horizontalpodautoscaler="edge-seoul"}
+    values: 3+0x61
+  alert_rule_test:
+  - eval_time: 4m55s
+    alertname: OrbitHPAMaxed
+    exp_alerts: []
+  - eval_time: 5m
+    alertname: OrbitHPAMaxed
+    exp_alerts:
+    - exp_labels:
+        cluster: cdn-sub
+        namespace: cdn
+        horizontalpodautoscaler: edge-seoul
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: k8s_hpa
+        target: cdn-sub/cdn/edge-seoul
+      exp_annotations:
+        summary: HPA 최대 복제본 도달 (edge-seoul)
+        description: 클러스터 cdn-sub, namespace cdn, edge-seoul. 현재 복제본 수가 HPA 최대치입니다. https://grafana.orbit-labs.space/d/orbit-service-pods
+- interval: 5s
+  input_series:
+  - series: argocd_app_info{cluster="cdn-main",namespace="argocd",dest_namespace="cdn",name="cdn-main",health_status="Degraded",sync_status="Synced"}
+    values: 1+0x61
+  alert_rule_test:
+  - eval_time: 4m55s
+    alertname: OrbitArgoAppDegraded
+    exp_alerts: []
+  - eval_time: 5m
+    alertname: OrbitArgoAppDegraded
+    exp_alerts:
+    - exp_labels:
+        cluster: cdn-main
+        namespace: argocd
+        dest_namespace: cdn
+        name: cdn-main
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: argocd_app
+        target: cdn-main/argocd/cdn-main
+      exp_annotations:
+        summary: Argo CD Degraded (cdn-main)
+        description: 클러스터 cdn-main, namespace argocd, cdn-main. 대상 namespace=cdn. https://grafana.orbit-labs.space/d/orbit-service-pods
+- interval: 5s
+  input_series:
+  - series: argocd_app_info{cluster="cdn-main",namespace="argocd",dest_namespace="cdn",name="cdn-main",health_status="Healthy",sync_status="OutOfSync"}
+    values: 1+0x181
+  alert_rule_test:
+  - eval_time: 14m55s
+    alertname: OrbitArgoAppOutOfSync
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: OrbitArgoAppOutOfSync
+    exp_alerts:
+    - exp_labels:
+        cluster: cdn-main
+        namespace: argocd
+        dest_namespace: cdn
+        name: cdn-main
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: argocd_app
+        target: cdn-main/argocd/cdn-main
+      exp_annotations:
+        summary: Argo CD OutOfSync (cdn-main)
+        description: 클러스터 cdn-main, namespace argocd, cdn-main. 대상 namespace=cdn. https://grafana.orbit-labs.space/d/orbit-service-pods

@@ -26,11 +26,16 @@
     lgtm_fw_jump: >-
       -A INPUT -p tcp -m multiport --dports {{ lgtm_fw_allow | map(attribute='port') | map('int') | sort | join(',') }} -j {{ lgtm_fw_chain_name }}
   vars:
-    # (포트, 호스트) 쌍마다 "-s <obs_src_ip>/32 --dport <포트>" 허용 규칙 하나
-    lgtm_fw_pairs: "{{ lgtm_fw_allow | subelements('hosts') }}"   # noqa: jinja[invalid]
+    # (포트, 출발지) 쌍마다 "-s <주소>/32 --dport <포트>" 허용 규칙 하나
+    # hosts는 인벤토리 호스트(주소는 obs_src_ip), ips는 인벤토리 밖 주소. 둘 중 하나만 써도 됨
+    lgtm_fw_host_pairs: "{{ lgtm_fw_allow | subelements('hosts', skip_missing=true) }}"   # noqa: jinja[invalid]
+    lgtm_fw_ip_pairs: "{{ lgtm_fw_allow | subelements('ips', skip_missing=true) }}"   # noqa: jinja[invalid]
+    lgtm_fw_srcs: >-   # noqa: jinja[invalid]
+      {{ (lgtm_fw_host_pairs | map('last') | map('extract', hostvars, 'obs_src_ip') | list)
+         + (lgtm_fw_ip_pairs | map('last') | list) }}
     lgtm_fw_accept: >-   # noqa: jinja[invalid]
-      {{ lgtm_fw_pairs | map('last') | map('extract', hostvars, 'obs_src_ip')
-         | zip(lgtm_fw_pairs | map('first') | map(attribute='port'))
+      {{ lgtm_fw_srcs
+         | zip((lgtm_fw_host_pairs + lgtm_fw_ip_pairs) | map('first') | map(attribute='port'))
          | map('join', '/32 -p tcp -m tcp --dport ')
          | map('regex_replace', '^', '-A ' ~ lgtm_fw_chain_name ~ ' -s ')
          | map('regex_replace', '$', ' -j ACCEPT')

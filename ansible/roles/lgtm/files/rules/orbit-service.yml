@@ -1,0 +1,123 @@
+groups:
+- name: orbit-service
+  rules:
+  - alert: OrbitServer5xxWarning
+    expr: >
+      sum by (cluster) (rate(http_server_requests_seconds_count{job="orbit-server",cluster!="",uri!~"/actuator.*",status=~"5.."}[1m]))
+
+      / (sum by (cluster) (rate(http_server_requests_seconds_count{job="orbit-server",cluster!="",uri!~"/actuator.*"}[1m])) > 0) > 0.01
+    for: 2m
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: orbit_server
+      target: '{{ $labels.cluster }}'
+    annotations:
+      summary: orbit-server 5xx 비율 초과
+      description: 클러스터 {{ $labels.cluster }}의 5xx 비율이 2분 동안 1%를 초과했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+  - alert: OrbitServer5xxCritical
+    expr: >
+      sum by (cluster) (rate(http_server_requests_seconds_count{job="orbit-server",cluster!="",uri!~"/actuator.*",status=~"5.."}[1m]))
+
+      / (sum by (cluster) (rate(http_server_requests_seconds_count{job="orbit-server",cluster!="",uri!~"/actuator.*"}[1m])) > 0) > 0.05
+    for: 2m
+    labels:
+      severity: critical
+      team: orbit
+      alert_scope: service
+      target_type: orbit_server
+      target: '{{ $labels.cluster }}'
+    annotations:
+      summary: orbit-server 5xx 비율 초과
+      description: 클러스터 {{ $labels.cluster }}의 5xx 비율이 2분 동안 5%를 초과했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+  - alert: OrbitServerCheckInSlow
+    expr: >
+      histogram_quantile(0.95, sum by (cluster, le) (rate(http_server_requests_seconds_bucket{job="orbit-server",cluster!="",uri="/api/v1/vehicles/{vehicleId}/check-in"}[1m]))) > 1
+    for: 5m
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: orbit_check_in
+      target: '{{ $labels.cluster }}'
+    annotations:
+      summary: 체크인 응답 지연
+      description: 클러스터 {{ $labels.cluster }}의 체크인 응답 지표가 5분 동안 1초를 초과했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+  - alert: OrbitDBConnectionsPending
+    expr: >
+      sum by (cluster) (hikaricp_connections_pending{job="orbit-server",cluster!=""}) > 0
+    for: 1m
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: orbit_db_pool
+      target: '{{ $labels.cluster }}'
+    annotations:
+      summary: DB 연결 대기
+      description: 클러스터 {{ $labels.cluster }}에서 DB 연결 요청이 1분 동안 대기 중입니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+  - alert: OrbitDBConnectionsTimeout
+    expr: >
+      sum by (cluster) (increase(hikaricp_connections_timeout_total{job="orbit-server",cluster!=""}[1m])) >= 1
+    labels:
+      severity: critical
+      team: orbit
+      alert_scope: service
+      target_type: orbit_db_pool
+      target: '{{ $labels.cluster }}'
+    annotations:
+      summary: DB 연결 타임아웃
+      description: 클러스터 {{ $labels.cluster }}에서 최근 1분 DB 연결 타임아웃이 발생했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+  - alert: OrbitServerErrorLogsHigh
+    expr: >
+      sum by (cluster) (increase(logback_events_total{job="orbit-server",cluster!="",level="error"}[5m])) > 10
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: orbit_server_logs
+      target: '{{ $labels.cluster }}'
+    annotations:
+      summary: 서버 ERROR 로그 증가
+      description: 클러스터 {{ $labels.cluster }}에서 최근 5분 ERROR 로그가 10건을 초과했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+  - alert: OrbitTraefik5xxHigh
+    expr: >
+      sum by (cluster) (rate(traefik_entrypoint_requests_total{entrypoint="web",cluster!="",code=~"5.."}[1m]))
+
+      / (sum by (cluster) (rate(traefik_entrypoint_requests_total{entrypoint="web",cluster!=""}[1m])) > 0) > 0.01
+    for: 2m
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: traefik_entrypoint
+      target: '{{ $labels.cluster }}'
+    annotations:
+      summary: Traefik 입구 5xx 비율 초과
+      description: 클러스터 {{ $labels.cluster }}의 web 입구 5xx 비율이 2분 동안 1%를 초과했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+  - alert: OrbitVaultSnapshotStale
+    expr: >
+      time() - (max by (host) (vault_snapshot_last_success_timestamp_seconds{job="node",host="vault"}) > 0) > 93600
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: vault_snapshot
+      target: '{{ $labels.host }}'
+    annotations:
+      summary: Vault 스냅숏 마지막 성공 지연
+      description: 호스트 {{ $labels.host }}에서 마지막으로 확인된 스냅숏 성공 이후 26시간이 지났습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+  - alert: OrbitFirmwareBucketListFailed
+    expr: >
+      max by (bucket) (orbit_s3_list_success{job="node",bucket="orbit-firmware-origin-prod"}) == 0
+    for: 5m
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: s3_bucket
+      target: '{{ $labels.bucket }}'
+    annotations:
+      summary: 펌웨어 버킷 조회 실패
+      description: 버킷 {{ $labels.bucket }}의 목록 조회가 5분 동안 실패 상태입니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1

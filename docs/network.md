@@ -32,6 +32,7 @@
 - VM은 호스트의 `br0`에 붙어 자기 구역 주소를 쓴다. 호스트는 그 구역 주소를 갖지 않는다.
 - 관측 구역으로 가는 수집은 방화벽을 거치지 않는다. 부하 시험이나 방화벽 장애 때도 수집이 끊기지 않게 하려는 것이다.
 - astra는 구역 VM에게 바깥 구역 주소 `10.10.10.200`으로 보인다(관리·관측 구역 제외).
+- io는 Ansible이 관리하지 않는다. 유선 경로는 io의 netplan에 손으로 둔다: `10.10.0.0/16`은 astra `10.10.10.200`으로, metric `10.10.30.2/32`, log `10.10.30.1/32`, Vault `10.10.0.1/32`만 방화벽 바깥 VIP `10.10.10.254`로 ([lgtm.md](lgtm.md#수집-대상), [query-access.md](query-access.md#경로-io--elasticsearch), [vault.md](vault.md#부하-시험-실행-서버-approle)). 이 VM들은 io로 가는 응답을 방화벽으로 보내므로(metric·log는 손으로 둔 `/32` 경로, Vault는 기본 경로), io가 astra로 바로 보내면 방화벽이 처음 보는 응답을 버린다.
 
 ## astra NAT (gateway role)
 

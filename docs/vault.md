@@ -79,6 +79,76 @@ vault write -field=signature transit/sign/firmware-signing input=<base64 서명 
 vault read -format=json transit/keys/firmware-signing | jq -r '.data.keys["1"].public_key'
 ```
 
+### 부하 시험 실행 서버 AppRole
+
+io의 부하 시험 실행 서버(orbit-loadtest)가 사람 로그인 없이 회차마다 펌웨어에 서명하려고 AppRole `loadtest-runserver`로 로그인한다(#259).
+
+| 항목 | 값 |
+| --- | --- |
+| 정책 | `firmware-sign` 하나 (서명과 공개 키 조회만). `secret/` 등 다른 경로는 거부 |
+| 토큰 | 15분, 갱신 포함 최대 1시간 (`hvault_loadtest_token_*`) |
+| 출발지 | 로그인(`secret_id_bound_cidrs`)과 토큰 사용(`token_bound_cidrs`) 모두 io `10.10.10.207`만 |
+| secret id | 발급 뒤 12일(`hvault_loadtest_secret_id_ttl`). 반납(12/28)까지만 쓴다 |
+| 경로 | io → fw 바깥 VIP → Vault `8200` ([네트워크](network.md)) |
+
+역할은 `playbooks/vault.yml`(관리자 토큰)이 만들지만 secret id는 발급하지 않는다. io가 인벤토리 밖이라 넣을 곳이 없기 때문이다. 관리자(`vault-admin`)가 발급하고, io에 넣는 사람(관리자가 아니어도 됨)에게 넘긴다. 값은 Git·이슈·채팅·공유 폴더에 남기지 않는다.
+
+1. 관리자가 발급한다. secret id는 원문 대신 응답 래핑(wrapping token)으로 넘긴다. wrapping token은 1시간 안에 한 번만 풀 수 있어서, 메신저에 남아도 원문이 드러나지 않고, 누가 먼저 풀었다면 받는 사람이 풀 때 실패해 알 수 있다. role id는 비밀값이 아니다.
+
+   ```bash
+   # 관리자 로그인 상태
+   vault read -field=role_id auth/approle/role/loadtest-runserver/role-id
+   vault write -f -wrap-ttl=1h -field=wrapping_token auth/approle/role/loadtest-runserver/secret-id   # hvs.로 시작
+   ```
+
+2. 받은 사람이 Mac에서 터미널 두 개로 넣는다. secret id를 클립보드에 넣은 뒤 다른 것을 복사하면 덮어써지므로, 설치 스크립트가 secret id를 물을 때까지 먼저 띄워 두고 그때 푼다. `~/.orbit/vault-ca.crt`가 있어야 io에 Vault CA가 올라간다.
+
+   ```bash
+   # 창 A (orbit-loadtest). "Vault AppRole secret id"를 물으면 그대로 둠
+   ./deploy/io/install.sh <io> --ask-optional --vault-role-id <role id>
+
+   # 창 B. read에서 wrapping token을 붙여 넣음 (한 번만 실행. 다시 실행하면 이미 풀린 토큰이라 실패하고 클립보드가 비워짐)
+   export VAULT_ADDR=https://vault.orbit-labs.space:8200 VAULT_CACERT=~/.orbit/vault-ca.crt
+   read -rs WRAP && VAULT_TOKEN=$WRAP vault unwrap -field=secret_id | pbcopy; unset WRAP; echo "끝"
+
+   # 창 A에서 Cmd+V, Enter. 끝나면 클립보드 비우기
+   pbcopy </dev/null
+   ```
+
+io에는 `/etc/orbit-loadtest/vault-secret-id`(root `0600`)와 실행 서버의 `-vault-role-id`로 들어간다. `install.sh <io> status`의 `Vault AppRole 로그인` 점검이 `[ok]`이면 된다.
+
+설치 스크립트는 값이 이미 있는 자격증명은 묻지 않고 덮어쓰지 않는다. secret id를 바꿀 때(만료, 재발급, `[다름] … HTTP 400`)는 io에서 파일 내용을 먼저 비운 뒤 위 2를 다시 한다. 파일 권한은 그대로 둔다.
+
+```bash
+sudo truncate -s 0 /etc/orbit-loadtest/vault-secret-id
+```
+
+role id는 실행 서버 설정에 이미 있으면 바꾸지 않는다(`/etc/orbit-loadtest/runserver.env`의 `-vault-role-id`). 역할을 지우고 다시 만들어 role id가 바뀌었을 때만 그 파일을 고친다.
+
+확인 (io에서 root로. 토큰은 변수에만 둔다):
+
+```bash
+CA=/etc/orbit-loadtest/vault-ca.crt; V=https://vault.orbit-labs.space:8200/v1
+T=$(printf '{"role_id":"%s","secret_id":"%s"}' "<role id>" "$(cat /etc/orbit-loadtest/vault-secret-id)" |
+  curl -s --cacert $CA -X POST --data-binary @- $V/auth/approle/login |
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["auth"]["client_token"])')
+curl -s -o /dev/null -w 'sign %{http_code}\n' --cacert $CA -H "X-Vault-Token: $T" -X POST -d '{"input":"aGVsbG8="}' $V/transit/sign/firmware-signing   # 200
+curl -s -o /dev/null -w 'kv   %{http_code}\n' --cacert $CA -H "X-Vault-Token: $T" $V/secret/data/orbit/infra/oauth2-proxy                         # 403
+unset T
+```
+
+io가 아닌 곳에서 같은 role id·secret id로 로그인하면 거부된다(`secret_id_bound_cidrs`).
+
+다시 발급·폐기:
+
+- secret id가 만료됐거나 새어 나갔으면 기존 것을 지우고 위 발급을 다시 한다. 지울 때는 accessor로 지운다.
+  ```bash
+  vault list auth/approle/role/loadtest-runserver/secret-id    # accessor 목록
+  vault write auth/approle/role/loadtest-runserver/secret-id-accessor/destroy secret_id_accessor=<accessor>
+  ```
+  그 secret id로 받은 토큰은 지우지 않아도 최대 1시간 안에 끝난다.
+- 반납(12/28) 때는 secret id를 모두 지우고 `vault delete auth/approle/role/loadtest-runserver`로 역할을 지운다. 역할을 지운 뒤 `playbooks/vault.yml`을 다시 실행하면 역할이 다시 생기므로, 같은 때 `group_vars/all/hashicorp-vault.yml`의 `hvault_loadtest_*`와 `roles/vault/tasks/configure.yml`의 `loadtest_role`, fw의 io → Vault 규칙도 지운다. io의 `/etc/orbit-loadtest/vault-secret-id`도 지운다.
+
 ### ESO 자기 토큰 권한
 
 `eso` 역할은 `token_no_default_policy: true`이므로 기본 정책의 자기 토큰 권한도 받지 않는다. `eso-orbit`에는 비밀값 읽기 외에 `auth/token/lookup-self`의 `read`와 `auth/token/revoke-self`의 `update`를 명시한다. ESO의 로그인 후 토큰 확인과 사용한 토큰 정리에 필요하다. 다른 토큰 조회·폐기나 비밀값 읽기 범위를 추가하지 않는다.
@@ -532,13 +602,16 @@ unset VAULT_TOKEN
 
 #### 모니터링 지표
 
-node-exporter textfile collector 경로(`/var/lib/node_exporter/textfile_collector`)가 존재하면 실행 결과를 아래 지표로 기록한다.
+스냅숏 서비스는 node-exporter의 textfile 디렉터리(`/var/lib/prometheus/node-exporter`)에 실행 결과를 기록한다. Ansible의 `hvault_snapshot_metric_dir` 값은 exporter가 실제로 읽는 경로와 같아야 한다.
 
-```text
-vault_snapshot_success 1
-vault_snapshot_last_run_timestamp_seconds <epoch>
-vault_snapshot_size_bytes <bytes>
-```
+| 파일 | 지표 | 의미 |
+| --- | --- | --- |
+| `vault_snapshot.prom` | `vault_snapshot_success` | 마지막 실행의 성공 여부(성공 1, 실패 0) |
+| `vault_snapshot.prom` | `vault_snapshot_last_run_timestamp_seconds` | 마지막 실행 결과를 기록한 Unix 시각 |
+| `vault_snapshot.prom` | `vault_snapshot_size_bytes` | 해당 실행이 기록한 스냅숏 크기 |
+| `vault_snapshot_last_success.prom` | `vault_snapshot_last_success_timestamp_seconds` | S3 업로드와 원격 객체 크기 검증이 끝난 마지막 성공 시각 |
+
+마지막 성공 시각은 실패한 백업 이후에도 이전 값을 유지한다. 이 지표는 새 스크립트의 첫 성공 검증이 끝난 뒤부터 수집된다. 서비스 알림 규칙은 마지막 성공 시각에서 26시간이 지나면 경고한다.
 
 ### 수동 스냅샷
 
