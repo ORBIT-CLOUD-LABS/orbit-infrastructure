@@ -54,6 +54,16 @@ test('Edge 배정 품질: 서울에 있는데 부산으로 배정되면 불일�
   assert.equal(e.ageBuckets.find(b => b.label === '15–60분').mis, 1);
 });
 
+test('Edge 배정 품질: 경도가 빈 상태 레코드가 있어도 멈추지 않고 건너뛴다', () => {
+  const status = A.normalize([
+    { record_type: 'vehicle_status', external_id: 'a', latitude: '37.56', longitude: '', assigned_edge_id: 'edge-seoul', downloaded_edge_id: 'edge-seoul', campaign_id: '1', result: 'SUCCEEDED', finished_at: '2026-12-07 01:00:00', updated_at: '2026-12-07 01:00:00' },
+    { record_type: 'vehicle_status', external_id: 'b', latitude: '35.18', longitude: '129.07', assigned_edge_id: 'edge-busan', downloaded_edge_id: 'edge-busan', campaign_id: '1', result: 'SUCCEEDED', finished_at: '2026-12-07 01:00:00', updated_at: '2026-12-07 01:00:00' },
+  ]).status;
+  const e = A.edgeQuality(status);
+  assert.equal(e.n, 1);
+  assert.equal(e.dist.reduce((s, b) => s + b.n, 0), 1);
+});
+
 test('보고 지연: 대기 시간보다 늦게 온 실패 보고 비율을 결과별로 나눈다', () => {
   const d = A.normalize([
     ev('a', '1', 'SUCCEEDED', '2026-12-07 01:00:00', '2026-12-07 01:00:30', { id: 1 }),

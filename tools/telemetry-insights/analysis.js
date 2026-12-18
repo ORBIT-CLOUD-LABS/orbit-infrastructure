@@ -189,7 +189,7 @@ function edgeQuality(status, edges = EDGES_DEFAULT) {
     .map(b => ({ ...b, n: 0, f: 0 }));
   const seen2 = new Set();
   for (const s of status) {
-    if (!s.result || !s.downloaded || !byId[s.downloaded] || isNaN(s.lat)) continue;
+    if (!s.result || !s.downloaded || !byId[s.downloaded] || isNaN(s.lat) || isNaN(s.lon)) continue;
     const k = [s.vid, s.cid, s.fin].join('|');
     if (seen2.has(k)) continue;
     seen2.add(k);
