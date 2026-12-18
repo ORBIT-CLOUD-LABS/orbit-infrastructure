@@ -1,0 +1,23 @@
+apiVersion: 1
+contactPoints:
+{% for severity, field in [
+  ('critical', lgtm_discord_critical_webhook_field),
+  ('warning', lgtm_discord_warning_webhook_field)
+] %}
+  - orgId: 1
+    name: orbit-log-{{ severity }}
+    receivers:
+      - uid: orbit-log-{{ severity }}-discord
+        type: discord
+        disableResolveMessage: false
+        settings:
+          url: {{ lgtm_secrets[field] | to_json }}
+          content: |-
+{% raw %}
+            {{ .Status | toUpper }} {{ .CommonLabels.alertname }}
+            {{ range .Alerts }}
+            {{ .Annotations.summary }}
+            Kibana: {{ .Annotations.kibana_url }}
+            {{ end }}
+{% endraw %}
+{% endfor %}

@@ -212,6 +212,9 @@
         mode: "0644"
       when: not (ansible_check_mode and lgtm_grafana_dirs_missing)
 
+    - name: Grafana 로그 알림 provisioning
+      ansible.builtin.include_tasks: grafana-log-alerting.yml
+
     - name: Grafana 켜기
       ansible.builtin.systemd_service:
         name: grafana-server
