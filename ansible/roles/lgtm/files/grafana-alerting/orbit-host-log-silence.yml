@@ -1,0 +1,1508 @@
+---
+apiVersion: 1
+groups:
+- orgId: 1
+  name: orbit-host-log-silence
+  folder: ORBIT 로그 알림
+  interval: 1m
+  rules:
+  - uid: orbit-log-silent-astra
+    title: 호스트 로그 미수집 (astra)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"astra"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: astra에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: astra의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22astra%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: astra
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-metric
+    title: 호스트 로그 미수집 (metric)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"metric"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: metric에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: metric의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22metric%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: metric
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-vault
+    title: 호스트 로그 미수집 (vault)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"vault"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: vault에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: vault의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22vault%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: vault
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-cdn-main-1
+    title: 호스트 로그 미수집 (cdn-main-1)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"cdn-main-1"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: cdn-main-1에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: cdn-main-1의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22cdn-main-1%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: cdn-main-1
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-cdn-main-2
+    title: 호스트 로그 미수집 (cdn-main-2)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"cdn-main-2"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: cdn-main-2에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: cdn-main-2의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22cdn-main-2%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: cdn-main-2
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-cdn-main-3
+    title: 호스트 로그 미수집 (cdn-main-3)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"cdn-main-3"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: cdn-main-3에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: cdn-main-3의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22cdn-main-3%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: cdn-main-3
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-cdn-sub-1
+    title: 호스트 로그 미수집 (cdn-sub-1)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"cdn-sub-1"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: cdn-sub-1에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: cdn-sub-1의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22cdn-sub-1%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: cdn-sub-1
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-cdn-sub-2
+    title: 호스트 로그 미수집 (cdn-sub-2)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"cdn-sub-2"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: cdn-sub-2에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: cdn-sub-2의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22cdn-sub-2%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: cdn-sub-2
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-cdn-sub-3
+    title: 호스트 로그 미수집 (cdn-sub-3)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"cdn-sub-3"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: cdn-sub-3에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: cdn-sub-3의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22cdn-sub-3%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: cdn-sub-3
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-ota-main-1
+    title: 호스트 로그 미수집 (ota-main-1)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"ota-main-1"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: ota-main-1에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: ota-main-1의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22ota-main-1%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: ota-main-1
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-ota-main-2
+    title: 호스트 로그 미수집 (ota-main-2)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"ota-main-2"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: ota-main-2에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: ota-main-2의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22ota-main-2%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: ota-main-2
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-ota-main-3
+    title: 호스트 로그 미수집 (ota-main-3)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"ota-main-3"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: ota-main-3에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: ota-main-3의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22ota-main-3%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: ota-main-3
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-ota-sub-1
+    title: 호스트 로그 미수집 (ota-sub-1)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"ota-sub-1"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: ota-sub-1에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: ota-sub-1의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22ota-sub-1%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: ota-sub-1
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-ota-sub-2
+    title: 호스트 로그 미수집 (ota-sub-2)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"ota-sub-2"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: ota-sub-2에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: ota-sub-2의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22ota-sub-2%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: ota-sub-2
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s
+  - uid: orbit-log-silent-ota-sub-3
+    title: 호스트 로그 미수집 (ota-sub-3)
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: host.name:"ota-sub-3"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: ota-sub-3에서 최근 10분간 호스트 로그가 수집되지 않았습니다.
+      description: ota-sub-3의 마지막 로그 시각과 로그 수집기 상태를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27host.name%3A%20%22ota-sub-3%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+      host: ota-sub-3
+    isPaused: false
+    for: 0s
+    keepFiringFor: 0s

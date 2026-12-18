@@ -1,0 +1,40 @@
+---
+- name: Grafana 알림 provisioning 경로 확인
+  ansible.builtin.stat:
+    path: /etc/grafana/provisioning/alerting
+  register: lgtm_grafana_alerting_dir
+
+- name: Grafana 알림 provisioning 경로
+  ansible.builtin.file:
+    path: /etc/grafana/provisioning/alerting
+    state: directory
+    owner: root
+    group: grafana
+    mode: "0750"
+
+- name: Grafana 로그 알림 파일 설치
+  when: not ansible_check_mode or (lgtm_grafana_alerting_dir.stat.isdir | default(false))
+  block:
+    - name: Discord 연락처 설치
+      ansible.builtin.template:
+        src: grafana-log-contacts.yml.j2
+        dest: /etc/grafana/provisioning/alerting/orbit-log-contacts.yml
+        owner: root
+        group: grafana
+        mode: "0640"
+      diff: false
+      no_log: true
+      notify: restart grafana
+
+    - name: Grafana 로그 알림 정책과 규칙 설치
+      ansible.builtin.copy:
+        src: "grafana-alerting/{{ item }}"
+        dest: "/etc/grafana/provisioning/alerting/{{ item }}"
+        owner: root
+        group: grafana
+        mode: "0640"
+      loop:
+        - orbit-log-policy.yml
+        - orbit-log-rules.yml
+        - orbit-host-log-silence.yml
+      notify: restart grafana
