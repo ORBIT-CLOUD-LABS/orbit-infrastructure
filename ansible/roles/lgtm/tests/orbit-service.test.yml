@@ -1,0 +1,207 @@
+rule_files:
+- ../files/rules/orbit-service.yml
+evaluation_interval: 5s
+tests:
+- interval: 5s
+  input_series:
+  - series: http_server_requests_seconds_count{cluster="ota-main",job="orbit-server",uri="/api/v1/check",status="200"}
+    values: 0+100x27
+  - series: http_server_requests_seconds_count{cluster="ota-main",job="orbit-server",uri="/api/v1/check",status="503"}
+    values: 0+2x27
+  - series: http_server_requests_seconds_count{cluster="ota-sub",job="orbit-server",uri="/actuator/health",status="503"}
+    values: 0+20x27
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: OrbitServer5xxWarning
+    exp_alerts: []
+  - eval_time: 2m5s
+    alertname: OrbitServer5xxWarning
+    exp_alerts:
+    - exp_labels:
+        cluster: ota-main
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: orbit_server
+        target: ota-main
+      exp_annotations:
+        summary: orbit-server 5xx 비율 초과
+        description: 클러스터 ota-main의 5xx 비율이 2분 동안 1%를 초과했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+- interval: 5s
+  input_series:
+  - series: http_server_requests_seconds_count{cluster="ota-main",job="orbit-server",uri="/api/v1/check",status="200"}
+    values: 0+100x27
+  - series: http_server_requests_seconds_count{cluster="ota-main",job="orbit-server",uri="/api/v1/check",status="503"}
+    values: 0+8x27
+  - series: http_server_requests_seconds_count{cluster="ota-sub",job="orbit-server",uri="/actuator/health",status="503"}
+    values: 0+20x27
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: OrbitServer5xxCritical
+    exp_alerts: []
+  - eval_time: 2m5s
+    alertname: OrbitServer5xxCritical
+    exp_alerts:
+    - exp_labels:
+        cluster: ota-main
+        severity: critical
+        team: orbit
+        alert_scope: service
+        target_type: orbit_server
+        target: ota-main
+      exp_annotations:
+        summary: orbit-server 5xx 비율 초과
+        description: 클러스터 ota-main의 5xx 비율이 2분 동안 5%를 초과했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+- interval: 5s
+  input_series:
+  - series: http_server_requests_seconds_bucket{cluster="ota-main",job="orbit-server",uri="/api/v1/vehicles/{vehicleId}/check-in",le="1"}
+    values: 0+30x63
+  - series: http_server_requests_seconds_bucket{cluster="ota-main",job="orbit-server",uri="/api/v1/vehicles/{vehicleId}/check-in",le="2"}
+    values: 0+100x63
+  - series: http_server_requests_seconds_bucket{cluster="ota-main",job="orbit-server",uri="/api/v1/vehicles/{vehicleId}/check-in",le="+Inf"}
+    values: 0+100x63
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: OrbitServerCheckInSlow
+    exp_alerts: []
+  - eval_time: 5m5s
+    alertname: OrbitServerCheckInSlow
+    exp_alerts:
+    - exp_labels:
+        cluster: ota-main
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: orbit_check_in
+        target: ota-main
+      exp_annotations:
+        summary: 체크인 응답 지연
+        description: 클러스터 ota-main의 체크인 응답 지표가 5분 동안 1초를 초과했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+- interval: 5s
+  input_series:
+  - series: hikaricp_connections_pending{cluster="ota-main",job="orbit-server"}
+    values: 1+0x13
+  alert_rule_test:
+  - eval_time: 55s
+    alertname: OrbitDBConnectionsPending
+    exp_alerts: []
+  - eval_time: 1m
+    alertname: OrbitDBConnectionsPending
+    exp_alerts:
+    - exp_labels:
+        cluster: ota-main
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: orbit_db_pool
+        target: ota-main
+      exp_annotations:
+        summary: DB 연결 대기
+        description: 클러스터 ota-main에서 DB 연결 요청이 1분 동안 대기 중입니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+- interval: 5s
+  input_series:
+  - series: hikaricp_connections_timeout_total{cluster="ota-main",job="orbit-server"}
+    values: 0 2 2 2
+  alert_rule_test:
+  - eval_time: 0s
+    alertname: OrbitDBConnectionsTimeout
+    exp_alerts: []
+  - eval_time: 5s
+    alertname: OrbitDBConnectionsTimeout
+    exp_alerts:
+    - exp_labels:
+        cluster: ota-main
+        severity: critical
+        team: orbit
+        alert_scope: service
+        target_type: orbit_db_pool
+        target: ota-main
+      exp_annotations:
+        summary: DB 연결 타임아웃
+        description: 클러스터 ota-main에서 최근 1분 DB 연결 타임아웃이 발생했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+- interval: 5s
+  input_series:
+  - series: logback_events_total{cluster="ota-main",job="orbit-server",level="error"}
+    values: 0 12 12 12
+  alert_rule_test:
+  - eval_time: 0s
+    alertname: OrbitServerErrorLogsHigh
+    exp_alerts: []
+  - eval_time: 5s
+    alertname: OrbitServerErrorLogsHigh
+    exp_alerts:
+    - exp_labels:
+        cluster: ota-main
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: orbit_server_logs
+        target: ota-main
+      exp_annotations:
+        summary: 서버 ERROR 로그 증가
+        description: 클러스터 ota-main에서 최근 5분 ERROR 로그가 10건을 초과했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+- interval: 5s
+  input_series:
+  - series: traefik_entrypoint_requests_total{cluster="ota-main",entrypoint="web",code="200"}
+    values: 0+100x27
+  - series: traefik_entrypoint_requests_total{cluster="ota-main",entrypoint="web",code="503"}
+    values: 0+2x27
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: OrbitTraefik5xxHigh
+    exp_alerts: []
+  - eval_time: 2m5s
+    alertname: OrbitTraefik5xxHigh
+    exp_alerts:
+    - exp_labels:
+        cluster: ota-main
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: traefik_entrypoint
+        target: ota-main
+      exp_annotations:
+        summary: Traefik 입구 5xx 비율 초과
+        description: 클러스터 ota-main의 web 입구 5xx 비율이 2분 동안 1%를 초과했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-server
+- interval: 5s
+  input_series:
+  - series: vault_snapshot_last_success_timestamp_seconds{job="node",host="vault"}
+    values: 5+0x18722
+  alert_rule_test:
+  - eval_time: 26h5s
+    alertname: OrbitVaultSnapshotStale
+    exp_alerts: []
+  - eval_time: 26h10s
+    alertname: OrbitVaultSnapshotStale
+    exp_alerts:
+    - exp_labels:
+        host: vault
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: vault_snapshot
+        target: vault
+      exp_annotations:
+        summary: Vault 스냅숏 마지막 성공 지연
+        description: 호스트 vault에서 마지막으로 확인된 스냅숏 성공 이후 26시간이 지났습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+- interval: 5s
+  input_series:
+  - series: orbit_s3_list_success{job="node",bucket="orbit-firmware-origin-prod"}
+    values: 0+0x61
+  alert_rule_test:
+  - eval_time: 4m55s
+    alertname: OrbitFirmwareBucketListFailed
+    exp_alerts: []
+  - eval_time: 5m
+    alertname: OrbitFirmwareBucketListFailed
+    exp_alerts:
+    - exp_labels:
+        bucket: orbit-firmware-origin-prod
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: s3_bucket
+        target: orbit-firmware-origin-prod
+      exp_annotations:
+        summary: 펌웨어 버킷 조회 실패
+        description: 버킷 orbit-firmware-origin-prod의 목록 조회가 5분 동안 실패 상태입니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
