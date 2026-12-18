@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+dir=/var/lib/prometheus/node-exporter
+tmp=$(mktemp "$dir/.orbit_{{ orbit_metric_name }}.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+
+{
+{% include orbit_metric_name ~ '.sh.j2' %}
+
+} > "$tmp"
+
+chmod 0644 "$tmp"
+mv -f -- "$tmp" "$dir/orbit_{{ orbit_metric_name }}.prom"

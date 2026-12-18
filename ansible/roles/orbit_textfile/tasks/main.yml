@@ -1,0 +1,55 @@
+- name: Textfile 수집 디렉터리
+  ansible.builtin.file:
+    path: /var/lib/prometheus/node-exporter
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Elasticsearch 로컬 수집 인증 파일
+  when: orbit_metric_name == 'elasticsearch'
+  block:
+    - name: 인증 디렉터리
+      ansible.builtin.file:
+        path: /etc/orbit-textfile
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+    - name: Vault에서 받은 Elasticsearch 모니터 인증 배치
+      ansible.builtin.copy:
+        content: "machine 127.0.0.1 login orbit_es_monitor password {{ orbit_es_password }}\n"
+        dest: /etc/orbit-textfile/elasticsearch.netrc
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      diff: false
+      when: not ansible_check_mode or orbit_es_password | length > 0
+
+- name: 상태 수집 스크립트
+  ansible.builtin.template:
+    src: collector.sh.j2
+    dest: "/usr/local/sbin/orbit-{{ orbit_metric_name }}-metrics"
+    owner: root
+    group: root
+    mode: "0755"
+    validate: /bin/bash -n %s
+
+- name: 상태 수집 서비스와 타이머
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/orbit-{{ orbit_metric_name }}-metrics.{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [service, timer]
+  register: orbit_metric_units
+
+- name: 상태 수집 타이머 시작
+  ansible.builtin.systemd_service:
+    name: "orbit-{{ orbit_metric_name }}-metrics.timer"
+    enabled: true
+    state: started
+    daemon_reload: "{{ orbit_metric_units is changed }}"
+  when: not ansible_check_mode

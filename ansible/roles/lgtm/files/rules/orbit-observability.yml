@@ -1,0 +1,70 @@
+groups:
+- name: orbit-observability
+  rules:
+  - alert: OrbitVaultSealed
+    expr: |-
+      orbit_vault_sealed{job="node", host="vault"} == 1
+    for: 1m
+    labels:
+      severity: critical
+      team: orbit
+      alert_scope: service
+      target_type: vault
+      target: '{{ $labels.host }}'
+    annotations:
+      summary: Vault 봉인
+      description: Vault가 봉인 상태입니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+  - alert: OrbitVaultUnavailable
+    expr: |-
+      orbit_vault_api_responding{job="node", host="vault"} == 0
+    for: 1m
+    labels:
+      severity: critical
+      team: orbit
+      alert_scope: service
+      target_type: vault
+      target: '{{ $labels.host }}'
+    annotations:
+      summary: Vault API 응답 실패
+      description: Vault 로컬 HTTPS 상태 확인에 실패했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+  - alert: OrbitAWSTunnelDown
+    expr: |-
+      max by (pair) (
+        orbit_vpn_tunnel_up{job="node", pair="fw", host!=""}
+        and on (host, pair) (orbit_vpn_owner{job="node", pair="fw", host!=""} == 1)
+      ) == 0
+    for: 1m
+    labels:
+      severity: critical
+      team: orbit
+      alert_scope: service
+      target_type: vpn
+      target: '{{ $labels.pair }}'
+    annotations:
+      summary: AWS VPN 터널 단절
+      description: 활성 방화벽의 VPN에서 설치된 CHILD SA가 없습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+  - alert: OrbitRPCertificateExpiring
+    expr: |-
+      orbit_rproxy_cert_not_after_seconds{job="node", host!=""} - time() < 1209600
+    labels:
+      severity: warning
+      team: orbit
+      alert_scope: service
+      target_type: tls_certificate
+      target: '{{ $labels.host }}'
+    annotations:
+      summary: 리버스 프록시 인증서 만료 임박
+      description: 리버스 프록시 인증서가 14일 이내에 만료됩니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+  - alert: OrbitElasticsearchRed
+    expr: |-
+      orbit_elasticsearch_cluster_health{job="node", host="log", status="red"} == 1
+    for: 5m
+    labels:
+      severity: critical
+      team: orbit
+      alert_scope: service
+      target_type: elasticsearch
+      target: '{{ $labels.host }}'
+    annotations:
+      summary: Elasticsearch red
+      description: Elasticsearch 클러스터가 5분 동안 red 상태입니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1

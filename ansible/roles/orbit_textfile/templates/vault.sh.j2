@@ -1,0 +1,14 @@
+  cat <<'METADATA'
+# HELP orbit_vault_api_responding Whether the local Vault health endpoint returned a valid response.
+# TYPE orbit_vault_api_responding gauge
+# HELP orbit_vault_sealed Whether Vault reported a sealed state.
+# TYPE orbit_vault_sealed gauge
+METADATA
+
+  if body=$(curl -sS --connect-timeout 2 --max-time 4 \
+      --cacert {{ orbit_vault_ca | quote }} {{ orbit_vault_url | quote }}) &&
+      sealed=$(jq -e -r 'if (.sealed | type) == "boolean" then (.sealed | if . then 1 else 0 end) else empty end' <<< "$body"); then
+    printf 'orbit_vault_api_responding 1\norbit_vault_sealed %s\n' "$sealed"
+  else
+    printf 'orbit_vault_api_responding 0\n'
+  fi

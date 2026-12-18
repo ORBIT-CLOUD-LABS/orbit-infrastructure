@@ -1,0 +1,10 @@
+[Unit]
+Description=ORBIT {{ orbit_metric_name }} metric timer
+
+[Timer]
+OnActiveSec=5s
+OnUnitInactiveSec={{ orbit_metric_interval | default('15s') }}
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

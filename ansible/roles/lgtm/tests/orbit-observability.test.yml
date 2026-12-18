@@ -1,0 +1,142 @@
+rule_files:
+- ../files/rules/orbit-observability.yml
+evaluation_interval: 5s
+tests:
+- interval: 5s
+  input_series:
+  - series: orbit_vault_sealed{job="node",host="vault"}
+    values: 1+0x13
+  alert_rule_test:
+  - eval_time: 55s
+    alertname: OrbitVaultSealed
+    exp_alerts: []
+  - eval_time: 1m
+    alertname: OrbitVaultSealed
+    exp_alerts:
+    - exp_labels:
+        job: node
+        host: vault
+        severity: critical
+        team: orbit
+        alert_scope: service
+        target_type: vault
+        target: vault
+      exp_annotations:
+        summary: Vault 봉인
+        description: Vault가 봉인 상태입니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+- interval: 5s
+  input_series:
+  - series: orbit_vault_api_responding{job="node",host="vault"}
+    values: 0+0x13
+  alert_rule_test:
+  - eval_time: 55s
+    alertname: OrbitVaultUnavailable
+    exp_alerts: []
+  - eval_time: 1m
+    alertname: OrbitVaultUnavailable
+    exp_alerts:
+    - exp_labels:
+        job: node
+        host: vault
+        severity: critical
+        team: orbit
+        alert_scope: service
+        target_type: vault
+        target: vault
+      exp_annotations:
+        summary: Vault API 응답 실패
+        description: Vault 로컬 HTTPS 상태 확인에 실패했습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+- interval: 5s
+  input_series:
+  - series: orbit_vpn_owner{job="node",pair="fw",host="fw-1"}
+    values: 1+0x13
+  - series: orbit_vpn_tunnel_up{job="node",pair="fw",host="fw-1",tunnel="aws-tunnel-1"}
+    values: 0+0x13
+  - series: orbit_vpn_tunnel_up{job="node",pair="fw",host="fw-1",tunnel="aws-tunnel-2"}
+    values: 0+0x13
+  - series: orbit_vpn_owner{job="node",pair="fw",host="fw-2"}
+    values: 0+0x13
+  - series: orbit_vpn_tunnel_up{job="node",pair="fw",host="fw-2",tunnel="aws-tunnel-1"}
+    values: 0+0x13
+  - series: orbit_vpn_tunnel_up{job="node",pair="fw",host="fw-2",tunnel="aws-tunnel-2"}
+    values: 0+0x13
+  alert_rule_test:
+  - eval_time: 55s
+    alertname: OrbitAWSTunnelDown
+    exp_alerts: []
+  - eval_time: 1m
+    alertname: OrbitAWSTunnelDown
+    exp_alerts:
+    - exp_labels:
+        pair: fw
+        severity: critical
+        team: orbit
+        alert_scope: service
+        target_type: vpn
+        target: fw
+      exp_annotations:
+        summary: AWS VPN 터널 단절
+        description: 활성 방화벽의 VPN에서 설치된 CHILD SA가 없습니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+- interval: 5s
+  input_series:
+  - series: orbit_vpn_owner{job="node",pair="fw",host="fw-1"}
+    values: 1+0x13
+  - series: orbit_vpn_tunnel_up{job="node",pair="fw",host="fw-1",tunnel="aws-tunnel-1"}
+    values: 0+0x13
+  - series: orbit_vpn_tunnel_up{job="node",pair="fw",host="fw-1",tunnel="aws-tunnel-2"}
+    values: 1+0x13
+  - series: orbit_vpn_owner{job="node",pair="fw",host="fw-2"}
+    values: 0+0x13
+  - series: orbit_vpn_tunnel_up{job="node",pair="fw",host="fw-2",tunnel="aws-tunnel-1"}
+    values: 0+0x13
+  - series: orbit_vpn_tunnel_up{job="node",pair="fw",host="fw-2",tunnel="aws-tunnel-2"}
+    values: 0+0x13
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: OrbitAWSTunnelDown
+    exp_alerts: []
+- interval: 5s
+  input_series:
+  - series: orbit_rproxy_cert_not_after_seconds{job="node",host="rp-core-1"}
+    values: 1209600 1209600
+  alert_rule_test:
+  - eval_time: 0s
+    alertname: OrbitRPCertificateExpiring
+    exp_alerts: []
+  - eval_time: 5s
+    alertname: OrbitRPCertificateExpiring
+    exp_alerts:
+    - exp_labels:
+        job: node
+        host: rp-core-1
+        severity: warning
+        team: orbit
+        alert_scope: service
+        target_type: tls_certificate
+        target: rp-core-1
+      exp_annotations:
+        summary: 리버스 프록시 인증서 만료 임박
+        description: 리버스 프록시 인증서가 14일 이내에 만료됩니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1
+- interval: 5s
+  input_series:
+  - series: orbit_elasticsearch_cluster_health{job="node",host="log",status="red"}
+    values: 1+0x61
+  alert_rule_test:
+  - eval_time: 4m55s
+    alertname: OrbitElasticsearchRed
+    exp_alerts: []
+  - eval_time: 5m
+    alertname: OrbitElasticsearchRed
+    exp_alerts:
+    - exp_labels:
+        job: node
+        host: log
+        status: red
+        severity: critical
+        team: orbit
+        alert_scope: service
+        target_type: elasticsearch
+        target: log
+      exp_annotations:
+        summary: Elasticsearch red
+        description: Elasticsearch 클러스터가 5분 동안 red 상태입니다. 먼저 볼 화면 https://grafana.orbit-labs.space/d/orbit-overview1

@@ -1,0 +1,24 @@
+  cat <<'METADATA'
+# HELP orbit_vpn_owner Whether this firewall owns the management VIP.
+# TYPE orbit_vpn_owner gauge
+# HELP orbit_vpn_tunnel_up Whether the VPN CHILD SA is installed on the active firewall.
+# TYPE orbit_vpn_tunnel_up gauge
+METADATA
+
+  active=0
+  if addrs=$(ip -o -4 addr show dev {{ orbit_fw_inner_if | quote }}) &&
+      grep -Fq ' inet {{ orbit_fw_vip }}/' <<< "$addrs"; then
+    active=1
+  fi
+  printf 'orbit_vpn_owner{pair="fw"} %s\n' "$active"
+  sas=''
+  if [[ "$active" == 1 ]]; then
+    sas=$(timeout 5 swanctl --list-sas 2>/dev/null) || sas=''
+  fi
+  for tunnel in aws-tunnel-1 aws-tunnel-2; do
+    up=0
+    if grep -Eq "^[[:space:]]+${tunnel}-child: #[0-9]+, reqid [0-9]+, INSTALLED([,[:space:]]|$)" <<< "$sas"; then
+      up=1
+    fi
+    printf 'orbit_vpn_tunnel_up{pair="fw",tunnel="%s"} %s\n' "$tunnel" "$up"
+  done
