@@ -12,7 +12,7 @@ contactPoints:
         disableResolveMessage: false
         settings:
           url: {{ lgtm_secrets[field] | to_json }}
-          content: |-
+          message: |-
 {% raw %}
             {{ .Status | toUpper }} {{ .CommonLabels.alertname }}
             {{ range .Alerts }}
