@@ -257,6 +257,30 @@ amtool alert add --alertmanager.url=http://127.0.0.1:9093 --end="$until_utc" --a
 amtool alert add --alertmanager.url=http://127.0.0.1:9093 --end="$until_utc" --annotation='summary=[시험] 기존 채널' OrbitRouteTest
 ```
 
+### Grafana 로그 알림
+
+Grafana 조직 `1`의 `ORBIT 로그 알림` 폴더에 이벤트 규칙 8개와 호스트 로그 미수집 규칙 15개를 파일로 관리한다. 두 그룹은 1분마다 평가한다. 검색식과 조사 기준은 [EFK의 Grafana 경보 검색 기준](efk.md#grafana-경보-검색-기준)을 참고한다.
+
+| 배포 파일 | 역할 |
+| --- | --- |
+| `orbit-log-rules.yml` | `orbit-log-alerts` 그룹의 Edge·Fluent Bit·커널·keepalived·etcd 경보 |
+| `orbit-host-log-silence.yml` | `orbit-host-log-silence` 그룹의 호스트별 미수집 경보 |
+| `orbit-log-policy.yml` | 조직 전체 알림 정책. 기본 수신처 `empty` 아래에 로그 알림 분기를 둔다 |
+| `orbit-log-contacts.yml` | Ansible이 `grafana-log-contacts.yml.j2`에서 렌더링하는 Discord 수신처 |
+
+`alert_scope=logs`인 경보는 `severity=warning`이면 `orbit-log-warning`(경고 채널), `severity=critical`이면 `orbit-log-critical`(장애 채널)로 간다. Discord 메시지에 규칙 요약과 `kibana_url`이 포함된다. 두 웹훅은 Vault `secret/orbit/infra/lgtm`의 `discord_warning_webhook_url`, `discord_critical_webhook_url`에서 읽는다.
+
+1. 적용 전에 운영 Grafana의 **Alerting → Notification configuration → Notification policies → Default policy → More → Export**에서 정책 트리 전체를 YAML로 보관한다. 배포 시점에 기존 분기가 있으면 저장소 정책에 반영한 뒤 적용한다. 최초 전환에는 UI 규칙 그룹도 내보내고, 검증용 Grafana에서 먼저 로드한 뒤 운영의 동일 UID 규칙과 astra 시험용 규칙을 확인한다. [Grafana 파일 provisioning](https://grafana.com/docs/grafana/latest/alerting/set-up/provision-alerting-resources/file-provisioning/)
+2. astra에서 [LGTM 플레이북](#플레이북)을 `--limit metric`으로 실행한다. `grafana-log-alerting.yml`이 `metric`의 `/etc/grafana/provisioning/alerting/`에 파일 4개를 설치하고, 파일이 바뀌면 `grafana-server`를 재시작한다. 규칙 변경은 저장소의 YAML에 반영하고 같은 방식으로 적용한다.
+3. `metric` SSH 세션에서 아래 명령으로 서비스가 `active`인지, 재시작 시각 이후 provisioning 오류가 없는지 확인한다. Grafana의 **Alert rules**에서 두 그룹의 규칙 수(8개와 15개), 중복 UID, 최근 평가 상태를 확인한다. **Notification policies**에서 라벨과 수신처를 대조한다. 검증용 채널로 등급별 시험 알림을 보내 각 채널의 수신, 본문과 Kibana 링크를 확인한다.
+
+```bash
+sudo systemctl is-active grafana-server
+sudo journalctl -u grafana-server --since '15 minutes ago' --no-pager
+```
+
+원복할 때는 보관한 정책 전체를 배포에 사용하고 Grafana에서 기존 분기와 수신처를 확인한다. 규칙과 연락처를 제거해야 하면 #238에서 생성한 UID를 지정한 `deleteRules`, `deleteContactPoints` 설정을 검증용 Grafana에서 확인한 뒤 적용한다. 정책을 복구해 수신처 참조를 정리한 다음 연락처를 제거하고, Grafana 재시작 후 기존 경보 경로와 #238 리소스 정리를 확인한다. [Grafana 삭제 설정](https://grafana.com/docs/grafana/latest/alerting/set-up/provision-alerting-resources/file-provisioning/)
+
 ## 이미지 렌더러
 
 Grafana의 패널·대시보드를 PNG로 받는다(`/render/d-solo/<uid>/x?panelId=<n>`, 화면의 패널 메뉴 Share → Link → Direct link rendered image). 부하 시험 기록에 Grafana 화면을 넣을 때 쓴다.

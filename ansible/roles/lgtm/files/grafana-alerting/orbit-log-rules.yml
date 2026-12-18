@@ -1,0 +1,749 @@
+---
+apiVersion: 1
+groups:
+- orgId: 1
+  name: orbit-log-alerts
+  folder: ORBIT 로그 알림
+  interval: 1m
+  rules:
+  - uid: eg7ixmjdfmwaoc
+    title: Edge 차단 급증
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: efk-k8s
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-k8s
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: 'parsed.nginx.reason:(revoked OR signature OR expired) '
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 100
+            type: gt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      description: revoked, signature, expired 사유의 Edge 접근 로그를 합산합니다.
+      kibana_url: https://kibana.orbit-labs.space/app/r/s/WOdVl
+      summary: Edge 차단 요청이 최근 5분에 100건을 초과했습니다.
+    labels:
+      alert_scope: logs
+      severity: warning
+    isPaused: false
+  - uid: bg7izyn145kowf
+    title: Edge 5xx 급증
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: efk-k8s
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-k8s
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: parsed.nginx.status:[500 TO 599]
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 20
+            type: gt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      description: 최근 5분 동안 Edge 접근 로그의 HTTP 500~599 응답을 합산합니다.
+      kibana_url: https://kibana.orbit-labs.space/app/r/s/usumw
+      summary: Edge 5xx 응답이 최근 5분에 20건을 초과했습니다.
+    labels:
+      alert_scope: logs
+      severity: warning
+    isPaused: false
+  - uid: bg7j10888wvlsd
+    title: Fluent Bit 전송 실패
+    condition: C
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: prometheus
+      model:
+        datasource:
+          type: prometheus
+          uid: prometheus
+        editorMode: code
+        expr: |-
+          (increase(fluentbit_output_errors_total{job="fluent-bit"}[5m]) > 0)
+          or
+          (increase(fluentbit_output_retries_failed_total{job="fluent-bit"}[5m]) > 0)
+        hide: false
+        instant: true
+        intervalMs: 1000
+        legendFormat: __auto
+        maxDataPoints: 43200
+        range: false
+        refId: A
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      description: k3s Fluent Bit의 Elasticsearch 출력 오류 및 재시도 실패 카운터를 확인합니다.
+      kibana_url: https://kibana.orbit-labs.space/app/r/s/lzgye
+      summary: 최근 5분간 Fluent Bit 출력 오류 또는 재시도 실패가 증가했습니다.
+    labels:
+      alert_scope: logs
+      severity: warning
+    isPaused: false
+  - uid: bg7j1m51f320wf
+    title: 커널 메모리 부족 종료
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: syslog.identifier:kernel AND message:"Out of memory"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      description: 호스트 커널의 Out of memory 로그를 집계합니다. Kibana에서 호스트와 종료된 프로세스를 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/r/s/VwBJp
+      summary: 최근 5분간 커널 메모리 부족 로그가 감지됐습니다.
+    labels:
+      alert_scope: logs
+      severity: warning
+    isPaused: false
+  - uid: cg7l98wujg3cwe
+    title: 연결 추적 테이블 포화
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: 'syslog.identifier:kernel AND message:"nf_conntrack: table full"'
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      description: 커널의 nf_conntrack 테이블 포화 로그를 집계합니다. Kibana에서 발생 호스트와 시각을 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/r/s/GO5JD
+      summary: 최근 5분간 연결 추적 테이블 포화 로그가 감지됐습니다.
+    labels:
+      alert_scope: logs
+      severity: critical
+    isPaused: false
+  - uid: cg7l9hmagrfnkb
+    title: 디스크 I/O 오류
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: 'syslog.identifier:kernel AND message:"I/O error" '
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      description: 호스트 커널의 I/O error 로그를 집계합니다. Kibana에서 발생 호스트와 장치명을 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/r/s/39zva
+      summary: 최근 5분간 커널 디스크 I/O 오류가 감지됐습니다.
+    labels:
+      alert_scope: logs
+      severity: critical
+    isPaused: false
+  - uid: dg7la2hknulmod
+    title: keepalived MASTER 진입
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: systemd.unit:keepalived.service AND message:"Entering MASTER STATE"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      description: Kibana에서 MASTER로 전환된 호스트와 발생 시각을 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/r/s/sQY5S
+      summary: 최근 5분간 keepalived MASTER 진입 로그가 감지됐습니다.
+    labels:
+      alert_scope: logs
+      severity: warning
+    isPaused: false
+  - uid: orbit-log-etcd-leader
+    title: k3s etcd 리더 변경
+    condition: C
+    data:
+    - refId: A
+      queryType: lucene
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: efk-host
+      model:
+        alias: ''
+        bucketAggs:
+        - field: "@timestamp"
+          id: '2'
+          settings:
+            interval: 1m
+          type: date_histogram
+        datasource:
+          type: elasticsearch
+          uid: efk-host
+        editorType: builder
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        metrics:
+        - id: '1'
+          type: count
+        preserveQuery: false
+        query: systemd.unit:k3s.service AND message:"raft.node" AND message:"elected
+          leader"
+        queryType: lucene
+        refId: A
+        timeField: "@timestamp"
+    - refId: B
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params: []
+          reducer:
+            params: []
+            type: avg
+          type: query
+        datasource:
+          name: Expression
+          type: __expr__
+          uid: __expr__
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        reducer: sum
+        refId: B
+        type: reduce
+    - refId: C
+      queryType: expression
+      datasourceUid: __expr__
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+          operator:
+            type: and
+          query:
+            params:
+            - C
+          reducer:
+            params: []
+            type: last
+          type: query
+        datasource:
+          type: __expr__
+          uid: __expr__
+        expression: B
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: 최근 5분간 k3s etcd 리더 선출 로그가 감지됐습니다.
+      description: Kibana에서 리더 선출이 기록된 노드와 Raft term을 확인하세요.
+      kibana_url: https://kibana.orbit-labs.space/app/discover#/?_g=%28filters%3A%21%28%29%2CrefreshInterval%3A%28pause%3A%21t%2Cvalue%3A60000%29%2Ctime%3A%28from%3Anow-1h%2Cto%3Anow%29%29&_a=%28dataSource%3A%28dataViewId%3Aorbit-host%2Ctype%3AdataView%29%2Cfilters%3A%21%28%29%2Cquery%3A%28language%3Akuery%2Cquery%3A%27systemd.unit%3A%20%22k3s.service%22%20AND%20message%3A%20%22raft.node%22%20AND%20message%3A%20%22elected%20leader%22%27%29%2Csort%3A%21%28%21%28%27%40timestamp%27%2Cdesc%29%29%29
+    labels:
+      alert_scope: logs
+      severity: warning
+    isPaused: false
