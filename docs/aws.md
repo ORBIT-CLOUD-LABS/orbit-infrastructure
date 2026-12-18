@@ -271,9 +271,10 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
 |---|---|
 | 수집 | EventBridge `orbit-rds-telemetry-schedule`(10분) → `orbit-rds-telemetry-collector`(VPC 안, `telemetry_ro`) → S3 `landing/` |
 | 정제·적재 | S3 이벤트 → `orbit-telemetry-processor` → Firehose `orbit-telemetry-stream` → S3 `raw/year=/month=/day=/` → Athena `orbit_telemetry.vehicle_telemetry` |
-| 이상 알림 | processor → SQS `orbit-telemetry-alert-queue`(DLQ 3회) → `orbit-telemetry-alert-notifier` → Discord (이벤트 소스 매핑 비활성) |
+| 이상 알림 | processor → SQS `orbit-telemetry-alert-queue`(서울, DLQ 3회) → `orbit-telemetry-alert-notifier` → Discord. 실패·좌표 이탈·카나리 변경·펌웨어 폐기가 있는 배치만 요약 1건 |
 
 - Lambda 환경 변수 중 Webhook URL·DB 비밀번호는 `sensitive` 변수로 받고 값은 로컬 `terraform.tfvars` 에만 둔다.
 - `orbit-pymysql-layer` 는 버전을 바꿀 수 없는 리소스라 데이터 소스로 참조만 한다.
 - collector 의 RDS(3306)·S3 엔드포인트(443) 인바운드와 엔드포인트 정책의 데이터 레이크 버킷은 `rds.tf`, `network.tf` 에 함께 선언한다. 이 규칙을 지우면 수집이 끊긴다.
 - 빌드 산출물(`aws/terraform/.build/`)은 커밋하지 않는다.
+- Firehose 는 GZIP 으로 압축해 `raw/` 에 쌓는다. 압축 전환 이전의 비압축 파일도 Athena 에서 함께 조회된다.
