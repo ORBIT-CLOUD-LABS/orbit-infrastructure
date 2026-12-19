@@ -54,12 +54,12 @@ Phase 2 AWS 저장소(S3, RDS) 및 사설 네트워크 구성을 기록한다.
 
 ### 인터페이스 엔드포인트 및 관리 점프 호스트
 
-비용 절감을 위해 인터페이스 엔드포인트 4개(`s3`, `ssm`, `ssmmessages`, `ec2messages`)는 `2a` 서브넷에만 단독 배치한다(`2a` 가용 영역 장애 시 해당 경로 중단, 필요 시 `2c` 추가).
+비용 절감을 위해 인터페이스 엔드포인트 3개(`s3`, `ssm`, `ssmmessages`)는 `2a` 서브넷에만 단독 배치한다(`2a` 가용 영역 장애 시 해당 경로 중단, 필요 시 `2c` 추가).
 
 | 리소스 | 세부 설정 및 접근 통제 |
 |---|---|
 | `orbit-s3-vpce` | `com.amazonaws.ap-northeast-2.s3` (`Interface`), Private DNS 활성화 (`private_dns_only_for_inbound_resolver_endpoint = false` — Gateway 엔드포인트 없이 단독 동작), 인바운드 `10.10.0.0/16`과 텔레메트리 collector(`orbit-telemery-lambda-sg`) → `443`만 허용(아웃바운드 규칙 없음), 프로젝트 버킷 3개(펌웨어·Vault 스냅샷·텔레메트리 데이터 레이크)만 통과하는 엔드포인트 정책 적용 |
-| `orbit-ssm-vpce` 외 2종 | `ssm`, `ssmmessages`, `ec2messages` (`Interface`), Private DNS 활성화, 인바운드 `admin-jump-sg` → `443`만 허용(아웃바운드 규칙 없음) |
+| `orbit-ssm-vpce` 외 1종 | `ssm`, `ssmmessages` (`Interface`, SSM Agent 3.3.40.0 이상은 `ec2messages` 불필요), Private DNS 활성화, 인바운드 `admin-jump-sg` → `443`만 허용(아웃바운드 규칙 없음) |
 | `admin-jump` | `t4g.nano` (Amazon Linux 2023 arm64), 퍼블릭 IP 없음, `IMDSv2` 강제(`http_tokens = required`), `gp3` 8GB 암호화, 인바운드 규칙 없음, 아웃바운드는 `SSM` 엔드포인트(`443`)와 `RDS`(`3306`)로만 제한. 새 AMI가 나와도 재생성하지 않음(`ignore_changes`) |
 
 ### 사설 RDS (`orbit-vehicle-mysql`)
@@ -100,7 +100,7 @@ terraform -chdir=aws/terraform output -raw vpn_tunnel1_preshared_key
 
 ### 관리자 SSM 포트 포워딩 접속 (#74)
 
-퍼블릭 IP나 SSH(`22`) 인바운드를 열지 않고, `admin-jump` 인스턴스와 `SSM` 인터페이스 엔드포인트 3종(`ssm`, `ssmmessages`, `ec2messages`)을 거쳐 로컬 `127.0.0.1:13306`을 사설 RDS(`3306`)로 연결한다.
+퍼블릭 IP나 SSH(`22`) 인바운드를 열지 않고, `admin-jump` 인스턴스와 `SSM` 인터페이스 엔드포인트 2종(`ssm`, `ssmmessages`)을 거쳐 로컬 `127.0.0.1:13306`을 사설 RDS(`3306`)로 연결한다.
 
 사전 준비:
 - AWS CLI v2 및 AWS Session Manager Plugin(`session-manager-plugin`)

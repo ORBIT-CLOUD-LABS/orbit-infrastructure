@@ -89,7 +89,7 @@ variable "enable_telemetry_access" {
 }
 
 variable "enable_admin_jump" {
-  description = "관리자 SSM 포트 포워딩용 admin-jump EC2(t4g.nano) 및 SSM 엔드포인트 3종 생성 여부"
+  description = "관리자 SSM 포트 포워딩용 admin-jump EC2(t4g.nano) 및 SSM 엔드포인트 2종 생성 여부"
   type        = bool
   default     = true
 }

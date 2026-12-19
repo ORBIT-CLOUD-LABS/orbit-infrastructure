@@ -221,7 +221,7 @@ resource "aws_vpc_endpoint" "s3_interface" {
 }
 
 # ---------------------------------------------------------------------------
-# 관리자 SSM 포트 포워딩: admin-jump EC2 (t4g.nano, IMDSv2) + SSM 인터페이스 엔드포인트 x3
+# 관리자 SSM 포트 포워딩: admin-jump EC2 (t4g.nano, IMDSv2) + SSM 인터페이스 엔드포인트 x2
 # ---------------------------------------------------------------------------
 data "aws_ssm_parameter" "al2023_arm64" {
   count = var.enable_admin_jump ? 1 : 0
@@ -273,8 +273,9 @@ resource "aws_security_group_rule" "jump_to_ssm" {
   source_security_group_id = aws_security_group.ssm_vpce[0].id
 }
 
+# SSM Agent 3.3.40.0 이상은 ec2messages 대신 ssmmessages를 쓰므로 ec2messages 엔드포인트는 두지 않는다
 locals {
-  ssm_endpoints = var.enable_admin_jump ? toset(["ssm", "ssmmessages", "ec2messages"]) : toset([])
+  ssm_endpoints = var.enable_admin_jump ? toset(["ssm", "ssmmessages"]) : toset([])
 }
 
 resource "aws_vpc_endpoint" "ssm" {
