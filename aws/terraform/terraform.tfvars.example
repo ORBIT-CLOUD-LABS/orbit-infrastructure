@@ -25,7 +25,7 @@ onprem_rds_cidrs    = ["10.10.41.0/24", "10.10.42.0/24"]
 customer_gateway_ip = "CHANGE_ME_ONPREM_PUBLIC_IP"
 
 # 3. RDS 접속 정보 (사설 전용 · TLS 강제)
-db_instance_class = "db.t3.micro"
+db_instance_class = "db.t4g.small"
 db_name           = "vehicle"
 db_username       = "vehicle_app"
 db_password       = "CHANGE_ME_STRONG_PASSWORD"

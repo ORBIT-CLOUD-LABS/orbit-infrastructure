@@ -35,6 +35,17 @@ resource "aws_security_group" "rds" {
     }
   }
 
+  # 텔레메트리 collector Lambda가 쓰는 경로. 콘솔에서 추가한 규칙이라 빼면 terraform apply가 지워 수집이 끊긴다
+  dynamic "ingress" {
+    for_each = data.aws_security_group.telemetry_lambda
+    content {
+      from_port       = 3306
+      to_port         = 3306
+      protocol        = "tcp"
+      security_groups = [ingress.value.id]
+    }
+  }
+
   tags = {
     Name      = "orbit-rds-sg"
     Component = "database"
@@ -124,6 +135,9 @@ resource "aws_db_instance" "orbit" {
   db_subnet_group_name   = aws_db_subnet_group.orbit.name
   vpc_security_group_ids = [aws_security_group.rds.id]
   parameter_group_name   = aws_db_parameter_group.mysql8.name
+
+  # 콘솔에서 켠 CloudWatch 로그 내보내기. 빼면 terraform apply가 끈다
+  enabled_cloudwatch_logs_exports = ["error", "slowquery"]
 
   publicly_accessible     = false
   multi_az                = var.db_multi_az
