@@ -82,6 +82,12 @@ variable "enable_s3_vpce" {
   default     = true
 }
 
+variable "enable_telemetry_access" {
+  description = "텔레메트리 collector Lambda의 RDS·S3 엔드포인트 접근 허용 여부 (orbit-telemery-lambda-sg가 없는 새 계정에서는 false)"
+  type        = bool
+  default     = true
+}
+
 variable "enable_admin_jump" {
   description = "관리자 SSM 포트 포워딩용 admin-jump EC2(t4g.nano) 및 SSM 엔드포인트 3종 생성 여부"
   type        = bool
@@ -92,9 +98,9 @@ variable "enable_admin_jump" {
 # RDS (vehicle DB) 설정 — 처음부터 사설 전용, 퍼블릭 접근·SourceIp 없음
 # ---------------------------------------------------------------------------
 variable "db_instance_class" {
-  description = "RDS 인스턴스 클래스 (구성도 기준 db.t3.micro 또는 db.t4g.micro)"
+  description = "RDS 인스턴스 클래스 (현재 운영 db.t4g.small)"
   type        = string
-  default     = "db.t3.micro"
+  default     = "db.t4g.small"
 }
 
 variable "db_allocated_storage" {

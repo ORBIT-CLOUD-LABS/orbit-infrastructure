@@ -128,6 +128,21 @@ resource "aws_vpn_connection_route" "onprem" {
 }
 
 # ---------------------------------------------------------------------------
+# 텔레메트리 파이프라인 접근 허용 (Lambda·버킷은 여기서 관리하지 않고 참조만 한다)
+# 보안 그룹 이름의 telemery는 콘솔에서 만들 때 들어간 오타이며 실제 이름과 같아야 한다
+# ---------------------------------------------------------------------------
+data "aws_security_group" "telemetry_lambda" {
+  count = var.enable_telemetry_access ? 1 : 0
+
+  name   = "orbit-telemery-lambda-sg"
+  vpc_id = aws_vpc.orbit.id
+}
+
+locals {
+  telemetry_bucket_arn = "arn:aws:s3:::orbit-telemetry-datalake-prod-0504"
+}
+
+# ---------------------------------------------------------------------------
 # S3 인터페이스 엔드포인트 (2a 단독 배치로 비용 절감, Private DNS 켬, 아웃바운드 없음)
 # ---------------------------------------------------------------------------
 resource "aws_security_group" "s3_vpce" {
@@ -143,6 +158,17 @@ resource "aws_security_group" "s3_vpce" {
     to_port     = 443
     protocol    = "tcp"
     cidr_blocks = [var.onprem_cidr]
+  }
+
+  # 텔레메트리 collector Lambda가 쓰는 경로. 콘솔에서 추가한 규칙이라 빼면 terraform apply가 지워 수집이 끊긴다
+  dynamic "ingress" {
+    for_each = data.aws_security_group.telemetry_lambda
+    content {
+      from_port       = 443
+      to_port         = 443
+      protocol        = "tcp"
+      security_groups = [ingress.value.id]
+    }
   }
 
   tags = {
@@ -166,7 +192,7 @@ resource "aws_vpc_endpoint" "s3_interface" {
     private_dns_only_for_inbound_resolver_endpoint = false
   }
 
-  # 엔드포인트 정책: 우리 프로젝트의 버킷 2개만 통과 허용
+  # 엔드포인트 정책: 우리 프로젝트의 버킷(펌웨어·Vault 스냅샷·텔레메트리 데이터 레이크)만 통과 허용
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -175,12 +201,15 @@ resource "aws_vpc_endpoint" "s3_interface" {
         Effect    = "Allow"
         Principal = "*"
         Action    = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket", "s3:GetBucketLocation"]
-        Resource = [
+        Resource = concat([
           local.firmware_bucket_arn,
           "${local.firmware_bucket_arn}/*",
           local.vault_bucket_arn,
           "${local.vault_bucket_arn}/*"
-        ]
+          ], var.enable_telemetry_access ? [
+          local.telemetry_bucket_arn,
+          "${local.telemetry_bucket_arn}/*"
+        ] : [])
       }
     ]
   })
@@ -316,6 +345,11 @@ resource "aws_instance" "admin_jump" {
     volume_size = 8
     volume_type = "gp3"
     encrypted   = true
+  }
+
+  # 최신 AMI가 나올 때마다 인스턴스가 재생성되지 않게 한다. AMI를 올릴 때는 terraform apply -replace로 교체한다
+  lifecycle {
+    ignore_changes = [ami]
   }
 
   tags = {

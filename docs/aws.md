@@ -58,18 +58,18 @@ Phase 2 AWS 저장소(S3, RDS) 및 사설 네트워크 구성을 기록한다.
 
 | 리소스 | 세부 설정 및 접근 통제 |
 |---|---|
-| `orbit-s3-vpce` | `com.amazonaws.ap-northeast-2.s3` (`Interface`), Private DNS 활성화 (`private_dns_only_for_inbound_resolver_endpoint = false` — Gateway 엔드포인트 없이 단독 동작), 인바운드 `10.10.0.0/16` → `443`만 허용(아웃바운드 규칙 없음), 프로젝트 버킷 2개만 통과하는 엔드포인트 정책 적용 |
+| `orbit-s3-vpce` | `com.amazonaws.ap-northeast-2.s3` (`Interface`), Private DNS 활성화 (`private_dns_only_for_inbound_resolver_endpoint = false` — Gateway 엔드포인트 없이 단독 동작), 인바운드 `10.10.0.0/16`과 텔레메트리 collector(`orbit-telemery-lambda-sg`) → `443`만 허용(아웃바운드 규칙 없음), 프로젝트 버킷 3개(펌웨어·Vault 스냅샷·텔레메트리 데이터 레이크)만 통과하는 엔드포인트 정책 적용 |
 | `orbit-ssm-vpce` 외 2종 | `ssm`, `ssmmessages`, `ec2messages` (`Interface`), Private DNS 활성화, 인바운드 `admin-jump-sg` → `443`만 허용(아웃바운드 규칙 없음) |
-| `admin-jump` | `t4g.nano` (Amazon Linux 2023 arm64), 퍼블릭 IP 없음, `IMDSv2` 강제(`http_tokens = required`), `gp3` 8GB 암호화, 인바운드 규칙 없음, 아웃바운드는 `SSM` 엔드포인트(`443`)와 `RDS`(`3306`)로만 제한 |
+| `admin-jump` | `t4g.nano` (Amazon Linux 2023 arm64), 퍼블릭 IP 없음, `IMDSv2` 강제(`http_tokens = required`), `gp3` 8GB 암호화, 인바운드 규칙 없음, 아웃바운드는 `SSM` 엔드포인트(`443`)와 `RDS`(`3306`)로만 제한. 새 AMI가 나와도 재생성하지 않음(`ignore_changes`) |
 
 ### 사설 RDS (`orbit-vehicle-mysql`)
 
 | 항목 | 값 |
 |---|---|
-| 엔진 및 사양 | MySQL `8.4` LTS (Extended Support 과금 방지), `db.t3.micro` / `db.t4g.micro`, 싱글 AZ, `gp3` 20GB 스토리지 암호화, 자동 백업 보존 7일 |
+| 엔진 및 사양 | MySQL `8.4` LTS (Extended Support 과금 방지), `db.t4g.small`, 싱글 AZ, `gp3` 20GB 스토리지 암호화, 자동 백업 보존 7일, CloudWatch 로그 내보내기(`error`, `slowquery`) |
 | 초기 DB / 계정 | DB 이름 `vehicle`, 사용자 `vehicle_app` |
 | 노출 및 전송 보안 | `publicly_accessible = false`, 파라미터 그룹(`orbit-mysql84-tls`)에서 `require_secure_transport = 1`, `utf8mb4` / `utf8mb4_0900_ai_ci` 적용 |
-| 보안 그룹 (`orbit-rds-sg`) | 인바운드 `3306`은 온프레미스 OTA 클러스터 대역(`10.10.41.0/24`, `10.10.42.0/24`)과 `admin-jump-sg`만 허용, 아웃바운드 규칙 없음 |
+| 보안 그룹 (`orbit-rds-sg`) | 인바운드 `3306`은 온프레미스 OTA 클러스터 대역(`10.10.41.0/24`, `10.10.42.0/24`), `admin-jump-sg`, 텔레메트리 collector(`orbit-telemery-lambda-sg`)만 허용, 아웃바운드 규칙 없음 |
 
 ### 계정 전환 모드 (`use_existing_s3_iam`)
 
