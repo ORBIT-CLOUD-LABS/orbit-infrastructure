@@ -132,6 +132,7 @@ resource "aws_cloudwatch_metric_alarm" "vpn_tunnel1_down" {
   alarm_name          = "orbit-vpn-tunnel1-down"
   comparison_operator = "LessThanThreshold"
   evaluation_periods  = 2
+  datapoints_to_alarm = 2
   metric_name         = "TunnelState"
   namespace           = "AWS/VPN"
   period              = 60

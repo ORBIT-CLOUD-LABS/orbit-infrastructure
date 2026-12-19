@@ -15,7 +15,7 @@ enable_s3_vpce    = true
 enable_admin_jump = true
 
 # 사설 RDS (vehicle)
-db_instance_class = "db.t4g.micro"
+db_instance_class = "db.t4g.small"
 db_name           = "vehicle"
 db_username       = "vehicle_app"
 db_password       = "CHANGE_ME_STRONG_PASSWORD"
