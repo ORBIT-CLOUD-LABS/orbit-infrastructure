@@ -1,0 +1,68 @@
+---
+- name: 여섯 Monitor ID 확인
+  ansible.builtin.assert:
+    that: ota_card_ids.values() | list | unique(case_sensitive=true) | length == 6
+  when: not ansible_check_mode
+
+- name: 주기 조회기 자격 증명 배치
+  vars:
+    reader: "{{ ota_card_secrets.results[0].json.data.data }}"
+    credentials:
+      monitors: "{{ ota_card_ids }}"
+      username: "{{ reader.username }}"
+      password: "{{ reader.password }}"
+      webhook_url: "{{ ota_card_secrets.results[1].json.data.data.webhook_url }}"
+      channel_id: "{{ ota_card_discord_channel_id | string }}"
+  ansible.builtin.copy:
+    dest: /etc/orbit-ota-card.json
+    content: "{{ credentials | to_json }}"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  diff: false
+  register: ota_card_config
+
+- name: 주기 조회기 설치
+  ansible.builtin.copy:
+    src: ota_card.py
+    dest: /usr/local/lib/orbit-ota-card.py
+    owner: root
+    group: root
+    mode: '0644'
+  register: ota_card_script
+
+- name: 주기 조회기 서비스 정의
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/orbit-ota-card.service
+    mode: '0644'
+    content: |
+      [Unit]
+      Description=ORBIT OTA signature poller
+      After=network.target
+
+      [Install]
+      WantedBy=multi-user.target
+
+      [Service]
+      Restart=on-failure
+      RestartSec=15
+      DynamicUser=yes
+      StateDirectory=orbit-ota-card
+      UMask=0077
+      LoadCredential=credentials.json:/etc/orbit-ota-card.json
+      LoadCredential=indexer-ca.pem:/etc/filebeat/certs/root-ca.pem
+      ExecStart=/usr/bin/python3 -I /usr/local/lib/orbit-ota-card.py
+      NoNewPrivileges=yes
+      PrivateTmp=yes
+      ProtectSystem=strict
+      ProtectHome=yes
+  register: ota_card_unit
+
+- name: 주기 조회기 시작
+  ansible.builtin.systemd_service:
+    name: orbit-ota-card.service
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if ota_card_unit.changed or ota_card_script.changed or ota_card_config.changed else 'started' }}"
+  when: not ansible_check_mode

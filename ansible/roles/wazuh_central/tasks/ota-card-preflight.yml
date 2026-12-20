@@ -1,0 +1,56 @@
+---
+- name: 채널과 전용 계정 경로 확인
+  ansible.builtin.assert:
+    that:
+      - ota_card_discord_channel_id is match('^[0-9]{17,20}$')
+      - ota_card_reader_path is match('^[a-zA-Z0-9_-]+$')
+      - ota_card_reader_path not in ['wazuh-ota-signature-monitor', 'wazuh-discord']
+
+- name: 주기 조회기 계정과 Discord 웹훅 조회
+  ansible.builtin.uri:
+    url: "{{ hvault_addr }}/v1/{{ hvault_kv_mount }}/data/{{ hvault_kv_infra_prefix }}/{{ item }}"
+    headers:
+      X-Vault-Token: "{{ lookup('ansible.builtin.env', 'VAULT_TOKEN') }}"
+    ca_path: "{{ hvault_tls_dir }}/vault-ca.crt"
+    validate_certs: true
+    follow_redirects: none
+    use_proxy: false
+    use_netrc: false
+  delegate_to: "{{ hvault_host }}"
+  become: false
+  check_mode: false
+  no_log: true
+  register: ota_card_secrets
+  loop:
+    - "{{ ota_card_reader_path }}"
+    - wazuh-discord
+
+- name: 로컬 Indexer 조회 권한 확인
+  ansible.builtin.uri:
+    url: "https://127.0.0.1:9200/_plugins/_alerting/monitors/alerts?size=1"
+    url_username: "{{ ota_card_secrets.results[0].json.data.data.username }}"
+    url_password: "{{ ota_card_secrets.results[0].json.data.data.password }}"
+    force_basic_auth: true
+    ca_path: /etc/filebeat/certs/root-ca.pem
+    use_proxy: false
+    use_netrc: false
+    follow_redirects: none
+  check_mode: false
+  no_log: true
+
+- name: Discord 웹훅 주소 확인
+  ansible.builtin.assert:
+    that:
+      - ota_card_secrets.results[1].json.data.data.webhook_url is match('^https://discord[.]com/api/webhooks/[0-9]+/[A-Za-z0-9_.-]+$')
+  no_log: true
+
+- name: 메시지 발송 없이 Discord 채널 확인
+  ansible.builtin.uri:
+    url: "{{ ota_card_secrets.results[1].json.data.data.webhook_url }}"
+    use_proxy: false
+    use_netrc: false
+    follow_redirects: none
+  register: ota_webhook_check
+  failed_when: (ota_webhook_check.json.channel_id | default('')) != (ota_card_discord_channel_id | string)
+  check_mode: false
+  no_log: true

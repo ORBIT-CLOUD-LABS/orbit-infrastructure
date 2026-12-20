@@ -76,7 +76,12 @@
             body: "{{ ota_monitor_payload }}"
             status_code: [200, 201]
           no_log: true
+          register: ota_saved
           changed_when: true
+
+        - name: 유형별 Monitor ID 기록
+          ansible.builtin.set_fact:
+            ota_card_ids: "{{ ota_card_ids | combine({ota_signature_type.key: ota_saved.json._id}) }}"
       rescue:
         - name: Monitor 저장 실패 상태 요약
           ansible.builtin.fail:

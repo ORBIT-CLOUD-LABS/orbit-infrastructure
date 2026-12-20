@@ -53,7 +53,7 @@
         "script": {"source": "params.vehicle_count >= 5", "lang": "painless"}
       },
       "actions": [
-        {% if ota_signature_channel_id | default('') %}
+        {% if not (ota_signature_poll | default(false) | bool) and ota_signature_channel_id | default('') %}
         {
           "id": {{ (ota_monitor_name ~ ':discord') | to_uuid | to_json }},
           "name": "Discord notification",

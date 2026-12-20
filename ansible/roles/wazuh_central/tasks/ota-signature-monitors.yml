@@ -21,7 +21,13 @@
       - ota_signature_indexer_url is match('^https://')
       - ota_signature_event_time_field | length > 0
       - ota_signature_index | default('wazuh-alerts-*') | length > 0
-      - not (ota_signature_monitor_enabled | default(false) | bool) or (ota_signature_channel_id | default('') | length > 0)
+      - not (ota_signature_test_poll | default(false) | bool)
+      - not (ota_signature_poll | default(false) | bool) or (ota_signature_channel_id | default('') | length == 0)
+      - not (ota_signature_monitor_enabled | default(false) | bool) or (ota_signature_poll | default(false) | bool) or (ota_signature_channel_id | default('') | length > 0)
+
+- name: Monitor ID 목록 초기화
+  ansible.builtin.set_fact:
+    ota_card_ids: {}
 
 - name: 오류 유형별 Monitor 배포
   ansible.builtin.include_tasks:
