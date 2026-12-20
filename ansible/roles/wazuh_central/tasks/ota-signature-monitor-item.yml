@@ -1,0 +1,91 @@
+---
+- name: 같은 이름의 Monitor 검색 및 배치
+  vars:
+    ota_monitor_api: "{{ ota_signature_indexer_url | regex_replace('/$', '') }}/_plugins/_alerting/monitors"
+    ota_monitor_name: "orbit-211-ota-signature-{{ ota_signature_type.key }}"
+    ota_monitor_credentials: "{{ ota_monitor_secret.json.data.data }}"
+  module_defaults:
+    ansible.builtin.uri:
+      url_username: "{{ ota_monitor_credentials.username }}"
+      url_password: "{{ ota_monitor_credentials.password }}"
+      force_basic_auth: true
+      ca_path: "{{ ota_signature_indexer_ca }}"
+      validate_certs: true
+      follow_redirects: none
+      use_netrc: false
+      use_proxy: false
+      body_format: json
+  block:
+    - name: 기존 Monitor 검색
+      ansible.builtin.uri:
+        url: "{{ ota_monitor_api }}/_search"
+        method: GET
+        body:
+          size: 200
+          query:
+            match_phrase:
+              monitor.name: "{{ ota_monitor_name }}"
+        status_code: [200, 404]
+        return_content: true
+      register: ota_monitor_search
+      check_mode: false
+      changed_when: false
+      no_log: true
+
+    - name: Monitor 검색 성공 또는 최초 초기화 상태 확인
+      ansible.builtin.assert:
+        that:
+          - >-
+            ota_monitor_search.status == 200 or
+            (
+              ota_monitor_search.status == 404 and
+              (ota_monitor_search.json.error.type | default('')) == 'alerting_exception' and
+              (ota_monitor_search.json.error.reason | default('')) ==
+              'Configured indices are not found: [.opendistro-alerting-config]'
+            )
+        fail_msg: "Monitor 검색 실패 (HTTP {{ ota_monitor_search.status }})"
+
+    - name: 기존 Monitor 검색 결과 추출
+      ansible.builtin.set_fact:
+        ota_monitor_hits: "{{ ota_monitor_search.json.hits.hits if ota_monitor_search.status == 200 else [] }}"
+
+    - name: 정확히 같은 이름의 Monitor 추출
+      ansible.builtin.set_fact:
+        ota_monitor_matches: "{{ ota_monitor_hits | selectattr('_source.name', 'equalto', ota_monitor_name) | list }}"
+
+    - name: 정확히 같은 이름의 Monitor가 하나 이하인지 확인
+      ansible.builtin.assert:
+        that:
+          - ota_monitor_hits | length < 200
+          - ota_monitor_matches | length <= 1
+
+    - name: Monitor 요청 JSON 렌더링
+      ansible.builtin.set_fact:
+        ota_monitor_rendered: "{{ lookup('ansible.builtin.template', role_path ~ '/templates/ota-signature-monitor.json.j2') }}"
+
+    - name: Monitor 요청 본문 정규화
+      ansible.builtin.set_fact:
+        ota_monitor_payload: "{{ (ota_monitor_rendered | from_json) if ota_monitor_rendered is string else ota_monitor_rendered }}"
+    - name: Monitor 저장
+      when: not ansible_check_mode
+      block:
+        - name: Monitor 생성 또는 기존 ID에 갱신
+          ansible.builtin.uri:
+            url: "{{ ota_monitor_api ~ ('/' ~ ota_monitor_matches[0]._id if ota_monitor_matches else '') }}"
+            method: "{{ 'PUT' if ota_monitor_matches else 'POST' }}"
+            body: "{{ ota_monitor_payload }}"
+            status_code: [200, 201]
+          no_log: true
+          register: ota_saved
+          changed_when: true
+
+        - name: 유형별 Monitor ID 기록
+          ansible.builtin.set_fact:
+            ota_card_ids: "{{ ota_card_ids | combine({ota_signature_type.key: ota_saved.json._id}) }}"
+      rescue:
+        - name: Monitor 저장 실패 상태 요약
+          ansible.builtin.fail:
+            msg: >-
+              {{ ota_monitor_name }} 저장 실패.
+              HTTP 상태 {{ ansible_failed_result.status | default('응답 없음') }},
+              오류 유형 {{ ansible_failed_result.json.error.type | default('확인 불가') }}.

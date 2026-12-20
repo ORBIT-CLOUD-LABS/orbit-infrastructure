@@ -1,0 +1,10 @@
+<group name="orbit_ota_signature,">
+  <rule id="100211" level="5">
+    <decoded_as>orbit-ota-cri</decoded_as>
+    <location type="pcre2">/var/log/containers/[^/]+_ota_orbit-server-[^/]+\.log$</location>
+    <field name="failureReason" type="pcre2">^SIGNATURE_INVALID$</field>
+    <field name="campaignId" type="pcre2">^[0-9]+$</field>
+    <field name="vehicleId" type="pcre2">^[0-9]+$</field>
+    <description>OTA 차량 펌웨어 서명 실패. 캠페인 $(campaignId)</description>
+  </rule>
+</group>

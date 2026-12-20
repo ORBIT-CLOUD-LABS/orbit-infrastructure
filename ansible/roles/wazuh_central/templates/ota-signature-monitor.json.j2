@@ -1,0 +1,72 @@
+{
+  "type": "monitor",
+  "name": {{ ota_monitor_name | to_json }},
+  "monitor_type": "bucket_level_monitor",
+  "enabled": {{ (ota_signature_monitor_enabled | default(false) | bool) | to_json }},
+  "schedule": {"period": {"interval": 1, "unit": "MINUTES"}},
+  "inputs": [{
+    "search": {
+      "indices": [{{ ota_signature_index | default('wazuh-alerts-*') | to_json }}],
+      "query": {
+        "size": 0,
+        "query": {"bool": {"filter": [
+          {"term": {"rule.id": {{ ota_signature_rule_id | default('100211') | string | to_json }}}},
+          {"range": { {{ ota_signature_event_time_field | to_json }}: {
+            "gt": "{% raw %}{{period_end}}{% endraw %}||-5m",
+            "lte": "{% raw %}{{period_end}}{% endraw %}",
+            "format": "epoch_millis"
+          }}},
+          {"regexp": { {{ ota_signature_detail_field | default('data.failureDetail') | to_json }}: {{ ota_signature_type.pattern | to_json }} }}
+        ]}},
+        "aggregations": {
+          "campaigns": {
+            "composite": {
+              "size": 100,
+              "sources": [{"campaign": {"terms": {"field": {{ ota_signature_campaign_field | default('data.campaignId') | to_json }}}}}]
+            },
+            "aggregations": {
+              "vehicles": {
+                "scripted_metric": {
+                  "init_script": "state.ids = [:];",
+                  "map_script": {
+                    "source": "if (doc.containsKey(params.field) && doc[params.field].size() != 0) { state.ids.put(doc[params.field].value.toString(), true); }",
+                    "params": {"field": {{ ota_signature_vehicle_field | default('data.vehicleId') | to_json }}}
+                  },
+                  "combine_script": "return state.ids;",
+                  "reduce_script": "Map ids = [:]; for (def s : states) { if (s != null) { ids.putAll(s); } } return ids.size();"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }],
+  "triggers": [{
+    "bucket_level_trigger": {
+      "id": {{ (ota_monitor_name ~ ':trigger') | to_uuid | to_json }},
+      "name": {{ ota_signature_type.label | to_json }},
+      "severity": "2",
+      "condition": {
+        "buckets_path": {"vehicle_count": "vehicles.value"},
+        "parent_bucket_path": "campaigns",
+        "script": {"source": "params.vehicle_count >= 5", "lang": "painless"}
+      },
+      "actions": [
+        {% if not (ota_signature_poll | default(false) | bool) and ota_signature_channel_id | default('') %}
+        {
+          "id": {{ (ota_monitor_name ~ ':discord') | to_uuid | to_json }},
+          "name": "Discord notification",
+          "destination_id": {{ ota_signature_channel_id | to_json }},
+          "message_template": {
+            "lang": "mustache",
+            "source": {{ ('{"content":"OTA 펌웨어 서명 실패 반복 · ' ~ ota_signature_type.label ~ ' · 캠페인 __CAMPAIGN__ · 최근 5분 내 고유 차량 5대 이상","allowed_mentions":{"parse":[]}}') | replace('__CAMPAIGN__', '{{#ctx.newAlerts}}{{bucket_keys}}{{/ctx.newAlerts}}') | to_json }}
+          },
+          "throttle_enabled": false,
+          "action_execution_policy": {"action_execution_scope": {"per_alert": {"actionable_alerts": ["NEW"]}}}
+        }
+        {% endif %}
+      ]
+    }
+  }]
+}

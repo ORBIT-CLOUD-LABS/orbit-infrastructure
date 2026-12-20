@@ -407,6 +407,51 @@
           ansible.builtin.systemd_service:
             name: wazuh-agent
             state: restarted
+- name: OTA 서버 서명 실패 로그 직접 수집
+  when: group_names | intersect(['ota_main', 'ota_sub']) | length > 0
+  tags: [never, ota_signature_agent]
+  block:
+    - name: orbit-server CRI 로그 수집 설정
+      ansible.builtin.blockinfile:
+        path: /var/ossec/etc/ossec.conf
+        insertbefore: '^\s*</ossec_config>\s*$'
+        marker: '  <!-- {mark} ANSIBLE MANAGED OTA signature localfile -->'
+        backup: true
+        block: |
+          <localfile>
+            <location>/var/log/containers/*_ota_orbit-server-*.log</location>
+            <log_format>syslog</log_format>
+            <restrict type="PCRE2">"failureReason"\s*:\s*"SIGNATURE_INVALID"</restrict>
+          </localfile>
+      register: ota_signature_agent_config
+
+    - name: 변경된 Agent 설정 검사와 적용
+      when: ota_signature_agent_config.changed and not ansible_check_mode
+      block:
+        - name: Logcollector 설정 검사
+          ansible.builtin.command: /var/ossec/bin/wazuh-logcollector -t
+          changed_when: false
+
+        - name: Agent 재시작
+          ansible.builtin.systemd_service:
+            name: wazuh-agent
+            state: restarted
+      rescue:
+        - name: 이전 Agent 설정 복원
+          ansible.builtin.copy:
+            src: "{{ ota_signature_agent_config.backup_file }}"
+            dest: /var/ossec/etc/ossec.conf
+            remote_src: true
+            mode: preserve
+
+        - name: 이전 설정으로 Agent 재시작
+          ansible.builtin.systemd_service:
+            name: wazuh-agent
+            state: restarted
+
+        - name: Agent 설정 적용 실패 보고
+          ansible.builtin.fail:
+            msg: OTA 로그 수집 설정을 적용하지 못해 이전 설정을 복원했습니다.
 - name: 방화벽 운영 정책 변경 출처 수집
   when: inventory_hostname in ['fw-1', 'fw-2']
   tags: [never, fw_policy_attribution]
