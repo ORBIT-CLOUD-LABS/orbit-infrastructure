@@ -28,3 +28,12 @@ wazuh_central_resume_bootstrap: false
 wazuh_central_repair_accounts: false
 
 wazuh_central_dashboard_session_ttl_ms: null
+
+# Saved Objects 배포는 대상 테넌트와 계정 경로를 설정한 환경에서 사용한다.
+wazuh_central_dashboard_bundles: []
+wazuh_central_dashboard_verify_only: false
+wazuh_central_dashboard_url: ''
+wazuh_central_dashboard_ca: ''
+wazuh_central_dashboard_tenant: ''
+wazuh_central_dashboard_config_path: /etc/wazuh-dashboard/opensearch_dashboards.yml
+wazuh_central_dashboard_deploy_secret_path: ''

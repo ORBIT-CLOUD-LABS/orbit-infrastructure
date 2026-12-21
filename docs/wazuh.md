@@ -125,6 +125,32 @@ Indexer 관리자 인증은 Dashboard 브라우저 로그인과 별도로 확인
 
 `VAULT_TOKEN`은 괄호 안의 실행 환경에 전달한다. Manager API와 Indexer의 비밀번호는 플레이북이 Vault에서 읽는다. `--limit secure`는 대상을 VM 한 대로 제한하고, `-K`는 해당 VM의 `sudo` 비밀번호를 요청한다. `-e`는 이번 실행의 변수 값을 지정한다. Indexer URL과 CA 경로는 조회가 실행되는 `secure` VM 기준이다.
 
+### 저장 대시보드 배포 (#288)
+
+`ORBIT 내부 감사` 대시보드의 원본 정의는 `ansible/roles/wazuh_central/files/dashboards/orbit-internal-audit.ndjson`에 둔다. 대시보드 ID는 `b2d14b80-ef7c-11f1-9885-c770b5a222a5`다. `wazuh-alerts-*` 인덱스 패턴, 검색 3개와 시각화 4개를 함께 배포한다.
+
+대상 호스트 인벤토리에 아래 값을 설정하면 기존 [플레이북](#플레이북)이 서비스를 검증한 뒤 지정한 테넌트의 객체를 가져온다. 검증 환경에서는 그 환경의 테넌트와 배포 계정을 사용한다. `<...>`는 실제 값으로 바꾼다.
+
+```yaml
+wazuh_central_dashboard_bundles:
+  - orbit-internal-audit.ndjson
+wazuh_central_dashboard_url: 'https://<대상 Dashboard 주소>'
+wazuh_central_dashboard_ca: '<대상 VM에서 읽을 수 있는 신뢰 CA 경로>'
+wazuh_central_dashboard_tenant: ''
+wazuh_central_dashboard_deploy_secret_path: '<배포 계정의 Vault 마운트 상대 경로>'
+```
+
+- Wazuh 설정에 `opensearch_security.multitenancy.enabled: false`가 있으면 테넌트 값을 비워 둔다. 이 경우 기본 저장 공간에 배포한다. 멀티테넌시가 켜져 있으면 API 이름을 지정한다. Global 테넌트는 `global`을 사용한다.
+- 실행 대상 VM에서 Dashboard URL에 접근할 수 있어야 한다. 시스템 신뢰 저장소로 인증서를 검증할 수 있으면 CA 값은 생략할 수 있다.
+- Vault 항목은 `username`과 `password` 필드를 사용한다. 배포 계정은 지정 테넌트에 저장 객체를 읽고 쓸 수 있어야 하며, 실행 토큰에는 해당 Vault 항목의 읽기 권한이 필요하다.
+- 대상 테넌트의 ID별 `attributes`와 `references`를 비교해 누락되거나 변경된 객체가 있을 때만 파일을 가져온다. 가져오기는 파일에 있는 ID를 유지하며 같은 ID의 객체를 갱신할 수 있다. 운영 변경 전에 해당 객체를 백업한다.
+- 검증 환경에서 첫 적용 후 **Saved objects**에서 대시보드와 참조 객체 9개의 ID를 대조한다. 패널·필터·시간 범위를 확인한 뒤 같은 플레이북을 재실행한다. 객체 수와 ID가 같고 **변경된 저장 객체 가져오기**가 건너뛰어야 한다. `--check`에서는 저장 객체 배포를 건너뛴다.
+- 수정할 때는 Dashboard의 **Saved objects → Export → Include related objects**로 다시 내보낸다. 기존 ID를 유지하고 대시보드와 필요한 참조만 배포 파일에 반영한다. 다른 테넌트 설정이나 이용자 정보가 들어 있는 필터를 확인한다.
+
+기존 환경과 배포 파일을 읽기 전용으로 비교하려면 위 대시보드 설정을 전달하고 `--tags wazuh_dashboard -e wazuh_central_dashboard_verify_only=true`를 붙인다. Dashboard 객체 조회가 실행되고, 가져오기는 건너뛰며, 일치 확인 태스크가 객체 수를 출력한다. 누락·차이가 있으면 검증에 실패한다. 검증 모드의 Dashboard API 조회는 astra에서 실행한다. 이 모드에서 `--check`는 사용하지 않는다.
+
+[OpenSearch Saved Objects API](https://docs.opensearch.org/latest/dashboards/management/saved-objects-api/)
+
 ### Vault 계정과 권한
 
 | 용도 | 계정 | 권한 | Vault KV v2 경로 |

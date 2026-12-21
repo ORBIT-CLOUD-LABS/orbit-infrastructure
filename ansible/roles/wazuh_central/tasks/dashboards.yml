@@ -1,0 +1,123 @@
+---
+- name: 테넌트를 생략한 경우 멀티테넌시 비활성화 확인
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -Eiq
+      - '^[[:space:]]*opensearch_security[.]multitenancy[.]enabled[[:space:]]*:[[:space:]]*false([[:space:]]*#.*)?[[:space:]]*$'
+      - "{{ wazuh_central_dashboard_config_path }}"
+  when: wazuh_central_dashboard_tenant | length == 0
+  register: wazuh_dashboard_multitenancy_disabled
+  changed_when: false
+  failed_when: wazuh_dashboard_multitenancy_disabled.rc not in [0, 1]
+
+- name: 저장 대시보드 배포 설정 확인
+  ansible.builtin.assert:
+    that:
+      - wazuh_central_dashboard_url is match('^https://')
+      - >-
+        (wazuh_central_dashboard_tenant | length > 0) or
+        (wazuh_dashboard_multitenancy_disabled.rc | default(1) == 0)
+      - wazuh_central_dashboard_deploy_secret_path | length > 0
+      - wazuh_dashboard_bundle is match('^[a-zA-Z0-9][a-zA-Z0-9._-]*[.]ndjson$')
+
+- name: 대시보드 배포 계정 읽기
+  ansible.builtin.include_tasks: vault.yml
+  vars:
+    central_secret_path: "{{ wazuh_central_dashboard_deploy_secret_path }}"
+    central_secret_create: false
+    central_secret_seed: {}
+
+- name: 저장 객체 배포
+  vars:
+    wazuh_dashboard_base_url: "{{ wazuh_central_dashboard_url | regex_replace('/+$', '') }}"
+    wazuh_dashboard_ndjson: "{{ lookup('ansible.builtin.file', 'dashboards/' ~ wazuh_dashboard_bundle) }}"
+    wazuh_dashboard_objects: >-
+      {{ wazuh_dashboard_ndjson.splitlines() | reject('equalto', '') | map('from_json')
+         | selectattr('type', 'defined') | list }}
+  module_defaults:
+    ansible.builtin.uri:
+      url_username: "{{ central_secret_value.username }}"
+      url_password: "{{ central_secret_value.password }}"
+      force_basic_auth: true
+      validate_certs: true
+      ca_path: "{{ wazuh_central_dashboard_ca | default(omit, true) }}"
+      follow_redirects: none
+      use_proxy: false
+      use_netrc: false
+      headers: >-
+        {{ {'osd-xsrf': 'true'} |
+           combine({'securitytenant': wazuh_central_dashboard_tenant}
+                   if wazuh_central_dashboard_tenant | length > 0 else {}) }}
+  block:
+    - name: 배포 파일의 대시보드와 객체 유형 확인
+      ansible.builtin.assert:
+        that:
+          - wazuh_dashboard_objects | selectattr('type', 'equalto', 'dashboard') | list | length > 0
+          - wazuh_dashboard_objects | selectattr('id', 'defined') | list | length == wazuh_dashboard_objects | length
+          - wazuh_dashboard_objects | selectattr('attributes', 'defined') | list | length == wazuh_dashboard_objects | length
+          - >-
+            wazuh_dashboard_objects | map(attribute='type') | unique |
+            difference(['dashboard', 'visualization', 'search', 'index-pattern']) | length == 0
+        fail_msg: "{{ wazuh_dashboard_bundle }}에 대시보드와 지원하는 참조 객체만 포함하세요."
+
+    - name: 대상 테넌트의 저장 객체 읽기
+      delegate_to: "{{ 'localhost' if wazuh_central_dashboard_verify_only | bool else inventory_hostname }}"
+      become: false
+      ansible.builtin.uri:
+        url: >-
+          {{ wazuh_dashboard_base_url }}/api/saved_objects/{{ item.type }}/{{ item.id | urlencode | replace('/', '%2F') }}
+        status_code: [200, 404]
+      loop: "{{ wazuh_dashboard_objects }}"
+      register: wazuh_dashboard_current
+      no_log: true
+
+    - name: 추가하거나 갱신할 객체가 있는지 판별
+      ansible.builtin.set_fact:
+        wazuh_dashboard_needs_import: >-
+          {% set result = namespace(changed=false) -%}
+          {% for entry in wazuh_dashboard_current.results -%}
+            {% if entry.status == 404
+                  or entry.json.attributes != entry.item.attributes
+                  or (entry.json.references | default([]) | sort(attribute='type,id,name'))
+                     != (entry.item.references | default([]) | sort(attribute='type,id,name')) -%}
+              {% set result.changed = true -%}
+            {% endif -%}
+          {% endfor -%}
+          {{ result.changed }}
+      no_log: true
+
+    - name: 변경된 저장 객체 가져오기
+      ansible.builtin.uri:
+        url: "{{ wazuh_dashboard_base_url }}/api/saved_objects/_import?overwrite=true"
+        method: POST
+        body_format: form-multipart
+        body:
+          file:
+            content: "{{ wazuh_dashboard_ndjson }}\n"
+            filename: "{{ wazuh_dashboard_bundle }}"
+            mime_type: application/ndjson
+        status_code: 200
+      when:
+        - not wazuh_central_dashboard_verify_only | bool
+        - wazuh_dashboard_needs_import | bool
+      register: wazuh_dashboard_import
+      changed_when: wazuh_dashboard_import.json.success | default(false) | bool
+      failed_when: >-
+        (wazuh_dashboard_import.status | default(0)) != 200 or
+        not (wazuh_dashboard_import.json.success | default(false)) or
+        (wazuh_dashboard_import.json.successCount | default(0) | int) !=
+        (wazuh_dashboard_objects | length)
+      no_log: true
+    - name: 저장 객체가 배포 파일과 일치하는지 확인
+      ansible.builtin.assert:
+        that: not wazuh_dashboard_needs_import | bool
+        success_msg: "{{ wazuh_dashboard_objects | length }}개 저장 객체가 파일과 일치합니다."
+        fail_msg: "{{ wazuh_dashboard_bundle }}에 누락되거나 다른 객체가 있습니다."
+      when: wazuh_central_dashboard_verify_only | bool
+  rescue:
+    - name: 저장 객체 배포 오류 안내
+      ansible.builtin.fail:
+        msg: >-
+          {{ wazuh_dashboard_bundle }} 배포 실패입니다. 실패 단계는 {{ ansible_failed_task.name }}입니다.
+          Dashboard HTTPS 주소 및 CA, 테넌트 권한, 저장 객체의 참조와 충돌을 확인하세요.

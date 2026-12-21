@@ -318,3 +318,21 @@
         follow_redirects: none
         use_proxy: false
       no_log: true
+
+- name: 검증할 Wazuh 대시보드 파일 확인
+  ansible.builtin.assert:
+    that: wazuh_central_dashboard_bundles | length > 0
+    fail_msg: wazuh_central_dashboard_bundles에 검증 대상 파일을 지정하세요.
+  when: wazuh_central_dashboard_verify_only | bool
+  tags: [wazuh_dashboard]
+
+- name: Wazuh 저장 대시보드 배포
+  ansible.builtin.include_tasks:
+    file: dashboards.yml
+    apply:
+      tags: [wazuh_dashboard]
+  tags: [wazuh_dashboard]
+  loop: "{{ wazuh_central_dashboard_bundles }}"
+  loop_control:
+    loop_var: wazuh_dashboard_bundle
+  when: not ansible_check_mode
