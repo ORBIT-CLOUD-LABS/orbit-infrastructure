@@ -105,19 +105,7 @@ terraform -chdir=aws/terraform output -raw vpn_tunnel1_preshared_key
 - AWS CLI v2 및 AWS Session Manager Plugin(`session-manager-plugin`)
 - 관리자 IAM 계정에 `OrbitAdminSsmPortForwardPolicy`(`AWS-StartPortForwardingSessionToRemoteHost` 문서만 허용, 일반 셸 세션 제외) 연결
 
-실행:
-
-```bash
-# macOS / Linux
-scripts/orbit-rds-ssm.sh --check          # 인증 및 admin-jump Online 상태만 점검
-scripts/orbit-rds-ssm.sh                  # 127.0.0.1:13306 포트 포워딩 시작
-```
-
-```powershell
-# Windows (저장소 최상위 PowerShell)
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\orbit-rds-ssm.ps1 -CheckOnly
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\orbit-rds-ssm.ps1
-```
++접속 방법은 [RDS 접속 가이드](rds-access.md)를 따른다. `scripts/orbit-rds-ssm.sh`와 `.ps1`은 로컬 state를 전제로 만들어 현재 환경에서는 그대로 동작하지 않는다.
 
 별도 터미널에서 TLS 강제 옵션으로 접속한다(평문 연결은 `require_secure_transport = 1`에 의해 거부됨):
 
