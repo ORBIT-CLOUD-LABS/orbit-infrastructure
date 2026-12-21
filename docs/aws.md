@@ -16,7 +16,7 @@ Phase 2 AWS 저장소(S3, RDS) 및 사설 네트워크 구성을 기록한다.
 | GuardDuty | 활성화 (`aws_guardduty_detector`) |
 | IAM Access Analyzer | 계정 단위 활성화 (`orbit-account-analyzer`) |
 | CloudTrail | 전 리전·글로벌 이벤트·로그 무결성 검증 활성화 (`orbit-account-trail`, S3 90일 수명 주기) |
-| 알람 및 예산 | VPN `TunnelState` CloudWatch 알람, 선택 변수(`budget_alert_email`) 지정 시 월간 `AWS Budgets` 알람 |
+| 알람 및 예산 | VPN 터널 1 `TunnelState` CloudWatch 알람(`orbit-vpn-tunnel1-down`), 선택 변수(`budget_alert_email`) 지정 시 월간 `AWS Budgets` 알람 |
 
 ## 구성 정의 파일 (`aws/`)
 
@@ -24,14 +24,13 @@ Phase 2 AWS 저장소(S3, RDS) 및 사설 네트워크 구성을 기록한다.
 
 | 경로 | 역할 |
 |---|---|
-| `aws/terraform/providers.tf` | Terraform·AWS 프로바이더 버전 고정 및 S3 원격 state 백엔드(`use_lockfile = true`) 전환 템플릿 |
+| `aws/terraform/providers.tf` | Terraform·AWS 프로바이더 버전 고정 및 S3 원격 state 백엔드(`use_lockfile = true`) |
 | `aws/terraform/variables.tf` | 네트워크 대역, RDS 사양, 계정 전환 스위치(`use_existing_s3_iam`), 보안·알람 변수 정의 |
 | `aws/terraform/network.tf` | `orbit-vpc`, 프라이빗 서브넷(`2a`, `2c`), Site-to-Site VPN, `S3`·`SSM` 인터페이스 엔드포인트, `admin-jump` EC2 |
 | `aws/terraform/rds.tf` | 사설 RDS for MySQL 8.4 LTS(`orbit-vehicle-mysql`), 파라미터 그룹(`require_secure_transport=1`), 최소 권한 보안 그룹 |
 | `aws/terraform/s3_iam.tf` | 기존/신규 계정 S3·IAM 분기, 펌웨어 버킷 `aws:SourceVpce` 정책, 서비스 최소 권한 정책 |
-| `aws/terraform/finops.tf` | 일일 비용 리포트 봇(`orbit-daily-finops-report`) Lambda·EventBridge 스케줄·실행 역할·로그 그룹 |
-| `aws/terraform/telemetry.tf` | 차량 텔레메트리 파이프라인(collector·processor·notifier Lambda, Firehose, S3 데이터 레이크, Glue 테이블, SQS) |
-| `aws/lambda/<함수 이름>/` | 위 Lambda 의 소스 코드 (`archive_file` 로 묶어 배포) |
+| `aws/terraform/s3_metrics.tf` | 펌웨어 Origin 버킷 요청 지표(CloudWatch, 1분 단위) |
+| `aws/terraform/imports_iam.tf` | 콘솔에서 붙인 팀원 그룹 정책 연결(`SignInLocalDevelopmentAccess`)의 `import` 블록 |
 | `aws/terraform/governance_outputs.tf` | 보안·예산 기본선 리소스 및 연동 출력값(VPN 터널 주소·사전 공유 키 `sensitive` 처리) |
 | `aws/terraform/terraform.tfvars.example` | 로컬 `.tfvars` 작성용 예시 파일 (실제 `terraform.tfvars` 및 `.tfstate`는 `.gitignore`로 제외) |
 | `aws/iam/orbit-origin-backup-policy.json` | `orbit-origin-backup` 최소 권한 정책 정의 (`s3:DeleteObject` 포함) |
@@ -219,10 +218,11 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
 |---|---|---|---|
 | 서비스 사용자 | `svc-origin` (구 `orbit-origin-backup`) | `OrbitOriginFirmwarePolicy` | `orbit-server`의 펌웨어 Origin 업로드·조회·실패 롤백 삭제 |
 | 서비스 사용자 | `svc-vault-backup` (구 `orbit-vault-backup`) | `OrbitVaultSnapshotBackupPolicy` | `vault` VM의 Raft 스냅샷 업로드·복구 조회 |
-| 팀 관리자 그룹 | `orbit-admins` | `AdministratorAccess`, `OrbitForceMfaPolicy`, `OrbitAdminSsmPortForwardPolicy` | 팀 관리자 (`dohyun`, `jihyun`, `jiwoo`, `sunga`, `taekyung`) — MFA 인증 시에만 권한 발효 |
-| 팀 개발자 그룹 | `orbit-devs` | `ReadOnlyAccess`, `OrbitForceMfaPolicy` | 조회 전용 분리 시 사용 (`dev_group_members`) — 루트 계정 미공유, MFA 강제 |
+| 팀 관리자 그룹 | `orbit-admins` | `AdministratorAccess`, `OrbitForceMfaPolicy`, `OrbitAdminSsmPortForwardPolicy` | 관리자(`dohyun`, `sunga`) — MFA 인증 시에만 권한 발효 |
+| 팀원 그룹 | `orbit-developers` | `AmazonS3FullAccess`, `AmazonRDSFullAccess`, `OrbitSelfServiceCredentials`, `OrbitAdminSsmPortForwardPolicy`, `SignInLocalDevelopmentAccess` | 팀원(`jihyun`, `jiwoo`, `taekyung2`) — MFA는 권장이며 강제하지 않음. S3·RDS 권한 축소는 #192에서 진행 |
 
-- 팀원 개인 IAM 사용자도 콘솔 방치 계정이 남지 않도록 `aws_iam_user.team`(`admin_group_members` ∪ `dev_group_members`)으로 전원 선언해 관리한다. 크레딧 계정 CloudShell에서는 `bash scripts/orbit-aws-credit-sync.sh` 한 줄로 원격 state 연결, `use_existing_s3_iam = false` 설정 복원, 기존 5명 `terraform import` 편입 및 태그 동기화를 자동 수행한다(콘솔 비밀번호·MFA 기기에는 영향 없음).
+- 팀원 개인 IAM 사용자는 `aws_iam_user.team`(`admin_group_members` ∪ `dev_group_members`)으로 전원 선언해 관리한다. 그룹별 구성원은 `terraform.tfvars.credit.example`을 기준으로 한다.
+- `scripts/orbit-aws-credit-sync.sh`는 실행하지 않는다. `terraform.tfvars`가 없으면 5명 전원을 `orbit-admins`에 넣는 예전 설정을 만들고 확인 없이 적용(`-auto-approve`)하도록 되어 있어 현재 그룹 구성과 맞지 않는다.
 
 ### 최소 권한 및 삭제 권한 원칙
 
@@ -248,7 +248,7 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
 
 선행 연동(`#74`~`#76`) 확인이 끝난 뒤 신규 크레딧 계정으로 전환할 때는 `aws/terraform/terraform.tfvars.credit.example` 및 `backend.hcl.example`을 기준으로 아래 순서대로 진행한다.
 
-1. **원격 state 버킷 준비 및 초기화**: 신규 계정에 암호화·버전 관리·퍼블릭 액세스 차단이 켜진 state 전용 S3 버킷을 만든 뒤, `providers.tf`의 `backend "s3"` 주석을 해제하고 `terraform -chdir=aws/terraform init -backend-config=backend.hcl`을 실행한다.
+1. **원격 state 버킷 준비 및 초기화**: 신규 계정에 암호화·버전 관리·퍼블릭 액세스 차단이 켜진 state 전용 S3 버킷을 만든 뒤, `backend.hcl`에 새 버킷 이름을 적고 `terraform -chdir=aws/terraform init -reconfigure -backend-config=backend.hcl`을 실행한다(`providers.tf`의 `backend "s3"` 값을 덮어쓴다).
 2. **신규 계정 인프라 일괄 생성 (`use_existing_s3_iam = false`)**: `terraform.tfvars.credit.example`을 복사해 `use_existing_s3_iam = false`, `enable_vault_object_lock = true`로 `terraform apply`를 실행한다(Vault 스냅샷 버킷 생성 시점에 `Object Lock` Governance 30일이 함께 켜진다).
 3. **신규 계정 보안 설정 자동 점검 (`cutover` 모드)**:
    ```powershell
@@ -264,18 +264,8 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\orbit-aws-cutover-check.ps1 -Mode cleanup -Profile <기존-계정-프로파일>
    ```
 
-## 콘솔에서 옮겨 온 서버리스 리소스 (`finops.tf`, `telemetry.tf`)
+## 이 저장소에서 관리하지 않는 리소스
 
-콘솔에서 먼저 만들어 검증한 비용봇과 텔레메트리 파이프라인을 `import` 블록(`imports_console.tf`)으로 state 에 편입했다. 새로 만들지 않고 콘솔 설정값을 그대로 코드로 옮겼으며, 콘솔이 붙인 이름(역할 접미사, 자동 생성 정책 이름, 보안 그룹 이름 `orbit-telemery-lambda-sg`)은 바꾸면 교체되므로 유지한다.
+비용봇과 차량 텔레메트리 파이프라인(Lambda, Firehose, 데이터 레이크 버킷 등)은 개인 저장소에서 관리한다. 코드는 [orbit-receipt](https://github.com/sungahbak/orbit-receipt)(비용봇)와 [orbit-vehicle-map](https://github.com/sungahbak/orbit-vehicle-map)(텔레메트리)에 있다.
 
-| 묶음 | 흐름 |
-|---|---|
-| 비용봇 | EventBridge `orbit-daily-finops-9am-kst`(KST 07·10·13·16·19시) → `orbit-daily-finops-report` → Discord |
-| 텔레메트리 수집 | EventBridge `orbit-rds-telemetry-schedule`(10분) → `orbit-rds-telemetry-collector`(VPC 안, `telemetry_ro`) → S3 `landing/` |
-| 텔레메트리 정제·적재 | S3 이벤트 → `orbit-telemetry-processor` → Firehose `orbit-telemetry-stream` → S3 `raw/year=/month=/day=/` → Athena `orbit_telemetry.vehicle_telemetry` |
-| 이상 알림 | processor → SQS `orbit-telemetry-alert-queue`(DLQ 3회) → `orbit-telemetry-alert-notifier` → Discord (이벤트 소스 매핑 비활성) |
-
-- Lambda 환경 변수 중 Webhook URL·DB 비밀번호는 `sensitive` 변수로 받고 값은 로컬 `terraform.tfvars` 에만 둔다.
-- `orbit-pymysql-layer` 는 버전을 바꿀 수 없는 리소스라 데이터 소스로 참조만 한다.
-- collector 의 RDS(3306)·S3 엔드포인트(443) 인바운드와 엔드포인트 정책의 데이터 레이크 버킷은 `rds.tf`, `network.tf` 에 함께 선언한다.
-- 빌드 산출물(`aws/terraform/.build/`)은 커밋하지 않는다.
+이 저장소에는 텔레메트리 collector가 RDS(`3306`)와 S3 엔드포인트(`443`)에 접근하는 인바운드 규칙과, 엔드포인트 정책의 데이터 레이크 버킷 허용만 `rds.tf`, `network.tf`에 둔다. 콘솔에서 만든 보안 그룹 `orbit-telemery-lambda-sg`는 이름으로 참조만 하며, 이 보안 그룹이 없는 계정에서는 `enable_telemetry_access = false`로 끈다.
