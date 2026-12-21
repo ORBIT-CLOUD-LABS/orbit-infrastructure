@@ -105,10 +105,12 @@ io가 방화벽 쌍을 거치는 것은 차량이 보내는 통신(바깥 VIP `1
 
 ### 적용
 
-Tailscale로 io에 붙어 있으면 기본 경로가 바뀔 때 접속이 끊길 수 있다. astra에서 유선으로 접속한다(`ssh <계정>@10.10.10.207`, `br-outer` 안이라 와이파이·방화벽과 상관없음). `netplan try`는 확인하지 못하면 120초 뒤 되돌아간다.
+Tailscale로 io에 붙어 있으면 기본 경로가 바뀔 때 접속이 끊길 수 있다. astra에서 유선으로 접속한다(`ssh <계정>@10.10.10.207`, `br-outer` 안이라 와이파이·방화벽과 상관없음). `netplan try`는 확인하지 못하면 120초 뒤 되돌아간다. 시험 컨테이너의 veth가 많으면(2026-12-21에 2,000개) 확인 문구가 뜨기까지 몇 분 걸리므로, 문구가 뜰 때까지 기다린다. 적용은 시험이 돌지 않을 때 한다.
 
 ```bash
-sudo netplan generate
+sudo cp -a /etc/netplan/60-io-internal-route.yaml /root/60-io-internal-route.yaml.bak-$(date +%Y%m%d)
+sudo netplan generate            # 아무것도 안 나오면 정상
+sudo netplan get ethernets.enp0s31f6   # 주소(50-cloud-init.yaml), nameservers, 경로 5개가 합쳐져 보여야 함
 sudo netplan try                 # 다른 창에서 아래 확인 후 Enter. 못 하면 120초 뒤 되돌아감
 sudo nmcli connection modify rapa_classroom-5 ipv4.route-metric 600 ipv4.ignore-auto-dns yes \
   ipv4.dns "8.8.8.8 1.1.1.1" 802-11-wireless.powersave 2
@@ -125,11 +127,14 @@ grep -q 'grafana.orbit-labs.space' /etc/hosts || echo '10.10.20.101 grafana.orbi
 ip route show default            # enp0s31f6 via 10.10.10.200 metric 100 이 먼저, 와이파이는 metric 600
 tracepath -n -m 2 1.1.1.1        # 첫 홉 10.10.10.200 (방화벽 10.10.10.254를 거치지 않음)
 resolvectl status                # enp0s31f6에 8.8.8.8 1.1.1.1. tailscale0이 ~. 를 가지면 아래 참고
-sudo nmcli radio wifi off
-curl -sI https://discord.com https://api.anthropic.com https://ghcr.io | grep -i '^HTTP'
+curl -s -o /dev/null -w '%{http_code}\n' http://10.10.30.2:9093/-/healthy   # 200. fw는 io → metric에 ping을 허용하지 않으므로 9093으로 봄
+sudo nmcli radio wifi off        # 와이파이가 이미 disconnected면 생략
+curl -sI https://discord.com https://api.anthropic.com https://ghcr.io | grep -i '^HTTP'   # 200, 404, 405 (모두 닿은 것)
 getent hosts grafana.orbit-labs.space   # 10.10.20.101
 sudo nmcli radio wifi on
 ```
+
+- 와이파이를 끌 수 없으면 `curl --interface enp0s31f6`으로 유선만 쓰게 해서 확인한다.
 
 - Tailscale이 DNS를 받으면(`tailscale0`에 `~.`) 모든 이름 풀이가 `100.100.100.100`으로 간다. 와이파이를 끈 채 이름이 풀리지 않으면 `sudo tailscale set --accept-dns=false`로 끄고 다시 확인한다.
 
@@ -138,4 +143,5 @@ sudo nmcli radio wifi on
 | 날짜 | 작업 | 결과 |
 | --- | --- | --- |
 | 2026-11-?? | 재설계 주소 적용 | (적용 순서, 호스트별 결과, 재실행 `changed=0`을 적음) |
-| 2026-12-?? | io 기본 경로를 astra 유선으로 (#274) | (적용 결과, 와이파이를 끈 채 확인한 결과를 적음) |
+| 2026-12-18 | io 와이파이 두 번째 끊김 | 03:41 `ssid-not-found`로 끊긴 뒤 NetworkManager가 다시 붙지 않아 기본 경로·DNS가 사라짐(01:44 펌웨어 절전 장애와 다른 원인). 손으로 `ip route add default via 10.10.10.200`, `resolvectl dns enp0s31f6 8.8.8.8 1.1.1.1`을 넣어 복구 |
+| 2026-12-21 | io 기본 경로를 astra 유선으로 (#274) | netplan `60-io-internal-route.yaml`에 기본 경로·DNS 추가, `rapa_classroom-5`를 metric 600·DNS 직접 지정으로. `netplan try` 확정(veth 2,000개라 확인 문구까지 몇 분). 와이파이 `disconnected` 상태에서 기본 경로 `via 10.10.10.200 proto static metric 100`, `tracepath` 첫 홉 `10.10.10.200`, DNS `8.8.8.8 1.1.1.1`, discord·anthropic·ghcr 200·404·405, grafana `10.10.20.101`, metric 9093 200 |
