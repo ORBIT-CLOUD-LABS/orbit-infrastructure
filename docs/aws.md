@@ -219,7 +219,7 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
 | 서비스 사용자 | `svc-origin` (구 `orbit-origin-backup`) | `OrbitOriginFirmwarePolicy` | `orbit-server`의 펌웨어 Origin 업로드·조회·실패 롤백 삭제 |
 | 서비스 사용자 | `svc-vault-backup` (구 `orbit-vault-backup`) | `OrbitVaultSnapshotBackupPolicy` | `vault` VM의 Raft 스냅샷 업로드·복구 조회 |
 | 팀 관리자 그룹 | `orbit-admins` | `AdministratorAccess`, `OrbitForceMfaPolicy`, `OrbitAdminSsmPortForwardPolicy` | 관리자(`dohyun`, `sunga`) — MFA 인증 시에만 권한 발효 |
-| 팀원 그룹 | `orbit-developers` | `AmazonS3FullAccess`, `AmazonRDSFullAccess`, `OrbitSelfServiceCredentials`, `OrbitAdminSsmPortForwardPolicy`, `SignInLocalDevelopmentAccess` | 팀원(`jihyun`, `jiwoo`, `taekyung2`) — MFA는 권장이며 강제하지 않음. S3·RDS 권한 축소는 #192에서 진행 |
+| 팀원 그룹 | `orbit-developers` | `AmazonS3FullAccess`, `AmazonRDSFullAccess`, `OrbitSelfServiceCredentials`, `OrbitAdminSsmPortForwardPolicy`, `SignInLocalDevelopmentAccess` | 팀원(`jihyun`, `jiwoo`, `taekyung2`) — MFA는 권장이며 강제하지 않음 |
 
 - 팀원 개인 IAM 사용자는 `aws_iam_user.team`(`admin_group_members` ∪ `dev_group_members`)으로 전원 선언해 관리한다. 그룹별 구성원은 `terraform.tfvars.credit.example`을 기준으로 한다.
 - `scripts/orbit-aws-credit-sync.sh`는 실행하지 않는다. `terraform.tfvars`가 없으면 5명 전원을 `orbit-admins`에 넣는 예전 설정을 만들고 확인 없이 적용(`-auto-approve`)하도록 되어 있어 현재 그룹 구성과 맞지 않는다.
