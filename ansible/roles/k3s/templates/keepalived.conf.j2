@@ -13,7 +13,7 @@ vrrp_script k3s_api {
     script "/etc/keepalived/k3s-api-check.sh"
     interval {{ k3s_vrrp_check_interval }}
     timeout {{ k3s_vrrp_check_interval - 1 }}
-    fall 2
+    fall {{ k3s_vrrp_api_fall }}
     rise 2
 }
 
