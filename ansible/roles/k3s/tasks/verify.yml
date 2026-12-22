@@ -1,4 +1,4 @@
-# 클러스터마다 -1에서 실행: 내장 etcd, server 3대 Ready, taint 없음, Cilium·Hubble 정상, VIP 한 대, VIP로 API 응답
+# 클러스터마다 -1에서 실행: 내장 etcd, server 3대 Ready, taint 없음, Cilium·Hubble 정상, Traefik Service 정책, VIP 한 대, VIP로 API 응답
 - name: 내장 etcd 데이터 폴더
   ansible.builtin.stat:
     path: /var/lib/rancher/k3s/server/db/etcd
@@ -50,6 +50,38 @@
     {{ ['ds/cilium', 'deploy/cilium-operator', 'deploy/hubble-relay', 'deploy/clustermesh-apiserver']
        + (['deploy/hubble-ui'] if k3s_cluster_name == k3s_hubble_ui_cluster else []) }}
   changed_when: false
+
+# helm-controller가 차트를 다시 적용하기까지 조금 걸림
+- name: Traefik Service externalTrafficPolicy가 k3s_ingress_traffic_policy와 같음
+  ansible.builtin.command: >-
+    /usr/local/bin/k3s kubectl -n kube-system get svc traefik -o jsonpath={.spec.externalTrafficPolicy}
+  register: k3s_traefik_policy
+  changed_when: false
+  retries: 12
+  delay: 10
+  until: k3s_traefik_policy.rc == 0 and k3s_traefik_policy.stdout == k3s_ingress_traffic_policy
+
+# Local이면 VIP가 어느 server로 가도 그 노드에 Traefik이 있어야 받음
+- name: Traefik 파드가 준비된 노드
+  ansible.builtin.command: >-
+    /usr/local/bin/k3s kubectl -n kube-system get pods -l app.kubernetes.io/name=traefik
+    -o jsonpath='{range .items[*]}{.spec.nodeName}={.status.containerStatuses[0].ready}{"\n"}{end}'
+  register: k3s_traefik_nodes
+  changed_when: false
+  when: k3s_ingress_traffic_policy == 'Local'
+
+- name: Local이면 server마다 준비된 Traefik이 있음
+  ansible.builtin.assert:
+    that: k3s_traefik_missing | length == 0
+    fail_msg: >-
+      Traefik이 없는 server: {{ k3s_traefik_missing | join(', ') }}.
+      externalTrafficPolicy Local이라 VIP가 이 노드로 가면 연결이 실패함 (docs/k3s.md 클러스터 입구)
+    quiet: true
+  vars:
+    k3s_traefik_missing: >-
+      {{ k3s_cluster_hosts | difference(k3s_traefik_nodes.stdout_lines | select('search', '=true$')
+         | map('regex_replace', '=true$', '') | list) }}
+  when: k3s_ingress_traffic_policy == 'Local'
 
 - name: VIP를 가진 server
   ansible.builtin.command: ip -o -4 addr show dev {{ k3s_vrrp_iface }} to {{ k3s_vip }}/32

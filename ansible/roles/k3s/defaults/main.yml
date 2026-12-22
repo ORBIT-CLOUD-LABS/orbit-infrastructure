@@ -47,5 +47,8 @@ k3s_ingress_read_timeout: 600s
 # 12/14 부하 시험 실사용: cdn-main 0.9코어·1,024MiB, ota-main 0.54코어·297MiB (하나 기준). 상한은 두지 않음
 k3s_ingress_replicas: 3
 k3s_ingress_requests: { cpu: 250m, memory: 256Mi }
+# Traefik Service externalTrafficPolicy. Cluster: VIP 노드가 받은 연결을 다른 노드 Traefik으로도 넘김
+# Local: VIP 노드의 Traefik만 받음(노드 사이 전달 없음, 그 노드에 Traefik이 없으면 연결 실패). CDN 클러스터는 Local (group_vars cdn_main·cdn_sub, #282)
+k3s_ingress_traffic_policy: Cluster
 
 # 수신 패킷 처리 분산 (RPS)은 base role(tasks/rps.yml, net_rps_*). 켜는 곳은 group_vars(cdn_main·cdn_sub)

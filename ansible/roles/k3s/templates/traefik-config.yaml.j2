@@ -34,6 +34,11 @@ spec:
       - "--providers.kubernetesingress.ingressendpoint.ip={{ k3s_ingress_vip }}"
     service:
       type: NodePort
+{% if k3s_ingress_traffic_policy != 'Cluster' %}
+      # 차트 40.x는 service.spec을 Service에 그대로 넣음. VIP 노드의 Traefik만 받게 (docs/k3s.md, #282)
+      spec:
+        externalTrafficPolicy: {{ k3s_ingress_traffic_policy }}
+{% endif %}
     ports:
       web:
         nodePort: {{ k3s_ingress_http_port }}
