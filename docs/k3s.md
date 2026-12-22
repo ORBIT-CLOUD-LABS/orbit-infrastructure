@@ -21,7 +21,7 @@
 | 데이터 저장소 | 내장 etcd. `-1`이 `cluster-init`, `-2`·`-3`이 붙음. 한 대가 멈춰도 두 대로 정족수 유지 |
 | taint | 없음. 3대 모두 일반 파드를 받음 |
 | 입구·API VIP | keepalived. 3대가 VRRP(unicast)로 `10.10.<구역>.100`을 나눠 가짐. 평소 `-1`, 자기 API 서버(`/readyz`)가 두 번 연속 응답하지 않으면 내려놓음 |
-| 클러스터 입구 | k3s 기본 Traefik을 NodePort로: HTTP `30080`, HTTPS `30443`. servicelb(klipper)는 끔. rp-ota·rp-cdn이 VIP의 이 포트로 보냄. HTTP 요청 읽기 상한 `600s`(`k3s_ingress_read_timeout`, Traefik v3 기본 60s는 큰 펌웨어 업로드를 끊음, [리버스 프록시 문서](reverse-proxy.md#펌웨어-업로드와-대시보드-스트림-ota)). Ingress status에는 VIP를 적음(`publishedService` 끄고 `ingressendpoint.ip`). k3s 기본값은 Traefik Service 주소를 복사하는데 NodePort라 비어, Argo CD가 Ingress를 계속 Progressing으로 봤음. status의 주소는 Argo CD Healthy 판단용일 뿐 요청이 통하는지는 뜻하지 않음. 파드 3개(`k3s_ingress_replicas`)를 노드마다 하나씩(hostname 기준 분산, `ScheduleAnyway`) 두고 PDB `maxUnavailable: 1`, request cpu 250m · memory 256Mi(`k3s_ingress_requests`), limit 없음. 한 노드가 죽어도 남은 파드가 바로 받는다. 요청은 VIP를 가진 노드의 NodePort로 들어와 세 파드로 나뉘므로 다른 노드 파드로 가면 노드 사이를 한 번 더 건넌다 |
+| 클러스터 입구 | k3s 기본 Traefik을 NodePort로: HTTP `30080`, HTTPS `30443`. servicelb(klipper)는 끔. rp-ota·rp-cdn이 VIP의 이 포트로 보냄. HTTP 요청 읽기 상한 `600s`(`k3s_ingress_read_timeout`, Traefik v3 기본 60s는 큰 펌웨어 업로드를 끊음, [리버스 프록시 문서](reverse-proxy.md#펌웨어-업로드와-대시보드-스트림-ota)). Ingress status에는 VIP를 적음(`publishedService` 끄고 `ingressendpoint.ip`). k3s 기본값은 Traefik Service 주소를 복사하는데 NodePort라 비어, Argo CD가 Ingress를 계속 Progressing으로 봤음. status의 주소는 Argo CD Healthy 판단용일 뿐 요청이 통하는지는 뜻하지 않음. 파드 3개(`k3s_ingress_replicas`)를 노드마다 하나씩(hostname 기준 분산, `ScheduleAnyway`) 두고 PDB `maxUnavailable: 1`, request cpu 250m · memory 256Mi(`k3s_ingress_requests`), limit 없음. 한 노드가 죽어도 남은 파드가 바로 받는다. Service `externalTrafficPolicy`(`k3s_ingress_traffic_policy`)는 ota `Cluster`, CDN `Local`([입구 트래픽 정책](#입구-트래픽-정책-cdn)) |
 | 네트워크 | flannel·k3s NetworkPolicy 끄고 Cilium. Cilium은 각 노드의 자기 API 서버(`127.0.0.1:6443`)로 붙음 |
 | Cluster Mesh | 4개 클러스터를 Cilium Cluster Mesh로 묶음. clustermesh-apiserver NodePort `32379`, 다른 클러스터는 VIP의 이 포트로 붙음. 4개가 같은 Cilium CA를 씀 |
 | Hubble | 클러스터마다 Hubble Relay. Hubble UI는 `ota-main`에만 두고 NodePort `31235` (`10.10.41.100:31235`). Cluster Mesh로 4개 클러스터 흐름을 함께 봄. rp-core의 `hubble` 도메인이 이 주소로 |
@@ -57,6 +57,29 @@ ip -br addr show dev enp1s0                     # 10.10.41.101이 붙은 노드�
 sudo /etc/keepalived/k3s-ingress-check.sh; echo $?   # 0이면 준비된 파드 있음
 ```
 
+## 입구 트래픽 정책 (CDN)
+
+[#282](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/282)
+
+Traefik Service의 `externalTrafficPolicy`를 CDN 클러스터만 `Local`로 둔다. `Cluster`(기본값)면 VIP 노드가 받은 연결을 다른 노드의 Traefik으로도 넘기고, 펌웨어 바이트가 그만큼 노드 사이(VXLAN)를 한 번 더 건넌다. 12/18 부하 시험에서 다운로드가 몰릴 때 cdn-main에서 이 구간이 약 340Mbps였다(측정은 #282 댓글).
+
+| 항목 | 값 |
+| --- | --- |
+| 변수 | `k3s_ingress_traffic_policy`. 기본 `Cluster`, `cdn_main`·`cdn_sub` group_vars에서 `Local` |
+| 넣는 곳 | Traefik 차트 값 `service.spec.externalTrafficPolicy`. k3s v1.35.9+k3s1의 차트(40.x)는 `service.spec`을 Service에 그대로 넣는다 |
+| 받는 쪽 | VIP를 가진 노드의 Traefik만. 그 노드에 준비된 Traefik이 없으면 연결이 실패한다(다른 노드로 넘기지 않음) |
+| VIP가 넘어가면 | 새 VIP 노드의 Traefik이 받는다. 노드마다 Traefik이 하나씩 있어야 하는 이유 |
+| 확인 | `cluster.yml` 마지막 확인이 Service 값이 변수와 같은지, `Local`이면 server마다 준비된 Traefik이 있는지 본다 |
+
+- Traefik 분산은 `ScheduleAnyway`라 다시 뜰 때 한 노드에 몰릴 수 있다(12/16 cdn-main: main-2에 2개, main-3에 0개). `Local`에서는 Traefik이 없는 노드가 VIP를 가지면 다운로드가 끊기므로, 적용 전과 Traefik이 다시 뜬 뒤에 노드마다 하나인지 본다.
+- Traefik이 Edge로 넘기는 구간(Traefik → Edge)은 이 설정과 상관없다. Traefik은 Edge 파드 IP로 바로 나눠 보내므로 다른 노드의 Edge로도 간다.
+
+```bash
+# astra에서. 노드마다 그 노드 NodePort로 Edge 헬스체크 (Local이라 그 노드 Traefik이 받아야 200)
+ssh cdn-main-1 'for i in 1 2 3; do printf "10.10.51.$i "; curl -s -o /dev/null -w "%{http_code}\n" -H "Host: cdn.orbit-labs.space" http://10.10.51.$i:30080/seoul/healthz; done'
+ssh cdn-main-1 'sudo k3s kubectl -n kube-system get pods -l app.kubernetes.io/name=traefik -o wide'   # 노드마다 하나
+```
+
 ## 플레이북
 
 astra 개인 계정으로 `ansible/`에서 실행한다 ([개인 계정 문서의 Ansible 실행](personal-accounts.md#ansible-실행)).
@@ -76,7 +99,7 @@ unset VAULT_TOKEN
 | 3 | `-2` 4대 | `-1`에 붙음 (`server:`) → keepalived |
 | 4 | `-3` 4대 | 같은 방식 |
 | 5 | `-1` 4대 | CoreDNS를 2개로 (3대가 모두 붙은 뒤라야 서로 다른 노드에 뜸) |
-| 6 | `-1` 4대 | 확인: 내장 etcd, 3대 Ready, 3대 모두 control-plane·etcd 라벨, taint 없음, Cilium·Hubble·clustermesh-apiserver rollout, VIP가 한 대에만, astra에서 VIP로 `/readyz` 응답 |
+| 6 | `-1` 4대 | 확인: 내장 etcd, 3대 Ready, 3대 모두 control-plane·etcd 라벨, taint 없음, Cilium·Hubble·clustermesh-apiserver rollout, Traefik Service `externalTrafficPolicy`(`Local`이면 server마다 준비된 Traefik), VIP가 한 대에만, astra에서 VIP로 `/readyz` 응답 |
 | 7 | `-1` 4대 | Cluster Mesh 확인: `cilium-dbg status`의 `ClusterMesh: 3/3 remote clusters ready` |
 
 - `-2`와 `-3`을 나눈 것은 etcd에 한 클러스터당 한 번에 한 대씩 붙이려는 것이다.

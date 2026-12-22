@@ -6,3 +6,4 @@ k3s_service_cidr: 10.152.0.0/16
 k3s_vrrp_id: 52                 # keepalived VRRP ID. 구역 번호와 같게
 argocd_workloads_namespaces: [cdn]   # Argo CD 업무 앱 namespace (orbit-gitops cdn/main·cdn/sub, CDN Edge)
 net_rps_enabled: true            # 수신 패킷 처리를 CPU1~3에 나눔 (docs/k3s.md "수신 패킷 분산")
+k3s_ingress_traffic_policy: Local   # VIP 노드의 Traefik만 받아 노드 사이 전달을 줄임 (docs/k3s.md, #282)
