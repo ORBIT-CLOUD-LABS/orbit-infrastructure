@@ -20,7 +20,7 @@
 | 클러스터별 값 | `inventory/group_vars/<클러스터 그룹>.yml` (이름, ID, 대역, VRRP ID) |
 | 데이터 저장소 | 내장 etcd. `-1`이 `cluster-init`, `-2`·`-3`이 붙음. 한 대가 멈춰도 두 대로 정족수 유지 |
 | taint | 없음. 3대 모두 일반 파드를 받음 |
-| 입구·API VIP | keepalived. 3대가 VRRP(unicast)로 `10.10.<구역>.100`을 나눠 가짐. 평소 `-1`, 자기 API 서버(`/readyz`)가 두 번 연속 응답하지 않으면 내려놓음 |
+| 입구·API VIP | keepalived. 3대가 VRRP(unicast)로 `10.10.<구역>.100`을 나눠 가짐. 평소 `-1`, 자기 API 서버(`/readyz`)가 두 번(CDN 클러스터는 15번) 연속 응답하지 않으면 내려놓음 ([API 확인 완화](#api-확인-완화-cdn)) |
 | 클러스터 입구 | k3s 기본 Traefik을 NodePort로: HTTP `30080`, HTTPS `30443`. servicelb(klipper)는 끔. rp-ota·rp-cdn이 VIP의 이 포트로 보냄. HTTP 요청 읽기 상한 `600s`(`k3s_ingress_read_timeout`, Traefik v3 기본 60s는 큰 펌웨어 업로드를 끊음, [리버스 프록시 문서](reverse-proxy.md#펌웨어-업로드와-대시보드-스트림-ota)). Ingress status에는 VIP를 적음(`publishedService` 끄고 `ingressendpoint.ip`). k3s 기본값은 Traefik Service 주소를 복사하는데 NodePort라 비어, Argo CD가 Ingress를 계속 Progressing으로 봤음. status의 주소는 Argo CD Healthy 판단용일 뿐 요청이 통하는지는 뜻하지 않음. 파드 3개(`k3s_ingress_replicas`)를 노드마다 하나씩(hostname 기준 분산, `ScheduleAnyway`) 두고 PDB `maxUnavailable: 1`, request cpu 250m · memory 256Mi(`k3s_ingress_requests`), limit 없음. 한 노드가 죽어도 남은 파드가 바로 받는다. Service `externalTrafficPolicy`(`k3s_ingress_traffic_policy`)는 ota `Cluster`, CDN `Local`([입구 트래픽 정책](#입구-트래픽-정책-cdn)) |
 | 네트워크 | flannel·k3s NetworkPolicy 끄고 Cilium. Cilium은 각 노드의 자기 API 서버(`127.0.0.1:6443`)로 붙음 |
 | Cluster Mesh | 4개 클러스터를 Cilium Cluster Mesh로 묶음. clustermesh-apiserver NodePort `32379`, 다른 클러스터는 VIP의 이 포트로 붙음. 4개가 같은 Cilium CA를 씀 |
@@ -143,6 +143,19 @@ grep -E "CPU|NET_RX" /proc/softirqs                # 부하 중 CPU1~3의 NET_RX
 ```
 
 [커널 문서 Scaling in the Linux Networking Stack](https://docs.kernel.org/networking/scaling.html)
+
+## API 확인 완화 (CDN)
+
+[#283](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/283)
+
+CDN 클러스터만 API 서버 확인을 15번 연속 실패해야 VIP를 내려놓는다. 다운로드가 몰려 CPU가 차면 노드가 살아 있어도 확인이 시간 초과되고, VIP가 넘어갔다가 돌아오면서 받던 다운로드가 끊긴다. 12/18 부하 시험(16:45~20:05)에서 cdn-main-1이 36번 모두 시간 초과로 VIP를 내려놓았고, 가장 긴 연속 실패는 약 58초였다. VRRP 광고가 늦어 넘어간 경우는 없었다.
+
+| 항목 | 값 |
+| --- | --- |
+| 변수 | `k3s_vrrp_api_fall`. 기본 2, `cdn_main`·`cdn_sub` group_vars에서 15 |
+| 간격·시간 초과 | 5초·4초. 모든 클러스터가 같음 |
+| API 서버만 응답하지 않을 때 | 내려놓기까지 약 9초 → 약 74초 (시간 초과로 실패할 때). 그동안 VIP를 쓰는 kubeconfig, Vault TokenReview, Cluster Mesh 접속이 실패할 수 있음 |
+| 노드가 꺼지거나 NIC가 끊길 때 | 그대로. 이 확인과 상관없이 VRRP 광고가 멈추면 몇 초 안에 넘어감 |
 
 ## 한 대가 멈췄을 때
 

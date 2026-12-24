@@ -21,7 +21,8 @@ k3s_token_vault_path: "{{ hvault_kv_infra_prefix }}/k3s-{{ k3s_cluster_name }}" 
 # keepalived: server 3대가 클러스터 입구·API VIP(k3s_vip)를 나눠 가짐. -1이 평소 주인
 k3s_vrrp_iface: enp1s0                   # VM NIC 이름 (roles/libvirt/templates/network-config.j2의 set-name)
 k3s_vrrp_priority_base: 150              # -1 150, -2 140, -3 130
-k3s_vrrp_check_interval: 5               # API 서버 확인 간격(초). 두 번 연속 실패하면 VIP를 내려놓음
+k3s_vrrp_check_interval: 5               # API 서버 확인 간격(초)
+k3s_vrrp_api_fall: 2                     # API 서버 확인이 이 횟수만큼 연속 실패하면 VIP를 내려놓음. CDN 클러스터는 늘림 (group_vars cdn_main·cdn_sub, #283)
 
 # Cilium Cluster Mesh: 4개 클러스터가 같은 Cilium CA를 씀. Vault KV 인프라 구역에 하나 (처음 실행할 때 만듦)
 k3s_cilium_ca_vault_path: "{{ hvault_kv_infra_prefix }}/cilium-ca"
