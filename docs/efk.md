@@ -1,7 +1,7 @@
 # efk 로그 저장소 (Elasticsearch, Kibana, 호스트 Fluent Bit)
 
 구현: [#21](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/21). k3s 쪽 수집은 [orbit-gitops#79](https://github.com/ORBIT-CLOUD-LABS/orbit-gitops/issues/79)(재설계 전 #46을 대체), 설정은 orbit-gitops `docs/fluent-bit.md`.
-2026-11-05~06 `jyvnee`가 astra 개인 계정으로 efk·astra·lgtm·wazuh에 적용했다. 플레이북마다 재실행 `changed=0`을 확인했다. 2026-11-09 efk VM 재부팅 뒤 자동 시작과 방화벽 유지를 확인했다. 재설계에서 `efk` VM을 없애고 `log` VM에 새로 설치했다(orbit-infrastructure#60, 기존 데이터는 옮기지 않음). 팀원 Mac의 Kibana 접속(Tailscale ACL 5601 허용 대기), astra 재부팅 뒤 `ORBIT-TS-EFK` 유지, 첫 주 저장 증가량은 아직 확인하지 않았다([적용 기록](#적용-기록)).
+2026-11-20 재설계에서 옛 `efk` VM을 없애고 `log` VM에 새로 설치했다(orbit-infrastructure#60, 기존 데이터는 옮기지 않음). 옛 `efk` VM에 처음 설치하고 확인한 내용은 [적용 기록](#적용-기록)에 둔다.
 이 문서에는 이름과 절차만 기록한다. 비밀번호, 토큰, Kibana 암호화 키 값은 Git·Issue·PR·문서·채팅 어디에도 남기지 않는다. 값은 Vault에만 있다.
 
 ## 구성
@@ -106,7 +106,7 @@ Kibana는 공개하지 않는다. 팀원은 Tailscale에 연결한 뒤 `https://
 | astra mangle `ORBIT-TS-EFK` | tailnet → log는 TCP 22·5601과 ping만 통과 | `efk.yml` |
 | log `ORBIT-EFK` | 5601은 astra와 rp-core 두 대에서만 | `efk.yml` |
 
-인증서 경고: 브라우저가 보는 인증서는 rp-core nginx의 자체 서명 인증서라 처음에는 경고한다 ([내부 리버스 프록시](reverse-proxy.md)). 아래 efk CA는 관리자가 `https://10.10.30.1:5601`로 직접 접속할 때만 쓴다. CA는 공개 인증서라 어느 호스트에서 복사해도 된다. 신뢰는 시스템 전체가 아닌 로그인 키체인에만 넣는다.
+브라우저가 보는 인증서는 rp-core nginx의 Let's Encrypt 와일드카드 인증서라 경고가 없다 ([내부 리버스 프록시](reverse-proxy.md#인증서)). 아래 efk CA는 관리자가 `https://10.10.30.1:5601`로 직접 접속할 때만 쓴다. CA는 공개 인증서라 어느 호스트에서 복사해도 된다. 신뢰는 시스템 전체가 아닌 로그인 키체인에만 넣는다.
 
 ```bash
 # Mac에서
@@ -261,7 +261,7 @@ Fluent Bit 전송 실패 경보는 Grafana **Explore → Prometheus**에서 `job
 | log | `elasticsearch`, `kibana` | `/var/log/elasticsearch/orbit-efk_server.json` (JSON을 풀어서) |
 | metric | `prometheus`, `prometheus-alertmanager`, `grafana-server` | |
 
-- 처음 제외: Vault 감사 로그(Wazuh 연동 계획), astra의 PostgreSQL·Samba·Docker, `systemd-resolved`, 백업 작업. wazuh 스택 로그는 스택을 설치할 때 `roles/fluent_bit/defaults/main.yml`에 추가한다(lgtm은 #43에서 추가). astra에는 `orbit-gw-watch`가 없다(워커 노드에만 있어 k3s 쪽에서 수집).
+- 수집하지 않는 것: Vault 감사 로그(Wazuh Agent가 수집, [Wazuh Agent](wazuh-agent.md#vault-감사-로그-수집)), `secure`의 Wazuh 서비스 로그, astra의 PostgreSQL·Samba·Docker, `systemd-resolved`, 백업 작업. 유닛을 더하려면 `roles/fluent_bit/defaults/main.yml`을 고친다.
 - journald 조건은 OR로 묶인다. 커널은 `_TRANSPORT=kernel`로 받고, PRIORITY 5~7은 버린다.
 - 보내는 필드는 `message`, `level`, `host.name`, `systemd.unit`, `syslog.identifier`, `syslog.priority`, `file.path`뿐이다. 나머지 journald 필드는 버린다.
 
@@ -285,7 +285,7 @@ Lua 필터 `/etc/fluent-bit/log_level.lua`(`roles/fluent_bit/files/log_level.lua
 - 비밀번호는 `/etc/default/fluent-bit`(root `0600`) 환경 변수로만 넣는다. 설정 파일 `/etc/fluent-bit/fluent-bit.conf`에는 값이 없다.
 - 상태: 각 호스트 안에서 `curl -s http://127.0.0.1:2020/api/v1/health` → `ok`. 오류는 `sudo journalctl -u fluent-bit -n 50 --no-pager`.
 
-## orbit-gitops#46 (k3s Fluent Bit)에 필요한 값
+## k3s Fluent Bit (orbit-gitops)에 필요한 값
 
 | 항목 | 값 |
 | --- | --- |
@@ -334,7 +334,7 @@ Retry_Limit          no_limits
 
 | 위치 | 규칙 | 이유 |
 | --- | --- | --- |
-| log `ORBIT-EFK` (filter INPUT 맨 앞) | 9200: 물리 호스트 6대와 VM 전체(fw 쌍은 관측 구역 주소 `.252`·`.253`), 인벤토리 밖 io `10.10.10.207`(`efk_fw_allow`의 `ips`, [분석 조회](query-access.md)). 5601: astra, rp-core 두 대. 둘 다 `lo` 허용. 나머지 DROP. 22 등 다른 포트는 건드리지 않음 | 송신기·Grafana만 9200, 사람은 rp-core 경유(이전 중에는 astra)로만 5601 |
+| log `ORBIT-EFK` (filter INPUT 맨 앞) | 9200: 물리 호스트 6대와 VM 전체(fw 쌍은 관측 구역 주소 `.252`·`.253`), 인벤토리 밖 io `10.10.10.207`(`efk_fw_allow`의 `ips`, [분석 조회](query-access.md)). 5601: astra, rp-core 두 대. 둘 다 `lo` 허용. 나머지 DROP. 22 등 다른 포트는 건드리지 않음 | 송신기·Grafana만 9200, 사람은 rp-core 경유로만 5601 |
 | astra `ORBIT-TS-EFK` (mangle FORWARD 맨 앞) | `tailscale0` → `10.10.30.1`는 TCP 22·5601과 ICMP만, 나머지 DROP | 서브넷 라우터 SNAT 때문에 log에서는 tailnet 접속과 astra가 같은 IP로 보여 구분할 수 없음 |
 
 - astra 규칙을 filter가 아닌 mangle에 둔 이유: Tailscale은 재시작할 때 filter FORWARD 맨 앞에 tailnet 통과를 허용하는 `ts-forward`를 다시 넣는다. mangle은 filter보다 먼저 보고, mangle에서 버린 패킷은 뒤의 허용과 관계없이 버려진다.
@@ -375,7 +375,7 @@ printf 'user = "elastic:%s"\n' "$P" | curl -s -K - --cacert /etc/fluent-bit/efk-
 unset P
 ```
 
-- 첫 주에는 매일 같은 시각에 인덱스별 크기를 기록해 하루 증가량을 잰다. 7일 보관이 디스크 70% 안에 들어오는지 보고 보관 기간을 정한다. 부하 시험 전에 여유 공간을 다시 확인한다.
+- 보관 기간은 30일(`efk_retention`)이다. 부하 시험은 로그가 평소보다 많이 쌓이므로 시험 전에 여유 공간을 다시 확인한다.
 
 ## 장애 때
 
@@ -398,7 +398,7 @@ Kibana에서 `syslog.identifier: sshd and message: "Accepted publickey"`로 찾�
 
 ## 적용 기록
 
-날짜는 KST. 실행은 모두 astra 개인 계정(`jyvnee`)에서 했고 Vault 토큰은 본인 GitHub 로그인 토큰을 썼다.
+재설계 전 옛 `efk` VM(`10.0.0.205`)의 기록이다. 날짜는 KST. 실행은 모두 astra 개인 계정(`jyvnee`)에서 했고 Vault 토큰은 본인 GitHub 로그인 토큰을 썼다.
 
 | 날짜 | 작업 | 대상 | 결과 | 비고 |
 | --- | --- | --- | --- | --- |
@@ -417,13 +417,3 @@ Kibana에서 `syslog.identifier: sshd and message: "Accepted publickey"`로 찾�
 - SSH: lgtm에 새로 접속한 기록이 `ssh.service`/`sshd`로 `Accepted publickey for jyvnee from 10.0.0.201 ... ID github-jyvnee`로 들어왔다.
 - efk Elasticsearch 서버 로그: JSON이 풀려 `message`에 로그 문장만 들어왔다(`file.path`는 `orbit-efk_server.json`).
 - `host.name` 같은 점이 들어간 필드는 `_source`에 키 그대로 남고 검색·집계는 객체 경로로 된다.
-
-아직 확인할 것:
-
-| 항목 | 조건 |
-| --- | --- |
-| 팀원 Mac에서 `https://10.10.30.1:5601` 접속, `admin` 로그인, 데이터 뷰 조회 | tailnet 관리자가 ACL에 `10.10.30.1:5601` 추가 |
-| 팀원 Mac에서 `nc -vz -G 5 10.10.30.1 9200` 실패 | 지금도 가능 |
-| astra 재부팅 뒤 Fluent Bit 자동 시작, `ORBIT-TS-EFK`가 Tailscale 규칙 뒤에도 유지 | astra를 재부팅할 일이 생길 때 |
-| 첫 주 인덱스별 크기와 하루 증가량, 7일 보관이 디스크 70% 안에 드는지 | 2026-11-13까지 매일 기록 |
-

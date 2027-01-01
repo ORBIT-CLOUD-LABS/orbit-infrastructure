@@ -1,10 +1,7 @@
 # Vault, SSH CA와 앱 비밀값
 
-구현: [#7](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/7).
-KV·Kubernetes 인증: [#13](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/13). 2026-11-02 astra에 적용하고 적용 후 미리보기에서 추가 변경 없음(`changed=0`)을 확인했다. 실제 k3s 로그인·권한 거부와 GitHub 조회·쓰기·부분 수정 및 SSH 서명을 검증했다. 시험 리소스 정리 완료는 별도 확인이 필요하며 root token 폐기는 운영자 요청으로 보류 중이다.
-KV 구역 분리: [#21](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/21). 2026-11-05 `jyvnee`가 astra 개인 계정으로 적용했다(바뀐 설정: `eso-orbit` 읽기 경로 `orbit/*` → `orbit/k3s/*`, `orbit-secrets-write` 설명 주석). 적용 후 미리보기 `changed=0`. `eso-orbit` 정책만 가진 10분 시험 토큰으로 k3s 구역 읽기 허용, 인프라 구역·구역 밖 읽기와 k3s 구역 쓰기 거부(403)를 확인하고 시험 토큰·값을 정리했다. 옮길 기존 값(`orbit/orbit-server`)은 없었다. k3s 로그인 역할(`eso`)은 바뀌지 않아 다시 시험하지 않았다.
-스냅샷 S3 백업: [#11](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/11). 역할·스크립트·systemd 유닛을 작성했고 **astra 적용과 업로드·복원 검증은 아직 하지 않았다.**
-VM 이전: [#58](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/58). astra 호스트의 Vault를 같은 CA와 스냅샷으로 `vault` VM(`10.10.0.1`)에 옮긴다. 절차는 [아래](#astra에서-vault-vm으로-이전).
+Vault는 2026-11-20 재설계부터 `vault` VM(`10.10.0.1`)에서 운영한다. 팀원 SSH 인증서 서명(SSH CA), k3s 앱과 인프라의 비밀값(KV), 펌웨어 서명(Transit)을 맡고, 스냅샷을 매일 S3에 올린다.
+관련 이슈와 적용 기록은 [맨 아래](#적용-기록)에 둔다.
 이 문서에는 이름과 절차만 기록한다. unseal 키, 토큰, 비밀번호, GitHub PAT 값은 Git·Issue·PR·문서·채팅 어디에도 남기지 않는다.
 
 ## 구성
@@ -19,10 +16,10 @@ VM 이전: [#58](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues
 | 웹 UI | `https://vault.orbit-labs.space:8200/ui` (`ui = true`). API와 같은 리스너·인증서. 브라우저가 내부 CA를 신뢰해야 경고가 없음 ([CA 등록](#브라우저에-내부-ca-등록)) |
 | unseal | Shamir 5개 중 2개. 팀원 5명이 하나씩 보관. 같은 정족수로 임시 root를 만들 수 있음 (`generate-root`) |
 | 감사 로그 | `/var/log/vault/audit.log` (`0600 vault`). 매일 회전, 14개 보관 |
-| SSH CA | 엔진 `ssh-client-signer`, 역할 `orbit`, 정책 `ssh-orbit`. CA 키 ed25519 |
-| 인증서 | `orbit` 계정만, 최대 8시간, 인증서 ID는 서버가 정함 (`github-<아이디>`, `userpass-<이름>`) |
+| SSH CA | 엔진 `ssh-client-signer`. 역할은 사람마다 `personal-<계정명>`, 비상용 공용 `orbit`. CA 키 ed25519 |
+| 인증서 | 본인 계정명 하나(공용 역할은 `orbit`), 최대 8시간, 인증서 ID는 서버가 정함 (`github-<아이디>`, `userpass-<이름>`) |
 | 로그인 | GitHub (`ORBIT-CLOUD-LABS`의 `orbit` 팀), 비상용 userpass `breakglass1`, `breakglass2`. 토큰 기본 8시간, 최대 24시간 |
-| 노드 | 인벤토리 전체(노드 5대, VM 3대)가 `/etc/ssh/trusted-user-ca-keys.pem`을 신뢰 (`sshd_config.d/10-orbit-ssh-ca.conf`). 기존 `authorized_keys`는 그대로 |
+| 노드 | 인벤토리 전체(물리 호스트 6대, VM 24대)가 `/etc/ssh/trusted-user-ca-keys.pem`을 신뢰 (`sshd_config.d/10-orbit-ssh-ca.conf`). 기존 `authorized_keys`는 그대로 |
 | 비밀값 | KV v2 `secret/`. k3s 앱 `orbit/k3s/<앱 이름>`(ESO 연동 후 Kubernetes Secret으로 복제), 인프라 `orbit/infra/<서비스 이름>`(ESO 접근 불가). 원본은 Vault에서 관리 |
 | Kubernetes 인증 | 클러스터마다 `auth/kubernetes-<클러스터 이름>`(`ota-main` 등 4개), API는 그 클러스터 VIP `https://10.10.<구역>.100:6443`, 별도 reviewer JWT 없이 로그인 JWT로 TokenReview ([k3s 문서](k3s.md)) |
 | ESO 역할 | `eso`: `external-secrets/external-secrets`만 허용, `eso-orbit` 정책, 토큰 기본·최대 수명 1시간 |
@@ -159,7 +156,7 @@ io가 아닌 곳에서 같은 role id·secret id로 로그인하면 거부된다
 
 ### 값 넣기·바꾸기
 
-Vault CLI가 있는 macOS/Linux의 Bash에서 실행한다. 먼저 위의 접속 환경 변수(`VAULT_ADDR`, `VAULT_CACERT`)를 설정한다. root를 사용하는 운영 검증 터미널과 별도 터미널을 사용한다.
+Vault CLI가 있는 macOS/Linux의 Bash에서 실행한다. 먼저 위의 접속 환경 변수(`VAULT_ADDR`, `VAULT_CACERT`)를 설정한다. 관리자 토큰을 쓰는 운영 검증 터미널과 별도 터미널을 사용한다.
 
 ```bash
 set +x
@@ -169,16 +166,16 @@ VAULT_TOKEN=$(vault login -token-only -method=github)
 export VAULT_TOKEN
 ```
 
-PAT는 프롬프트에 입력한다. 새 로그인 토큰에 `ssh-orbit`, `orbit-secrets-write`가 있는지 `vault token lookup -format=json | jq '.data.policies'`로 확인한다. 비밀값은 인자·history에 쓰지 말고 보호된 JSON 파일로 입력한다. 다음은 `orbit-server`를 처음 만들 때 세 키를 숨김 입력하는 예다 (Python 3 필요).
+PAT는 프롬프트에 입력한다. 새 로그인 토큰에 `ssh-orbit`, `orbit-secrets-write`가 있는지 `vault token lookup -format=json | jq '.data.policies'`로 확인한다. 비밀값은 인자·history에 쓰지 말고 보호된 JSON 파일로 입력한다. 다음은 `orbit-server`를 처음 만들 때 비밀 키를 숨김 입력하는 예다 (Python 3 필요).
 
 ```bash
 umask 077
 ORBIT_SECRET_FILE=$(mktemp)
 python3 - "$ORBIT_SECRET_FILE" <<'PY'
 import getpass, json, sys
-# orbit-server application.yml 바인딩 기준 키 목록 (docs/aws.md 참조)
-plain_keys = ('DB_URL', 'DB_USERNAME', 'ORIGIN_REGION', 'ORIGIN_BUCKET', 'ORIGIN_ENDPOINT', 'CDN_URL_SIGNING_KEY_ID')
-secret_keys = ('DB_PASSWORD', 'ORIGIN_ACCESS_KEY', 'ORIGIN_SECRET_KEY', 'ENROLLMENT_KEY', 'ADMIN_TOKEN', 'CDN_URL_SIGNING_SECRET')
+# orbit-gitops ota/base/external-secret.yaml이 orbit/k3s/orbit-server에서 읽는 키 (docs/aws.md 참조)
+plain_keys = ('DB_URL', 'DB_USERNAME', 'ORIGIN_ENDPOINT')
+secret_keys = ('DB_PASSWORD', 'ORIGIN_ACCESS_KEY', 'ORIGIN_SECRET_KEY', 'ENROLLMENT_KEY', 'ADMIN_TOKEN')
 values = {k: input(k + ': ').strip() for k in plain_keys}
 values.update({k: getpass.getpass(k + ': ') for k in secret_keys})
 with open(sys.argv[1], 'w') as output:
@@ -190,7 +187,7 @@ rm -f "$ORBIT_SECRET_FILE"
 unset ORBIT_SECRET_FILE
 ```
 
-실패·중단 시에도 임시 파일은 삭제한다. 실제 앱이 요구하는 키 목록에 맞춰 입력한다. **`kv put`은 전체 교체이므로 변경하지 않는 키도 모두 다시 넣어야 한다.** 생략한 키는 새 버전에서 사라진다. 기존 값의 일부만 바꿀 때는 아래처럼 `kv patch`를 사용한다. 입력한 키만 갱신하고 다른 키는 유지한다. 존재하지 않는 경로에는 먼저 `put`으로 초기 값을 생성해야 한다.
+실패·중단 시에도 임시 파일은 삭제한다. 실제 앱이 요구하는 키 목록에 맞춰 입력한다. CDN URL 서명 키(`orbit/k3s/cdn-url-signing`)와 Edge 토큰(`orbit/k3s/cdn-edge`)은 CDN Edge도 읽으므로 경로가 따로 있다. **`kv put`은 전체 교체이므로 변경하지 않는 키도 모두 다시 넣어야 한다.** 생략한 키는 새 버전에서 사라진다. 기존 값의 일부만 바꿀 때는 아래처럼 `kv patch`를 사용한다. 입력한 키만 갱신하고 다른 키는 유지한다. 존재하지 않는 경로에는 먼저 `put`으로 초기 값을 생성해야 한다.
 
 ```bash
 read -rsp '새 ADMIN_TOKEN: ' ORBIT_ADMIN_TOKEN; printf '\n'
@@ -200,13 +197,13 @@ unset ORBIT_ADMIN_TOKEN
 
 기존 값 확인이 필요하면 `vault kv get -mount=secret orbit/k3s/orbit-server`를 사용한다. 실제 비밀값이 화면에 나오므로 화면 공유·터미널 녹화·출력 저장을 피한다. 여러 사람이 동시에 같은 키를 수정하지 않도록 조율한다.
 
-ESO 설치 후에는 동기화 주기 또는 강제 동기화로 반영하며, `envFrom` 환경 변수는 파드 재시작 후 새 값을 읽는다. 기존 Secret이 있는 상태에서 Vault가 멈추면 동기화는 실패하지만 앱은 기존 값을 사용한다. Secret이 없거나 클러스터를 재구축했다면 Vault 복구·unseal 전에는 재생성할 수 없다.
+바꾼 값은 ESO가 동기화 주기 또는 강제 동기화로 반영하며, `envFrom` 환경 변수는 파드 재시작 후 새 값을 읽는다. 기존 Secret이 있는 상태에서 Vault가 멈추면 동기화는 실패하지만 앱은 기존 값을 사용한다. Secret이 없거나 클러스터를 재구축했다면 Vault 복구·unseal 전에는 재생성할 수 없다.
 
 입력 작업이 끝나면 `vault token revoke -self && unset VAULT_TOKEN`으로 해당 GitHub 토큰을 폐기한다. [KV put 공식 문서](https://developer.hashicorp.com/vault/docs/commands/kv/put).
 
 ## KV·Kubernetes 인증 운영 적용과 검증
 
-이 절차는 astra의 Bash에서, 저장소 `ansible/` 디렉터리를 기준으로 실행한다. Vault CLI·kubectl·jq, 클러스터마다 `-1` VM의 SSH·sudo 권한, 클러스터별 kubeconfig `~/.kube/orbit-<클러스터 이름>.yaml`이 필요하다. kubeconfig는 k3s 플레이북이 astra 실행 사용자에게 `0600`으로 저장한 관리자 자격 증명이며 Git에 넣지 않는다. Argo CD·ESO 설치 전에도 임시 SA로 검증할 수 있다.
+이 절차는 astra의 Bash에서, 저장소 `ansible/` 디렉터리를 기준으로 실행한다. Vault CLI·kubectl·jq, 클러스터마다 `-1` VM의 SSH·sudo 권한, 클러스터별 kubeconfig `~/.kube/orbit-<클러스터 이름>.yaml`이 필요하다. kubeconfig는 k3s 플레이북이 astra 실행 사용자에게 `0600`으로 저장한 관리자 자격 증명이며 Git에 넣지 않는다. 클러스터를 새로 만들었을 때처럼 Argo CD·ESO가 아직 없으면 임시 SA로 검증한다.
 
 ### 설정 출처와 적용
 
@@ -217,7 +214,7 @@ ESO 설치 후에는 동기화 주기 또는 강제 동기화로 반영하며, `
 
 먼저 `set +x`와 `set -o pipefail`을 실행한다. 파이프 앞의 토큰 발급 실패도 성공으로 처리하지 않게 한다.
 
-1. [관리자 권한](#관리자-권한) 절차로 임시 root를 준비한다. 최초 root가 아직 유효하면 그것을 사용한다. `set +x`로 셸 추적을 끄고 root는 `VAULT_TOKEN`에 숨김 입력한다.
+1. [관리자 권한](#관리자-권한) 절차로 관리자(`vault-admin`) 토큰을 `VAULT_TOKEN`에 준비한다. 쓸 수 없을 때만 임시 root를 만든다. `set +x`로 셸 추적을 끄고 토큰은 화면에 출력하지 않는다.
 2. 변경 전 GitHub 팀 매핑을 `vault read -field=value auth/github/map/teams/orbit`로 기록한다. 실패 시 이 매핑으로 되돌릴 수 있게 한다.
 3. 다음 미리보기 → 적용 → 재실행을 수행한다. 클러스터 4개의 CA 조회가 성공하고 예상한 항목만 변경되는지 본다. 재실행은 바뀔 설정 목록 `[]`와 `설정 쓰기` 생략을 확인한다. 전체 플레이북의 다른 작업이 아니라 Vault 내부 설정의 무변경을 확인한다.
 
@@ -229,9 +226,9 @@ ansible-playbook playbooks/vault.yml -K --ask-vault-pass
 ansible-playbook playbooks/vault.yml -K --ask-vault-pass
 ```
 
-위 명령은 최초 root가 유효하고 `hvault_allow_generate_root=false`인 현재 절차 기준이다. 이때 `-e hvault_allow_generate_root=true`를 추가하지 않는다. 꺼진 설정을 켜면 Vault가 재시작되어 sealed가 된다. 최초 root가 없어서 [관리자 권한](#관리자-권한)의 generate-root 절차로 임시 root를 만든 경우에만, 허용 설정을 켜고 unseal을 마친 뒤 세 명령 모두에 `-e hvault_allow_generate_root=true`를 붙여 설정을 유지한다.
+위 명령은 관리자 토큰으로 실행하고 `hvault_allow_generate_root=false`인 평소 기준이다. 이때 `-e hvault_allow_generate_root=true`를 추가하지 않는다. 꺼진 설정을 켜면 Vault가 재시작되어 sealed가 된다. 관리자 토큰을 쓸 수 없어 [관리자 권한](#관리자-권한)의 generate-root 절차로 임시 root를 만든 경우에만, 허용 설정을 켜고 unseal을 마친 뒤 세 명령 모두에 `-e hvault_allow_generate_root=true`를 붙여 설정을 유지한다.
 
-검증 실패 시 root는 유지하고 원인을 해결한 뒤 재검증한다. SSH 발급이 막히면 `vault write auth/github/map/teams/orbit value=<변경 전 매핑>`으로 복구하고 코드도 맞춘다.
+검증 실패 시 관리자 토큰은 유지하고 원인을 해결한 뒤 재검증한다. SSH 발급이 막히면 `vault write auth/github/map/teams/orbit value=<변경 전 매핑>`으로 복구하고 코드도 맞춘다.
 
 ### 실제 k3s 로그인·권한 검증
 
@@ -255,7 +252,7 @@ kubectl create clusterrolebinding orbit-vault-auth-check \
   --serviceaccount=vault-auth-check:external-secrets
 ```
 
-거부 시험용 SA에도 TokenReview 권한을 줘야 단순한 API 권한 부족이 아닌 Vault 역할의 이름·namespace 제한을 검증할 수 있다. 다음은 root가 `VAULT_TOKEN`에 남아 있는 같은 터미널에서 실행한다. 시험 경로는 충돌하지 않는 이름을 만들고 가짜 값만 쓴다.
+거부 시험용 SA에도 TokenReview 권한을 줘야 단순한 API 권한 부족이 아닌 Vault 역할의 이름·namespace 제한을 검증할 수 있다. 다음은 관리자 토큰이 `VAULT_TOKEN`에 남아 있는 같은 터미널에서 실행한다. 시험 경로는 충돌하지 않는 이름을 만들고 가짜 값만 쓴다.
 
 ```bash
 ORBIT_TEST_PATH="orbit/k3s/vault-auth-check-$(date +%s)-$$"
@@ -285,7 +282,7 @@ kubectl -n vault-auth-check create token external-secrets \
   vault write "auth/kubernetes-$CLUSTER/login" role=eso jwt=- >/dev/null
 ```
 
-### GitHub 재로그인·정리와 root 폐기
+### GitHub 재로그인·정리와 관리자 토큰 폐기
 
 별도 터미널에서 위의 GitHub 새 로그인 방법으로 토큰을 받는다. 시험 경로 이름(`ORBIT_TEST_PATH`, 비밀값 아님)을 전달받아 아래를 실행한다. 모두 가짜 시험 값이며, 생성·전체 교체·읽기·부분 수정 권한과 다른 키 보존을 확인한다.
 
@@ -296,9 +293,9 @@ vault kv get -mount=secret -field=CHECK "$ORBIT_TEST_PATH"  # github-patched-val
 vault kv get -mount=secret -field=KEEP "$ORBIT_TEST_PATH"   # unchanged
 ```
 
-같은 토큰으로 기존 [SSH 인증서 발급 절차](#macos-linux)도 성공해야 한다. root 터미널에서도 ESO 토큰으로 `CHECK`, `KEEP`를 읽어 같은지 확인한다. GitHub 검증 토큰은 그 별도 터미널에서 폐기한다.
+같은 토큰으로 기존 [SSH 인증서 발급 절차](#macos-linux)도 성공해야 한다. 관리자 터미널에서도 ESO 토큰으로 `CHECK`, `KEEP`를 읽어 같은지 확인한다. GitHub 검증 토큰은 그 별도 터미널에서 폐기한다.
 
-root 터미널에서는 성공 여부와 무관하게 이번에 만든 시험 리소스를 정리한다. 아래 namespace 삭제는 앞에서 새로 만든 빈 namespace에만 해당한다.
+관리자 터미널에서는 성공 여부와 무관하게 이번에 만든 시험 리소스를 정리한다. 아래 namespace 삭제는 앞에서 새로 만든 빈 namespace에만 해당한다.
 
 ```bash
 vault token revoke -accessor "$ESO_ACCESSOR"
@@ -310,15 +307,11 @@ kubectl delete namespace external-secrets vault-auth-check
 unset ESO_TOKEN ESO_ACCESSOR ORBIT_TEST_PATH
 ```
 
-`metadata delete`는 시험 경로의 모든 버전을 제거한다. 앱 경로에는 실행하지 않는다. SA 삭제로 시험용 Kubernetes 토큰을 무효화하며, Vault 토큰은 accessor로 따로 폐기한다. 중간 실패로 변수가 비어 있으면 해당 생성 단계와 리소스부터 확인한다. 예상과 달리 거부 시험 로그인이 성공했다면 root로 `vault token revoke -mode=path auth/kubernetes/login`도 실행한다 (이 경로로 발급된 토큰 전체 폐기이므로 운영 ESO 설치 전 시험에만 사용).
+`metadata delete`는 시험 경로의 모든 버전을 제거한다. 앱 경로에는 실행하지 않는다. SA 삭제로 시험용 Kubernetes 토큰을 무효화하며, Vault 토큰은 accessor로 따로 폐기한다. 중간 실패로 변수가 비어 있으면 해당 생성 단계와 리소스부터 확인한다. 예상과 달리 거부 시험 로그인이 성공했다면 관리자 토큰으로 `vault token revoke -mode=path auth/kubernetes-$CLUSTER/login`도 실행한다 (이 경로로 발급된 토큰 전체 폐기이므로 운영 ESO 설치 전 시험에만 사용).
 
-검증·정리가 끝나면 [관리자 권한](#관리자-권한) 절차대로 root를 폐기하고, 임시 generate-root 허용 설정을 켰다면 다시 끄고 재시작 후 unseal까지 마친다. 운영 결과에는 성공·실패와 변경 항목만 남기고 토큰·비밀값은 남기지 않는다.
+검증·정리가 끝나면 [관리자 권한](#관리자-권한) 절차대로 관리자 토큰을 폐기하고, 임시 generate-root 허용 설정을 켰다면 다시 끄고 재시작 후 unseal까지 마친다. 운영 결과에는 성공·실패와 변경 항목만 남기고 토큰·비밀값은 남기지 않는다.
 
-- [x] astra 적용·실제 k3s 로그인·GitHub 권한 검증 결과를 문서 상단에 기록했다.
-- [ ] 시험 리소스 정리 완료를 확인한다.
-- [ ] 운영자가 보류한 root token 폐기 후 문서 상태를 갱신한다.
-
-ESO Helm Application, TokenReview RBAC, Vault CA ConfigMap, ClusterSecretStore와 앱별 ExternalSecret은 orbit-gitops에서 Argo CD 배포 후 진행한다. 생성 Secret 이름을 Deployment의 `envFrom`과 맞춘다.
+ESO Helm Application, TokenReview RBAC, Vault CA ConfigMap, ClusterSecretStore와 앱별 ExternalSecret은 orbit-gitops가 Argo CD로 배포한다(orbit-gitops `docs/external-secrets.md`). 생성 Secret 이름은 Deployment의 `envFrom`과 맞춘다.
 
 ## 팀원 접속 (자동 갱신)
 
@@ -504,8 +497,6 @@ ansible-playbook playbooks/vault.yml -K --ask-vault-pass
 
 관리 작업 중 버전·설정 변경으로 재시작되어 sealed가 되면 먼저 unseal한다. 실패한 설정 작업이 있다면 허용 설정을 유지한 채 다시 실행하고, 완료 후 토큰을 폐기한다.
 
-- 최초 root token은 PR 머지 후 폐기한다.
-
 ## 백업과 복구
 
 ### 자동 백업 (systemd timer, #11)
@@ -521,7 +512,7 @@ ansible-playbook playbooks/vault.yml -K --ask-vault-pass
 | 작업 폴더 | `/var/lib/vault-snapshot` | `root:root 0700` |
 | 유닛 | `/etc/systemd/system/vault-snapshot.{service,timer}` | `0644` |
 
-하루 1회 `18:30 UTC`(KST 03:30)에 실행되며, `s3://orbit-vault-snapshot-backup/vault/vault-<ts>.snap` 경로로 업로드한다.
+하루 1회 `18:30 UTC`(KST 03:30)에 실행되며, `s3://orbit-vault-snapshot-prod/vault/vault-<ts>.snap` 경로로 업로드한다.
 
 #### 권한과 접근 제한
 
@@ -534,10 +525,10 @@ ansible-playbook playbooks/vault.yml -K --ask-vault-pass
 
 #### 버킷 보안 및 수명 주기
 
-스냅샷에는 저장 시점의 Vault 데이터와 활성 토큰이 포함되므로 S3 버킷(`orbit-vault-snapshot-backup`)에 다음 보호 설정을 적용한다(세부 설정은 `docs/aws.md` 참고).
+스냅샷에는 저장 시점의 Vault 데이터와 활성 토큰이 포함되므로 S3 버킷(`hvault_snapshot_bucket`, `orbit-vault-snapshot-prod`)에 다음 보호 설정을 적용한다(세부 설정은 `docs/aws.md` 참고).
 
-- 퍼블릭 액세스 4개 항목 전체 차단, 기본 암호화 `SSE-S3`, 버전 관리 `Enabled`, 평문 HTTP 요청 거부(`DenyInsecureTransport`)
-- 전용 IAM 사용자 `orbit-vault-backup`에 접두사 `vault/*` 최소 권한만 부여하고 `s3:DeleteObject`는 부여하지 않음
+- 퍼블릭 액세스 4개 항목 전체 차단, 기본 암호화 `SSE-S3`, 버전 관리 `Enabled`, Object Lock Governance 30일, 평문 HTTP 요청 거부(`DenyInsecureTransport`)
+- 전용 IAM 사용자 `svc-vault-backup`에 접두사 `vault/*` 최소 권한만 부여하고 `s3:DeleteObject`는 부여하지 않음
 - 보존 기간 관리는 수명 주기 규칙(`vault-snapshot-lifecycle`: 현재 버전 및 이전 버전 30일 후 만료, 미완료 멀티파트 7일 후 중단)으로 처리
 
 #### 업로드 전후 무결성 검증
@@ -576,7 +567,7 @@ vault_snapshot_aws_secret_access_key: "..."
 systemctl list-timers vault-snapshot.timer --no-pager
 sudo systemctl start vault-snapshot.service
 sudo journalctl -u vault-snapshot.service -n 30 --no-pager
-sudo -E bash -c '. /etc/vault.d/snapshot-aws.env; export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION; aws s3api list-objects-v2 --bucket orbit-vault-snapshot-backup --prefix vault/ --query "sort_by(Contents,&LastModified)[-3:].[LastModified,Size,Key]" --output text'
+sudo -E bash -c '. /etc/vault.d/snapshot-aws.env; export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION; aws s3api list-objects-v2 --bucket orbit-vault-snapshot-prod --prefix vault/ --query "sort_by(Contents,&LastModified)[-3:].[LastModified,Size,Key]" --output text'
 ```
 
 주요 오류 원인과 확인 순서:
@@ -617,7 +608,7 @@ unset VAULT_TOKEN
 
 - 스냅샷 저장 (관리자 권한): `umask 077; vault operator raft snapshot save vault-$(date +%Y%m%d).snap`
 - 스냅샷은 Vault가 암호화한 상태라 unseal 키 없이 열 수 없다. 그래도 Git·공유 드라이브에는 두지 않고, unseal 키와 같은 곳에 보관하지 않는다.
-- 최초 스냅샷: jyvnee의 Mac `~/Documents/orbit` (`0600`). S3로 옮길 때는 별도 경로에 퍼블릭 액세스 차단, 최소 권한, 서버 측 암호화, 버전 관리를 건다.
+- 최초 스냅샷: jyvnee의 Mac `~/Documents/orbit` (`0600`). 그 뒤의 스냅샷은 위 자동 백업이 S3에 올린다.
 - 스냅샷에는 받은 시점의 토큰도 들어 있다. 최초 스냅샷에는 최초 root token이 들어 있으므로, 이 스냅샷으로 복구하면 나중에 폐기한 root token이 다시 살아난다.
 
 ### 복원
@@ -641,7 +632,7 @@ unset VAULT_TOKEN
 ```bash
 vault status
 vault read -field=public_key ssh-client-signer/config/ca
-vault kv get -mount=secret orbit/<앱>
+vault kv get -mount=secret orbit/k3s/<앱 이름>
 ```
 
 - 복구 (vault VM을 새로 만든 경우):
@@ -671,3 +662,13 @@ vault kv get -mount=secret orbit/<앱>
 - `disable_mlock = true`라서 Vault 메모리가 swap에 쓰일 수 있다. Vault만 `MemorySwapMax=0`(`vault.service.d/10-orbit-noswap.conf`)으로 swap을 쓰지 않게 하고, 확인 단계에서 `memory.swap.max`가 0인지 본다.
 - astra에도 `/opt/vault/tls/vault-ca.crt`를 남겨 둔다. astra에서 `scripts/orbit-ssh-cert.sh`와 Vault를 읽는 role이 이 파일로 서버 인증서를 확인한다.
 - 감사 로그를 쓰지 못하면 Vault가 요청을 거부한다. logrotate는 하루 한 번 돌 때만 크기를 본다.
+
+## 적용 기록
+
+| 날짜 | 작업 | 결과 |
+| --- | --- | --- |
+| 2026-11-02 | KV와 Kubernetes 인증 ([#13](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/13)) | astra에 적용, 적용 후 미리보기 `changed=0`. 실제 k3s 로그인과 권한 거부, GitHub 조회·쓰기·부분 수정, SSH 서명을 검증 |
+| 2026-11-05 | KV 구역 분리 ([#21](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/21)) | `jyvnee`가 astra 개인 계정으로 적용(`eso-orbit` 읽기 경로 `orbit/*` → `orbit/k3s/*`, `orbit-secrets-write` 설명 주석). 적용 후 미리보기 `changed=0`. `eso-orbit` 정책만 가진 10분 시험 토큰으로 k3s 구역 읽기 허용, 인프라 구역·구역 밖 읽기와 k3s 구역 쓰기 거부(403)를 확인하고 시험 토큰과 값을 정리 |
+| 2026-11-20 | VM 이전 ([#58](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/58)) | 재설계 적용에서 astra 호스트의 Vault를 같은 CA와 스냅샷으로 `vault` VM에 옮김. 절차는 [위](#astra에서-vault-vm으로-이전) |
+| 2026-11-30 | 관리자 정책 `vault-admin` ([#105](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/105)) | hyn128의 GitHub 로그인에만 붙임. 재실행 시 바뀔 설정 없음. 적용에 쓴 임시 root는 폐기하고 `generate-root` 허용 설정을 끔 |
+| 2026-12-03 | 스냅샷 업로드 복구 ([#11](https://github.com/ORBIT-CLOUD-LABS/orbit-infrastructure/issues/11)의 타이머) | S3 인터페이스 엔드포인트 주소가 바뀐 뒤 12/1~12/3 업로드가 실패해, 새 주소로 바꾼 뒤 정상. 주소가 바뀌면 `vault.yml`의 `vault_aws_s3_vpce_endpoint_url`과 KV `orbit/k3s/orbit-server`의 `ORIGIN_ENDPOINT`를 함께 바꿈 |

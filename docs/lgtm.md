@@ -20,7 +20,7 @@
 
 ## 접속
 
-- Grafana: `https://grafana.orbit-labs.space` (Tailscale을 켠 팀원. astra 내부 리버스 프록시 경유, [docs/reverse-proxy.md](reverse-proxy.md))
+- Grafana: `https://grafana.orbit-labs.space` (Tailscale을 켠 팀원. rp-core의 `vip-rp-int` 경유, [docs/reverse-proxy.md](reverse-proxy.md))
 - 로그인: `admin`. 비밀번호는 Vault `secret/orbit/infra/lgtm`의 `grafana_admin_password`. 로그인 없이는 볼 수 없다. 팀원별 계정은 아직 없다.
 - Prometheus(9090)와 Alertmanager(9093) 화면은 서비스 이름으로 열지 않는다. 관리자는 Tailscale에서 `http://10.10.30.2:9090`으로 볼 수 있다.
 
@@ -105,7 +105,7 @@ metric이 긁는 것(node-exporter, Argo CD 등)과 Grafana 데이터 소스 간
 | 이름 | 종류 | 내용 |
 | --- | --- | --- |
 | Prometheus | prometheus | 기본 데이터 소스 |
-| efk-host | elasticsearch | 호스트 로그 `orbit-host-*`. 조회 계정 `grafana_viewer`, efk CA로 검증 ([docs/efk.md](efk.md#grafana-lgtm에-필요한-값)) |
+| efk-host | elasticsearch | 호스트 로그 `orbit-host-*`. 조회 계정 `grafana_viewer`, efk CA로 검증 ([docs/efk.md](efk.md#grafana-metric에-필요한-값)) |
 | efk-k8s | elasticsearch | k3s Pod 로그 `orbit-k8s-*` |
 | CloudWatch | cloudwatch | AWS 지표(ap-northeast-2). 읽기 전용 IAM 키 ([CloudWatch](#cloudwatch)) |
 | CloudWatch (비용, us-east-1) | cloudwatch | AWS 비용 지표 `AWS/Billing`. us-east-1에만 있어 따로 둠. 같은 키 |
@@ -208,7 +208,7 @@ CloudWatch `NumberOfObjects`는 하루 한 번만 계산돼 업로드 직후 개
 
 #### Prometheus 룰
 
-카나리 룰 세 개는 경고 채널로 보낸다. 임곗값은 부하 시험과 운영 기록을 보고 조정한다.
+룰 파일은 카나리, 인프라, 관측, 파드, 자원, 서비스, Watchdog 7개이고, 전체 룰의 조건과 대응은 [알림 기준과 대응 절차](alerts.md)에 둔다. 아래 표는 카나리와 Watchdog만 적는다. 카나리 룰 세 개는 경고 채널로 보낸다. 임곗값은 부하 시험과 운영 기록을 보고 조정한다.
 
 | 룰 | 울리는 조건 | 지표 |
 | --- | --- | --- |
@@ -236,11 +236,11 @@ fi
 
 #### 적용 확인
 
-`metric` VM의 SSH 세션에서 현재 디렉터리와 관계없이 아래 명령을 실행한다. 설정과 룰 검사에 성공하고, Prometheus의 Alerts 화면에 카나리 룰 3개와 `Watchdog`이 보여야 한다. 마지막 명령에는 `Watchdog` 상태가 `active`로 나와야 한다.
+`metric` VM의 SSH 세션에서 현재 디렉터리와 관계없이 아래 명령을 실행한다. 설정과 룰 검사에 성공하고, Prometheus의 Alerts 화면에 룰 파일 7개의 룰과 `Watchdog`이 보여야 한다. 마지막 명령에는 `Watchdog` 상태가 `active`로 나와야 한다.
 
 ```bash
 sudo amtool check-config /etc/prometheus/alertmanager.yml
-promtool check rules /etc/prometheus/rules/orbit-canary.yml /etc/prometheus/rules/orbit-watchdog.yml
+promtool check rules /etc/prometheus/rules/*.yml
 sudo amtool config routes test --config.file=/etc/prometheus/alertmanager.yml --verify.receivers=discord-critical alertname=OrbitRouteTest severity=critical
 sudo amtool config routes test --config.file=/etc/prometheus/alertmanager.yml --verify.receivers=discord-warning alertname=OrbitRouteTest severity=warning
 sudo amtool config routes test --config.file=/etc/prometheus/alertmanager.yml --verify.receivers=discord alertname=OrbitRouteTest
@@ -347,11 +347,11 @@ astra의 `ansible/`에서 이 문서의 플레이북 실행 절차에 따라 SSH
 `metric` VM의 SSH 세션에서 아래 명령으로 최종 파일의 UID와 패널 수를 확인한다. 두 조건이 맞으면 `true`가 출력된다.
 
 ```sh
-jq -e '.metadata.name == "adwc4tx" and (.spec.elements | length == 22)' \
+jq -e '.metadata.name == "adwc4tx" and (.spec.elements | length == 33)' \
   /var/lib/grafana/dashboards/network-loadtest.json
 ```
 
-Grafana에서 기존 대시보드를 열어 24개 패널이 표시되고, 수집 중인 대상의 평상시 데이터가 조회되는지 확인한다.
+Grafana에서 기존 대시보드를 열어 33개 패널(맨 위 부하 시험 구간·핀 목록 2개 포함)이 표시되고, 수집 중인 대상의 평상시 데이터가 조회되는지 확인한다.
 
 #### 이슈 #90 검증 결과
 
@@ -370,11 +370,11 @@ astra의 `ansible/`에서 이 문서의 플레이북 실행 절차에 따라 SSH
 ```sh
 jq -e '.metadata.name == "orbit-overview" and
   .spec.title == "4. [Infra] 전체 인프라" and
-  (.spec.elements | length == 14)' \
+  (.spec.elements | length == 16)' \
   /var/lib/grafana/dashboards/orbit-overview.json
 ```
 
-Grafana에서 기존 대시보드를 열어 14개 패널이 표시되고, 수집 중인 대상의 Prometheus 데이터가 조회되는지 확인한다.
+Grafana에서 기존 대시보드를 열어 16개 패널(맨 위 부하 시험 구간·핀 목록 2개 포함)이 표시되고, 수집 중인 대상의 Prometheus 데이터가 조회되는지 확인한다.
 
 #### 이슈 #92 검증 결과
 

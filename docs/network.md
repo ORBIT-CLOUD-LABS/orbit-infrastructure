@@ -1,6 +1,6 @@
 # 물리 호스트 네트워크 (network, gateway role)
 
-물리 호스트 6대(astra, sol, mercury, vesper, terra, luna)의 주소, 브리지, 경로와 astra의 NAT를 다룬다. 구역 사이 통신을 맡는 방화벽 쌍은 `fw.md`(방화벽 작업에서 작성)에 둔다.
+물리 호스트 6대(astra, sol, mercury, vesper, terra, luna)의 주소, 브리지, 경로와 astra의 NAT를 다룬다. 구역 사이 통신을 맡는 방화벽 쌍은 [fw.md](fw.md)에 둔다.
 
 - 플레이북: `ansible/playbooks/network.yml` (role `network`, astra는 `gateway`도)
 - 값: `ansible/inventory/hosts.yml`, `ansible/inventory/group_vars/all/main.yml`, `ansible/inventory/group_vars/vm_hosts.yml`
@@ -73,7 +73,7 @@ io가 방화벽 쌍을 거치는 것은 차량이 보내는 통신(바깥 VIP `1
 | 목적지 | 다음 홉 | 이유 |
 | --- | --- | --- |
 | 기본 경로 | astra `10.10.10.200` (유선 `enp0s31f6`, metric 100) | 인터넷. USB 와이파이 어댑터가 절전에서 못 깨어나 11시간 끊긴 일(2026-12-18, #274) 뒤로 유선으로 바꿈 |
-| 기본 경로 (예비) | 와이파이 `rapa_classroom-5` (NetworkManager, metric 600) | 유선 링크가 끊겼을 때만. astra가 꺼지거나 astra 와이파이가 끊겨도 유선 링크가 살아 있으면 넘어가지 않으므로 손으로 내린다(`sudo ip route del default via 10.10.10.200`, 재부팅·`netplan apply`로 돌아옴) |
+| 기본 경로 (예비) | 와이파이 `<와이파이 연결 이름>` (NetworkManager, metric 600) | 유선 링크가 끊겼을 때만. astra가 꺼지거나 astra 와이파이가 끊겨도 유선 링크가 살아 있으면 넘어가지 않으므로 손으로 내린다(`sudo ip route del default via 10.10.10.200`, 재부팅·`netplan apply`로 돌아옴) |
 | `10.10.0.0/16` | astra `10.10.10.200` | 내부망. astra가 방화벽 바깥 VIP로 넘김. 단 관리 `10.10.0.0/24`, 관측 `10.10.30.0/24`는 astra가 `br0`로 직접 보내 방화벽을 건너뛰므로, 응답이 방화벽으로 돌아오는 VM은 아래처럼 `/32`로 방화벽에 바로 보낸다 |
 | metric `10.10.30.2/32`, log `10.10.30.1/32`, Vault `10.10.0.1/32` | 방화벽 바깥 VIP `10.10.10.254` | 이 VM들은 io로 가는 응답을 방화벽으로 보내므로(metric·log는 `/32` 경로, Vault는 기본 경로), io가 astra로 바로 보내면 방화벽이 처음 보는 응답을 버림 ([lgtm.md](lgtm.md#수집-대상), [query-access.md](query-access.md#경로-io--elasticsearch), [vault.md](vault.md#부하-시험-실행-서버-approle)) |
 
@@ -87,7 +87,7 @@ io가 방화벽 쌍을 거치는 것은 차량이 보내는 통신(바깥 VIP `1
 | 파일 | 내용 |
 | --- | --- |
 | `/etc/netplan/60-io-internal-route.yaml` | `enp0s31f6`의 위 경로 표(기본 경로 포함)와 `nameservers` |
-| NetworkManager `rapa_classroom-5` | `ipv4.route-metric 600`, `ipv4.ignore-auto-dns yes`, `ipv4.dns "8.8.8.8 1.1.1.1"`, `802-11-wireless.powersave 2` |
+| NetworkManager `<와이파이 연결 이름>` (`nmcli connection show`로 확인) | `ipv4.route-metric 600`, `ipv4.ignore-auto-dns yes`, `ipv4.dns "8.8.8.8 1.1.1.1"`, `802-11-wireless.powersave 2` |
 | `/etc/modprobe.d/rtw88-no-lps.conf` | `options rtw88_core disable_lps_deep=y`. 예비 와이파이가 절전에서 안 깨어나는 것을 막음 |
 | `/etc/hosts` | `10.10.20.101 grafana.orbit-labs.space` |
 
@@ -112,9 +112,9 @@ sudo cp -a /etc/netplan/60-io-internal-route.yaml /root/60-io-internal-route.yam
 sudo netplan generate            # 아무것도 안 나오면 정상
 sudo netplan get ethernets.enp0s31f6   # 주소(50-cloud-init.yaml), nameservers, 경로 5개가 합쳐져 보여야 함
 sudo netplan try                 # 다른 창에서 아래 확인 후 Enter. 못 하면 120초 뒤 되돌아감
-sudo nmcli connection modify rapa_classroom-5 ipv4.route-metric 600 ipv4.ignore-auto-dns yes \
+sudo nmcli connection modify "<와이파이 연결 이름>" ipv4.route-metric 600 ipv4.ignore-auto-dns yes \
   ipv4.dns "8.8.8.8 1.1.1.1" 802-11-wireless.powersave 2
-sudo nmcli connection up rapa_classroom-5
+sudo nmcli connection up "<와이파이 연결 이름>"
 echo 'options rtw88_core disable_lps_deep=y' | sudo tee /etc/modprobe.d/rtw88-no-lps.conf
 grep -q 'grafana.orbit-labs.space' /etc/hosts || echo '10.10.20.101 grafana.orbit-labs.space' | sudo tee -a /etc/hosts
 ```
@@ -142,6 +142,6 @@ sudo nmcli radio wifi on
 
 | 날짜 | 작업 | 결과 |
 | --- | --- | --- |
-| 2026-11-?? | 재설계 주소 적용 | (적용 순서, 호스트별 결과, 재실행 `changed=0`을 적음) |
+| 2026-11-20 | 재설계 주소 적용 | 재설계 전체 적용(#60까지 10단계)에서 물리 호스트 6대의 주소와 경로를 새 대역으로 바꿈 |
 | 2026-12-18 | io 와이파이 두 번째 끊김 | 03:41 `ssid-not-found`로 끊긴 뒤 NetworkManager가 다시 붙지 않아 기본 경로·DNS가 사라짐(01:44 펌웨어 절전 장애와 다른 원인). 손으로 `ip route add default via 10.10.10.200`, `resolvectl dns enp0s31f6 8.8.8.8 1.1.1.1`을 넣어 복구 |
-| 2026-12-21 | io 기본 경로를 astra 유선으로 (#274) | netplan `60-io-internal-route.yaml`에 기본 경로·DNS 추가, `rapa_classroom-5`를 metric 600·DNS 직접 지정으로. `netplan try` 확정(veth 2,000개라 확인 문구까지 몇 분). 와이파이 `disconnected` 상태에서 기본 경로 `via 10.10.10.200 proto static metric 100`, `tracepath` 첫 홉 `10.10.10.200`, DNS `8.8.8.8 1.1.1.1`, discord·anthropic·ghcr 200·404·405, grafana `10.10.20.101`, metric 9093 200 |
+| 2026-12-21 | io 기본 경로를 astra 유선으로 (#274) | netplan `60-io-internal-route.yaml`에 기본 경로·DNS 추가, `<와이파이 연결 이름>`를 metric 600·DNS 직접 지정으로. `netplan try` 확정(veth 2,000개라 확인 문구까지 몇 분). 와이파이 `disconnected` 상태에서 기본 경로 `via 10.10.10.200 proto static metric 100`, `tracepath` 첫 홉 `10.10.10.200`, DNS `8.8.8.8 1.1.1.1`, discord·anthropic·ghcr 200·404·405, grafana `10.10.20.101`, metric 9093 200 |

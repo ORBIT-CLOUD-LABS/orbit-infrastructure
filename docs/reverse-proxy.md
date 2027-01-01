@@ -49,7 +49,7 @@ io 10.10.10.207 ─▶ astra ─▶ fw ─▶ vip-rp-int 10.10.20.101:443 ─▶
 
 | 항목 | 값 | 이유 |
 | --- | --- | --- |
-| `worker_connections` | `8192` | 프록시는 요청 하나에 클라이언트·upstream 연결 2개를 쓴다. 768이면 worker 하나(rp-cdn 1 vCPU)가 동시 다운로드 약 380개에서 막힌다. 차량 2,500대가 동시에 받으면 5,000개가 넘는다 |
+| `worker_connections` | `8192` | 프록시는 요청 하나에 클라이언트·upstream 연결 2개를 쓴다. 768이면 worker 하나가 동시 다운로드 약 380개에서 막힌다(worker 수는 vCPU 수와 같다. rp-cdn은 2개). 차량 2,500대가 동시에 받으면 5,000개가 넘는다 |
 | `worker_rlimit_nofile` | `16384` | 연결마다 파일 하나를 연다. 기본 상한(1024)보다 크게, 연결 수의 2배로 둔다 |
 
 - events 블록은 `conf.d`(http 블록 안)에서 바꿀 수 없어 nginx.conf의 그 줄만 바꾼다. 바꾸면 nginx를 reload한다(받던 연결은 끊지 않는다).
@@ -68,7 +68,7 @@ io 10.10.10.207 ─▶ astra ─▶ fw ─▶ vip-rp-int 10.10.20.101:443 ─▶
 
 ## 수신 패킷 분산 (rp_core, rp_cdn)
 
-2026-12-14 부하 시험에서 rp-core-1의 cpu0이 87%였다(VM NIC 수신 큐가 1개라 패킷 처리가 CPU0에 몰림). rp-core · rp-cdn은 `enp1s0`의 RPS를 `3`(CPU0~1)으로 켜고 수신 대기열을 5000으로 둔다(`group_vars/rp_core.yml` · `rp_cdn.yml`의 `net_rps_*`). rp-cdn은 2 vCPU로 올린 뒤에 적용한다. 1 vCPU면 나눌 코어가 없어 base role이 멈춘다. rp-ota(1 vCPU)는 켜지 않는다. 동작과 확인 명령은 [k3s 문서 수신 패킷 분산](k3s.md#수신-패킷-분산)과 같다.
+2026-12-14 부하 시험에서 rp-core-1의 cpu0이 87%였다(VM NIC 수신 큐가 1개라 패킷 처리가 CPU0에 몰림). rp-core · rp-cdn은 `enp1s0`의 RPS를 `3`(CPU0~1)으로 켜고 수신 대기열을 5000으로 둔다(`group_vars/rp_core.yml` · `rp_cdn.yml`의 `net_rps_*`). 두 쌍 모두 2 vCPU 이상이다. 1 vCPU면 나눌 코어가 없어 base role이 멈춘다. rp-ota(1 vCPU)는 켜지 않는다. 동작과 확인 명령은 [k3s 문서 수신 패킷 분산](k3s.md#수신-패킷-분산)과 같다.
 
 ## Main·Sub 전환 (rp_ota, rp_cdn)
 
@@ -225,4 +225,4 @@ head -c 2097152 /dev/zero | curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 
 | 2026-11-10 | 접속 확인 | `wazuh-ui`·`kibana` 302, `grafana` 502(Grafana 설치 전), 모르는 이름 연결 끊김. Kibana `server.publicBaseUrl` 서비스 이름으로 변경 |
 | 2026-11-10 | Cloudflare 토큰 | `orbit-astra-certbot-dns` 발급(만료 2027-11-10), Vault 저장 |
 | 2026-11-10 | Let's Encrypt 적용 | staging 발급 확인 뒤 정식 발급(`*.orbit-labs.space`, 만료 2027-02-08), 재실행 `changed=0`, staging 인증서 삭제, `renew --dry-run` 성공 |
-| 2026-11-?? | rp VM 쌍으로 이전 | (적용, 재실행 `changed=0`, 관제 도메인 응답, rp-core-1 중지 시 이어짐, `vip-rp-svc`로 관제 도메인 요청 끊김을 적음) |
+| 2026-11-20 | rp VM 쌍으로 이전 | 재설계 전체 적용에서 astra nginx가 하던 일을 rp-core, rp-ota, rp-cdn 쌍으로 옮김. 인증서는 rp-core 두 대가 각자 발급 |
