@@ -4,7 +4,7 @@
 
 ## 구성
 
-전용 `secure` VM(`10.10.30.3`, 관측 구역, astra 안, 4 vCPU, 12GB, 디스크 60GB)에 Wazuh Manager·Indexer·Dashboard를 단일 호스트 구성으로 설치한다. 재설계에서 옛 `wazuh` VM을 없애고 `wazuh_central` role로 새로 설치했다(orbit-infrastructure#60, 기존 경보와 Agent 등록은 옮기지 않음). 처음 설치(#26)는 옛 `wazuh` VM(Ubuntu 24.04.5 LTS, x86_64, 4 vCPU, RAM 13 GiB, 루트 58 GiB)에 했다.
+전용 `secure` VM(`10.10.30.3`, 관측 구역, astra 안, 4 vCPU, 12GB, 디스크 60GB)에 Wazuh Manager·Indexer·Dashboard를 단일 호스트 구성으로 둔다. 2026-11-20 재설계에서 옛 `wazuh` VM을 없애고 `wazuh_central` role로 새로 설치했다(orbit-infrastructure#60, 기존 경보와 Agent 등록은 옮기지 않음). 옛 VM에 처음 설치한 내용은 [적용 기록](#적용-기록)에 둔다.
 
 | 패키지 | 설치 버전 |
 |---|---|
@@ -15,21 +15,7 @@
 
 ## 설치
 
-신규 설치 전에 VM의 SSH·sudo 접근, OS·아키텍처, 메모리·디스크 여유, 시간 동기화, 사용 중인 포트와 기존 패키지를 확인한다. 운영 중인 VM은 아래 상태 확인 절차를 사용한다.
-
-최초 설치는 `wazuh` VM의 SSH 세션에서 공식 4.14 설치 도우미로 수행했다. 다시 설치할 때는 사용할 버전과 복구 절차를 먼저 확인한다. [Wazuh Quickstart](https://documentation.wazuh.com/current/quickstart.html)
-
-```bash
-umask 077
-mkdir -p ~/wazuh-install &&
-  cd ~/wazuh-install &&
-  curl -fSL -o wazuh-install.sh https://packages.wazuh.com/4.14/wazuh-install.sh &&
-  sudo bash ./wazuh-install.sh -a
-```
-
-설치 완료 시 `Installation finished`가 표시된다. 상세 로그는 VM의 `/var/log/wazuh-install.log`에 있다. 설치 출력과 `wazuh-install-files.tar`에는 자격 증명과 인증서 자료가 포함되므로 접근을 제한한다. 관리자 암호는 팀이 승인한 비밀 저장소에서 관리한다. [Wazuh 자격 증명 관리](https://documentation.wazuh.com/current/user-manual/user-administration/password-management.html)
-
-## 재설계 신규 설치 (orbit-infrastructure#60)
+신규 설치 전에 VM의 SSH·sudo 접근, OS·아키텍처, 메모리·디스크 여유, 시간 동기화, 사용 중인 포트와 기존 패키지를 확인한다. 이미 운영 중이면 [기존 VM에서 일반 실행](#기존-vm에서-일반-실행)을 따른다.
 
 빈 `secure` VM에 role로 설치한다. astra 개인 계정에서 실행한다. 설치 도우미는 버전이 `wazuh_central_packages`(4.14.10)와 같은지 먼저 확인한다. 다르면 설치 뒤 버전 확인 단계에서 멈춘다.
 
@@ -54,20 +40,12 @@ grep -m2 -E 'wazuh_(major|version)=' /tmp/wazuh-install.sh
 )
 ```
 
-- 조회 계정 두 개는 Vault에 이미 있는 값(옛 VM에서 쓰던 비밀번호)으로 새 Manager·Indexer에 만든다.
+- 조회 계정 두 개는 Vault에 값이 있으면 그 비밀번호로, 없으면 새로 만들어 저장한 비밀번호로 Manager·Indexer에 만든다.
 - Dashboard 관리자 경로 `secret/orbit/infra/wazuh-dashboard-admin`은 비어 있어야 한다. 값이 있으면 설치 아카이브의 새 관리자 값을 저장하지 않고 옛 값으로 Indexer 인증을 시도해 멈춘다. 팀원 토큰에는 삭제 권한이 없으므로 [Vault 관리자 권한](vault.md#관리자-권한) 절차로 `vault kv metadata delete`를 한다.
 
 ## Dashboard 접속
 
-Tailscale에 연결한 Mac에서 `https://wazuh-ui.orbit-labs.space/`를 열면 Dashboard 로그인 화면으로 이동한다. astra nginx가 이름을 보고 Wazuh VM의 TCP 443으로 넘긴다 ([내부 리버스 프록시](reverse-proxy.md)). `wazuh.orbit-labs.space`는 SSH용 기기 이름이며, 팀원 정책에서 VM 443 직접 접속은 막혀 있다.
-
-설치 직후(2026-11-09)에는 VM 직통으로 접속했다. 최초에는 443 연결이 타임아웃됐으며 Tailnet 정책에 TCP 443을 추가한 뒤 브라우저 접속과 Overview 표시를 확인했다.
-
-검증 당시 Chrome 주소창에 인증서 경고가 표시됐다. 최종 접근 허용 범위는 팀 정책에 맞춰 확인한다.
-
-### 후속 작업 · Dashboard TLS 인증서
-
-Vault PKI를 이용해 `wazuh.orbit-labs.space`가 SAN에 포함된 서버 인증서를 발급하는 방안을 검토한다. 발급 경로와 브라우저의 CA 신뢰 절차를 확정한 뒤 Dashboard에 인증서를 적용하고, Chrome에서 경고 없이 접속하고 로그인할 수 있는지 검증한다. [Wazuh Dashboard 인증서 설정](https://documentation.wazuh.com/current/user-manual/wazuh-dashboard/configuring-third-party-certs/index.html)
+Tailscale에 연결한 뒤 `https://wazuh.orbit-labs.space/`를 열면 Dashboard 로그인 화면으로 이동한다. rp-core nginx(`vip-rp-int` `10.10.20.101`)가 `secure`의 TCP 443으로 넘긴다 ([내부 리버스 프록시](reverse-proxy.md)). 브라우저가 보는 인증서는 rp-core의 Let's Encrypt 와일드카드 인증서라 경고가 없다. 팀원 기기에서 `secure`의 443으로 직접 접속하는 길은 막혀 있다.
 
 ### 로그인 세션 (#82)
 
@@ -157,7 +135,6 @@ wazuh_central_dashboard_deploy_secret_path: '<배포 계정의 Vault 마운트 �
 | --- | --- | --- | --- |
 | Manager API | `orbit-agent-reader` | Agent 조회 | `secret/orbit/infra/wazuh-agent-reader` |
 | Indexer API | `orbit-alert-reader` | `orbit-alerts-readonly` 역할로 `wazuh-alerts-*` 읽기 | `secret/orbit/infra/wazuh-alert-reader` |
-
 | Dashboard 로그인 및 Indexer 초기 구성 | `admin` | 관리자. 신규 설치에서 최초 저장 | `secret/orbit/infra/wazuh-dashboard-admin` |
 | 기존 VM의 Manager 계정 보완 | `wazuh` | Manager API 관리자. 보완 실행 전에 현재 값을 준비 | `secret/orbit/infra/wazuh-manager-admin` |
 
@@ -208,6 +185,18 @@ curl -k -sS --max-time 10 -o /dev/null -w 'HTTP %{http_code}\n' https://127.0.0.
 
 ### 수동 설치 (#26)
 
+최초 설치는 옛 `wazuh` VM(Ubuntu 24.04.5 LTS, x86_64, 4 vCPU, RAM 13 GiB, 루트 58 GiB)의 SSH 세션에서 공식 4.14 설치 도우미로 수행했다. 다시 설치할 때는 사용할 버전과 복구 절차를 먼저 확인한다. [Wazuh Quickstart](https://documentation.wazuh.com/current/quickstart.html)
+
+```bash
+umask 077
+mkdir -p ~/wazuh-install &&
+  cd ~/wazuh-install &&
+  curl -fSL -o wazuh-install.sh https://packages.wazuh.com/4.14/wazuh-install.sh &&
+  sudo bash ./wazuh-install.sh -a
+```
+
+설치 완료 시 `Installation finished`가 표시된다. 상세 로그는 VM의 `/var/log/wazuh-install.log`에 있다. 설치 출력과 `wazuh-install-files.tar`에는 자격 증명과 인증서 자료가 포함되므로 접근을 제한한다. 관리자 암호는 팀이 승인한 비밀 저장소에서 관리한다. [Wazuh 자격 증명 관리](https://documentation.wazuh.com/current/user-manual/user-administration/password-management.html)
+
 | 날짜         | 확인 항목                              | 결과                                    |
 | ---------- | ---------------------------------- | ------------------------------------- |
 | 2026-11-09 | 설치 도우미 실행                          | `Installation finished` 확인            |
@@ -225,7 +214,6 @@ curl -k -sS --max-time 10 -o /dev/null -w 'HTTP %{http_code}\n' https://127.0.0.
 | 2026-11-13 | 기존 `wazuh` VM | Dashboard 로컬 HTTPS 응답                      | 통과                                                                      |
 | 2026-11-13 | 기존 `wazuh` VM | Manager API 인증 및 Agent 조회                  | 통과                                                                      |
 | 2026-11-13 | 기존 `wazuh` VM | Indexer에서 기존 경보 한 건 조회                     | 통과                                                                      |
-| — | 신규 VM         | 최초 설치 및 설치 후 재실행                           | 미검증. 후속 작업에서 확인                                                         |
 | 2026-11-13 | 기존 `wazuh` VM | Vault KV v2에서 Manager API·Indexer 조회 계정 읽기 | 두 계정 조회 및 필수 필드 확인 통과                                                   |
 
 Vault 연동 후 기존 `wazuh` VM의 일반 실행 결과는 `ok=15 changed=0 unreachable=0 failed=0 skipped=6`이었다. 신규 설치 단계는 건너뛰었고, Manager API의 Agent 조회와 Indexer의 기존 경보 조회가 통과했다.
@@ -235,8 +223,13 @@ Vault 연동 후 기존 `wazuh` VM의 일반 실행 결과는 `ok=15 changed=0 u
 | 날짜 | 대상 | 확인 항목 | 결과 |
 | --- | --- | --- | --- |
 | 2026-11-15 | 기존 `wazuh` VM | SSH 인증서 준비 후 플레이북 일반 실행 | 성공. `ok=23 changed=0 unreachable=0 failed=0 skipped=12` |
-| — | 신규 VM | 최초 설치 및 계정 초기화 | 미검증 |
 | — | 기존 VM | 누락된 계정·권한 보완 및 관리자 인증 | 미검증 |
+
+### 재설계 설치 (#60)
+
+| 날짜 | 대상 | 확인 항목 | 결과 |
+| --- | --- | --- | --- |
+| 2026-11-20 | `secure` | 빈 VM에 role로 신규 설치 | Manager·Indexer·Dashboard `4.14.10-1` 설치. Agent는 새 Manager에 다시 등록 ([Wazuh Agent](wazuh-agent.md#재설계-전-기록)) |
 
 ### Dashboard 세션 검증 (#82)
 

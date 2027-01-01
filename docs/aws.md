@@ -1,6 +1,7 @@
 # AWS 구성 기록
 
 Phase 2 AWS 저장소(S3, RDS) 및 사설 네트워크 구성을 기록한다.
+지금 쓰는 계정은 2026-11 말에 옮긴 크레딧 계정이며, 값은 `aws/terraform/terraform.tfvars.credit.example` 기준이다. 옮기기 전 계정의 이름은 [계정 전환](#크레딧-계정-전환-절차와-기록-77)에 둔다.
 이슈 요구사항(`#10`, `#11`, `#72`)에 따라 계정 ID(`${AWS_ACCOUNT_ID}`), 온프레미스 공인 IP(`${ONPREM_PUBLIC_IP}`), S3 엔드포인트 ID(`${S3_VPCE_ID}`), VPN 사전 공유 키 등은 변수로 표기하며 실제 값은 저장소에 커밋하지 않는다.
 
 - 계정 ID: `${AWS_ACCOUNT_ID}`
@@ -20,7 +21,7 @@ Phase 2 AWS 저장소(S3, RDS) 및 사설 네트워크 구성을 기록한다.
 
 ## 구성 정의 파일 (`aws/`)
 
-사설 네트워크·RDS·엔드포인트·S3 정책·IAM 권한은 `aws/terraform/`으로 선언해 관리하며, 초기 S3·IAM 기준 JSON 정의 파일을 `aws/iam/`, `aws/s3/`에 함께 보관한다.
+사설 네트워크·RDS·엔드포인트·S3 정책·IAM 권한은 `aws/terraform/`으로 선언해 관리하며, 처음(#10) 콘솔로 만들 때 쓴 S3·IAM JSON 정의 파일을 `aws/iam/`, `aws/s3/`에 함께 보관한다.
 
 | 경로 | 역할 |
 |---|---|
@@ -32,10 +33,10 @@ Phase 2 AWS 저장소(S3, RDS) 및 사설 네트워크 구성을 기록한다.
 | `aws/terraform/s3_metrics.tf` | 펌웨어 Origin 버킷 요청 지표(CloudWatch, 1분 단위) |
 | `aws/terraform/imports_iam.tf` | 콘솔에서 붙인 팀원 그룹 정책 연결(`SignInLocalDevelopmentAccess`)의 `import` 블록 |
 | `aws/terraform/governance_outputs.tf` | 보안·예산 기본선 리소스 및 연동 출력값(VPN 터널 주소·사전 공유 키 `sensitive` 처리) |
-| `aws/terraform/terraform.tfvars.example` | 로컬 `.tfvars` 작성용 예시 파일 (실제 `terraform.tfvars` 및 `.tfstate`는 `.gitignore`로 제외) |
-| `aws/iam/orbit-origin-backup-policy.json` | `orbit-origin-backup` 최소 권한 정책 정의 (`s3:DeleteObject` 포함) |
-| `aws/s3/firmware-origin-lifecycle.json` | `orbit-firmware-origin-backup` 수명 주기 규칙 정의 |
-| `aws/s3/firmware-origin-bucket-policy.json` | `orbit-firmware-origin-backup` 사설 엔드포인트(`aws:SourceVpce`) 전용 버킷 정책 정의 |
+| `aws/terraform/terraform.tfvars.credit.example` | 지금 계정의 `.tfvars` 예시. 옮기기 전 계정용은 `terraform.tfvars.example` (실제 `terraform.tfvars` 및 `.tfstate`는 `.gitignore`로 제외) |
+| `aws/iam/orbit-origin-backup-policy.json` | 펌웨어 Origin 서비스 사용자의 최소 권한 정책 정의 (`s3:DeleteObject` 포함). 옮기기 전 계정의 이름으로 남아 있음 |
+| `aws/s3/firmware-origin-lifecycle.json` | 펌웨어 버킷 수명 주기 규칙 정의 |
+| `aws/s3/firmware-origin-bucket-policy.json` | 펌웨어 버킷의 사설 엔드포인트(`aws:SourceVpce`) 전용 정책 정의. 옮기기 전 계정의 버킷 이름으로 남아 있음 |
 
 ## 사설 네트워크 · 엔드포인트 · RDS (`aws/terraform/`, #72)
 
@@ -72,8 +73,8 @@ Phase 2 AWS 저장소(S3, RDS) 및 사설 네트워크 구성을 기록한다.
 
 ### 계정 전환 모드 (`use_existing_s3_iam`)
 
-- **기존 계정 유지 모드 (`use_existing_s3_iam = true`, 기본값)**: `#10`·`#11`에서 생성한 버킷 2개와 서비스 IAM 계정(`orbit-origin-backup`, `orbit-vault-backup`)을 `data` 블록으로 참조해 Vault 및 `ansible-vault`에 저장된 기존 액세스 키를 유지한다.
-- **신규 크레딧 계정 생성 모드 (`use_existing_s3_iam = false`)**: 새 계정에 동일 구성으로 버킷 2개(Vault 스냅샷 버킷 `Object Lock` Governance 30일 포함)와 서비스 IAM 계정을 처음부터 생성한다.
+- **기존 계정 유지 모드 (`use_existing_s3_iam = true`, 변수 기본값)**: 옮기기 전 계정에서 쓰던 방식이다. `#10`·`#11`에서 생성한 버킷 2개와 서비스 IAM 계정(`orbit-origin-backup`, `orbit-vault-backup`)을 `data` 블록으로 참조해 Vault 및 `ansible-vault`에 저장된 기존 액세스 키를 유지한다.
+- **신규 계정 생성 모드 (`use_existing_s3_iam = false`, 지금 계정)**: 새 계정에 동일 구성으로 버킷 2개(Vault 스냅샷 버킷 `Object Lock` Governance 30일 포함)와 서비스 IAM 계정을 처음부터 생성한다.
 
 ### 실행 및 검증 절차
 
@@ -113,7 +114,7 @@ terraform -chdir=aws/terraform output -raw vpn_tunnel1_preshared_key
 mysql -h 127.0.0.1 -P 13306 -u vehicle_app -p --ssl-mode=REQUIRED vehicle
 ```
 
-## 버킷 1 — `orbit-firmware-origin-backup` (#10, #72)
+## 버킷 1 — `orbit-firmware-origin-prod` (#10, #72)
 
 Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인터페이스 엔드포인트 경로로 펌웨어 바이너리를 업로드(`PutObject`)하고, 지역별 Nginx Edge(`seoul`, `daejeon`, `busan`)가 `secure_link` 서명·만료를 검증한 뒤 캐시 MISS 시 사설 S3 엔드포인트(`aws:SourceVpce`)로 원본을 가져간다(`GetObject`).
 
@@ -149,8 +150,8 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
       "Principal": "*",
       "Action": "s3:*",
       "Resource": [
-        "arn:aws:s3:::orbit-firmware-origin-backup",
-        "arn:aws:s3:::orbit-firmware-origin-backup/*"
+        "arn:aws:s3:::orbit-firmware-origin-prod",
+        "arn:aws:s3:::orbit-firmware-origin-prod/*"
       ],
       "Condition": {
         "Bool": {
@@ -163,7 +164,7 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
       "Effect": "Allow",
       "Principal": "*",
       "Action": "s3:GetObject",
-      "Resource": "arn:aws:s3:::orbit-firmware-origin-backup/firmware/*",
+      "Resource": "arn:aws:s3:::orbit-firmware-origin-prod/firmware/*",
       "Condition": {
         "StringEquals": {
           "aws:SourceVpce": "${S3_VPCE_ID}"
@@ -174,15 +175,15 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
 }
 ```
 
-## 버킷 2 — `orbit-vault-snapshot-backup` (#11)
+## 버킷 2 — `orbit-vault-snapshot-prod` (#11)
 
-`astra` 노드의 HashiCorp Vault(단일 노드 Raft) 스냅샷 주기 백업 저장소다.
+`vault` VM의 HashiCorp Vault(단일 노드 Raft) 스냅샷 주기 백업 저장소다.
 
 | 항목 | 값 |
 |---|---|
 | 리전 | `ap-northeast-2` |
 | 퍼블릭 액세스 차단 | 4개 항목 전체 차단 |
-| 버전 관리 | `Enabled` (신규 계정 생성 모드에서는 `Object Lock` Governance 30일 함께 적용) |
+| 버전 관리 | `Enabled`, `Object Lock` Governance 30일 |
 | 기본 암호화 | `SSE-S3` (`AES256`), Bucket Key 활성화 |
 | 객체 키 경로 | `vault/vault-<YYYYMMDDTHHMMSSZ>.snap` |
 
@@ -204,8 +205,8 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
 
 | 구분 | 이름 | 연결 정책 | 용도 |
 |---|---|---|---|
-| 서비스 사용자 | `svc-origin` (구 `orbit-origin-backup`) | `OrbitOriginFirmwarePolicy` | `orbit-server`의 펌웨어 Origin 업로드·조회·실패 롤백 삭제 |
-| 서비스 사용자 | `svc-vault-backup` (구 `orbit-vault-backup`) | `OrbitVaultSnapshotBackupPolicy` | `vault` VM의 Raft 스냅샷 업로드·복구 조회 |
+| 서비스 사용자 | `svc-origin` | `OrbitOriginFirmwarePolicy` | `orbit-server`의 펌웨어 Origin 업로드·조회·실패 롤백 삭제 |
+| 서비스 사용자 | `svc-vault-backup` | `OrbitVaultSnapshotBackupPolicy` | `vault` VM의 Raft 스냅샷 업로드·복구 조회 |
 | 팀 관리자 그룹 | `orbit-admins` | `AdministratorAccess`, `OrbitForceMfaPolicy`, `OrbitAdminSsmPortForwardPolicy` | 관리자(`dohyun`, `sunga`) — MFA 인증 시에만 권한 발효 |
 | 팀원 그룹 | `orbit-developers` | `AmazonS3FullAccess`, `AmazonRDSFullAccess`, `OrbitSelfServiceCredentials`, `OrbitAdminSsmPortForwardPolicy`, `SignInLocalDevelopmentAccess` | 팀원(`jihyun`, `jiwoo`, `taekyung2`) — MFA는 권장이며 강제하지 않음 |
 
@@ -215,26 +216,28 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
 ### 최소 권한 및 삭제 권한 원칙
 
 1. **접두사 격리**: `s3:ListBucket`은 `s3:prefix` 조건으로 해당 접두사(`firmware/*`, `vault/*`)만 조회를 허용하고, 객체 작업도 해당 접두사 ARN으로만 제한한다.
-2. **펌웨어 Origin (`orbit-origin-backup`)**: `ORBIT-CLOUD-LABS/orbit-server#79`의 업로드 후 DB 저장 실패 시 보상 삭제(`ArtifactRegistrationService.saveOrDiscardUpload()`) 요건에 맞춰 현재 버전 삭제(`s3:DeleteObject`)를 허용하되, 이전 버전 영구 삭제(`s3:DeleteObjectVersion`)는 부여하지 않는다.
-3. **Vault 스냅샷 (`orbit-vault-backup`)**: 백업 자격증명이 탈취되더라도 기존 백업본을 지울 수 없도록 `s3:DeleteObject`를 부여하지 않는다.
-4. **개인 IAM 계정 분리**: 서비스 전용 관리형 정책(`OrbitOriginBackupS3Policy`, `OrbitVaultSnapshotBackupS3Policy`)은 팀원 개인 계정에 연결하지 않고 각 서비스 전용 사용자 1개(`AttachmentCount = 1`)에만 단독 유지한다.
+2. **펌웨어 Origin (`svc-origin`)**: `ORBIT-CLOUD-LABS/orbit-server#79`의 업로드 후 DB 저장 실패 시 보상 삭제(`ArtifactRegistrationService.saveOrDiscardUpload()`) 요건에 맞춰 현재 버전 삭제(`s3:DeleteObject`)를 허용하되, 이전 버전 영구 삭제(`s3:DeleteObjectVersion`)는 부여하지 않는다.
+3. **Vault 스냅샷 (`svc-vault-backup`)**: 백업 자격증명이 탈취되더라도 기존 백업본을 지울 수 없도록 `s3:DeleteObject`를 부여하지 않는다.
+4. **개인 IAM 계정 분리**: 서비스 전용 정책(`OrbitOriginFirmwarePolicy`, `OrbitVaultSnapshotBackupPolicy`)은 팀원 개인 계정에 연결하지 않고 각 서비스 전용 사용자 1개에만 둔다.
 
 ### 자격증명 보관 및 서버·Edge 사설 경로 연동 (#76)
 
-- **`orbit-server` Vault 경로 (`secret/orbit/k3s/orbit-server`)**: `orbit-server/src/main/resources/application.yml` 바인딩 이름에 맞춰 아래 키로 저장하며, ESO가 Kubernetes Secret으로 동기화한다([docs/vault.md](vault.md) 참조).
-  - DB 연결: `DB_URL`(`jdbc:mysql://<rds_endpoint>:3306/vehicle?sslMode=REQUIRED`), `DB_USERNAME`(`vehicle_app`), `DB_PASSWORD`
-  - S3 Origin 연결: `ORIGIN_REGION`(`ap-northeast-2`), `ORIGIN_BUCKET`(`orbit-firmware-origin-backup`), `ORIGIN_ACCESS_KEY`, `ORIGIN_SECRET_KEY`, `ORIGIN_ENDPOINT`
-  - 앱 인증·서명: `ENROLLMENT_KEY`, `ADMIN_TOKEN`, `CDN_URL_SIGNING_KEY_ID`, `CDN_URL_SIGNING_SECRET`
+- **`orbit-server`가 읽는 Vault 경로**: 아래 키로 저장하며, ESO가 Kubernetes Secret으로 동기화한다([docs/vault.md](vault.md) 참조).
+  - `secret/orbit/k3s/orbit-server`의 DB 연결: `DB_URL`(`jdbc:mysql://<rds_endpoint>:3306/vehicle?sslMode=REQUIRED`), `DB_USERNAME`(`vehicle_app`), `DB_PASSWORD`
+  - 같은 경로의 S3 Origin 연결: `ORIGIN_ACCESS_KEY`, `ORIGIN_SECRET_KEY`, `ORIGIN_ENDPOINT`
+  - 같은 경로의 앱 인증: `ENROLLMENT_KEY`, `ADMIN_TOKEN`
+  - CDN URL 서명: `secret/orbit/k3s/cdn-url-signing`의 `CDN_URL_SIGNING_KEY_ID`, `CDN_URL_SIGNING_SECRET`. Edge 토큰: `secret/orbit/k3s/cdn-edge`의 `CDN_EDGE_TOKEN`
+  - 비밀값이 아닌 `ORIGIN_REGION`(`ap-northeast-2`), `ORIGIN_BUCKET`(`orbit-firmware-origin-prod`)은 orbit-gitops의 ConfigMap에 둔다
 - **사설 S3 인터페이스 엔드포인트(`orbit-s3-vpce`) 연결 방식**:
-  1. `ORIGIN_ENDPOINT`에 리전별 VPCE 버킷 DNS(`https://bucket.<vpce-id>-<suffix>.s3.ap-northeast-2.vpce.amazonaws.com`) 지정: 공용 DNS에서도 `10.20.2.x` 사설 IP로 바로 해석되며, `OriginStorageConfig.java`가 `forcePathStyle(true)`(`https://bucket.<vpce>.../orbit-firmware-origin-backup/firmware/...`)로 요청해 별도 내부 DNS 변경 없이 동작한다.
-  2. 클러스터 CoreDNS `hosts`에서 `orbit-firmware-origin-backup.s3.ap-northeast-2.amazonaws.com`을 `orbit-s3-vpce` 사설 IP로 매핑하는 방식: `ORIGIN_ENDPOINT`를 비워 기본 버킷 도메인(virtual-hosted style)을 그대로 쓰며, CDN Edge `nginx`에서도 `proxy_ssl_server_name on`으로 동일 도메인을 프록시할 수 있다.
-- **`orbit-vault-backup` 액세스 키 및 스냅샷 사설 경로**: `ansible-vault`로 암호화해 `vault` VM의 `/etc/vault.d/snapshot-aws.env`(`root:root`, `0600`)에 배치한다. VPN 개통 뒤 `inventory/group_vars/all/hashicorp-vault.yml`의 `hvault_snapshot_endpoint_url`에 위 `https://bucket.<vpce>...` 주소를 지정하면 스냅샷 업로드·복원도 사설 엔드포인트를 거친다.
-- **경로 점검**: 터널 개통 후 OTA 클러스터 노드에서 `scripts/orbit-aws-path-check.sh --rds-host <rds-host> --vpce-dns <bucket.vpce-...>`로 사설 도달성과 공인 경로 `403` 차단을 함께 확인한다.
+  1. `ORIGIN_ENDPOINT`에 리전별 VPCE 버킷 DNS(`https://bucket.<vpce-id>-<suffix>.s3.ap-northeast-2.vpce.amazonaws.com`) 지정: 공용 DNS에서도 `10.20.2.x` 사설 IP로 바로 해석되며, `OriginStorageConfig.java`가 `forcePathStyle(true)`(`https://bucket.<vpce>.../orbit-firmware-origin-prod/firmware/...`)로 요청해 별도 내부 DNS 변경 없이 동작한다.
+  2. 클러스터 CoreDNS `hosts`에서 `orbit-firmware-origin-prod.s3.ap-northeast-2.amazonaws.com`을 `orbit-s3-vpce` 사설 IP로 매핑하는 방식: `ORIGIN_ENDPOINT`를 비워 기본 버킷 도메인(virtual-hosted style)을 그대로 쓰며, CDN Edge `nginx`에서도 `proxy_ssl_server_name on`으로 동일 도메인을 프록시할 수 있다.
+- **`svc-vault-backup` 액세스 키 및 스냅샷 사설 경로**: `ansible-vault`로 암호화해 `vault` VM의 `/etc/vault.d/snapshot-aws.env`(`root:root`, `0600`)에 배치한다. `vault.yml`의 `vault_aws_s3_vpce_endpoint_url`(`hvault_snapshot_endpoint_url`이 읽음)에 위 `https://bucket.<vpce>...` 주소를 넣어 스냅샷 업로드·복원도 사설 엔드포인트를 거친다. 엔드포인트를 다시 만들면 주소가 바뀌므로 이 값과 KV의 `ORIGIN_ENDPOINT`를 함께 바꾼다(2026-12-01~03 스냅샷 업로드가 옛 주소 때문에 실패했다).
+- **경로 점검**: 터널 개통 후 OTA 클러스터 노드에서 `ORBIT_FIRMWARE_BUCKET=orbit-firmware-origin-prod scripts/orbit-aws-path-check.sh --rds-host <rds-host> --vpce-dns <bucket.vpce-...>`로 사설 도달성과 공인 경로 `403` 차단을 함께 확인한다.
 - 코드, ConfigMap, 공개 저장소에는 평문 키와 실제 공인 IP를 저장하지 않는다.
 
-## 크레딧 계정 전환 및 기존 계정 정리 (#77)
+## 크레딧 계정 전환 절차와 기록 (#77)
 
-선행 연동(`#74`~`#76`) 확인이 끝난 뒤 신규 크레딧 계정으로 전환할 때는 `aws/terraform/terraform.tfvars.credit.example` 및 `backend.hcl.example`을 기준으로 아래 순서대로 진행한다.
+지금 계정으로 옮길 때 쓴 절차다. 옮기기 전 계정의 버킷은 `orbit-firmware-origin-backup`, `orbit-vault-snapshot-backup`, 서비스 사용자는 `orbit-origin-backup`, `orbit-vault-backup`이었다. 다시 다른 계정으로 옮길 때도 `aws/terraform/terraform.tfvars.credit.example` 및 `backend.hcl.example`을 기준으로 아래 순서대로 진행한다.
 
 1. **원격 state 버킷 준비 및 초기화**: 신규 계정에 암호화·버전 관리·퍼블릭 액세스 차단이 켜진 state 전용 S3 버킷을 만든 뒤, `backend.hcl`에 새 버킷 이름을 적고 `terraform -chdir=aws/terraform init -reconfigure -backend-config=backend.hcl`을 실행한다(`providers.tf`의 `backend "s3"` 값을 덮어쓴다).
 2. **신규 계정 인프라 일괄 생성 (`use_existing_s3_iam = false`)**: `terraform.tfvars.credit.example`을 복사해 `use_existing_s3_iam = false`, `enable_vault_object_lock = true`로 `terraform apply`를 실행한다(Vault 스냅샷 버킷 생성 시점에 `Object Lock` Governance 30일이 함께 켜진다).
@@ -246,7 +249,7 @@ Phase 2 펌웨어 원본(Origin) 저장소다. `orbit-server`가 VPN 및 S3 인�
    - 신규 계정의 서비스 IAM 사용자(`svc-origin`, `svc-vault-backup`) 액세스 키를 발급받아 각각 Vault `secret/orbit/k3s/orbit-server`와 `ansible-vault`(`vault.yml`)에 반영한다.
    - 새 VPN 터널 주소·사전 공유 키를 `vault.yml`에 반영하고 `fw.yml`을 재실행해 터널을 전환한다.
 5. **기존 계정 정리 및 잔여 과금 리소스 `0` 확인 (`cleanup` 모드)**:
-   - 기존 계정의 로컬 작업본에서 `terraform destroy`로 시간당 과금 리소스(VPN 연결, 인터페이스 엔드포인트 4개, 사설 RDS, `admin-jump` EC2)를 제거한다.
+   - 기존 계정의 로컬 작업본에서 `terraform destroy`로 시간당 과금 리소스(VPN 연결, 인터페이스 엔드포인트, 사설 RDS, `admin-jump` EC2)를 제거한다.
    - 아래 명령으로 잔여 과금 리소스가 모두 `0`인지 확인한다.
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\orbit-aws-cutover-check.ps1 -Mode cleanup -Profile <기존-계정-프로파일>
