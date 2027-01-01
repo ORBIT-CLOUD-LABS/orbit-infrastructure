@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 636" width="880" height="636" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',Pretendard,sans-serif" role="img" aria-label="장애 지점별 전환: 방화벽, 리버스 프록시, k3s server 노드가 중단되면 대기 장비가 VIP를 인계하고, Main 클러스터가 무응답이면 리버스 프록시가 Sub 클러스터로 요청을 보낸다">
+<title>장애 지점별 전환: 방화벽, 리버스 프록시, k3s server 노드가 중단되면 대기 장비가 VIP를 인계하고, Main 클러스터가 무응답이면 리버스 프록시가 Sub 클러스터로 요청을 보낸다</title>
+<rect x="0.75" y="0.75" width="878.5" height="148.5" rx="14" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<circle cx="32" cy="49.0" r="12" fill="#a592ff"/>
+<text x="32" y="53.5" font-size="12.5" font-weight="700" fill="#0d1117" text-anchor="middle">1</text>
+<text x="52" y="54.0" font-size="14.5" font-weight="700" fill="#f0f6fc" text-anchor="start">방화벽 중단</text>
+<text x="20" y="83.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">fw-2가 게이트웨이 VIP를 인계해</text>
+<text x="20" y="102.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">기존 연결을 유지하고 VPN 재연결</text>
+<rect x="262" y="57.0" width="104" height="36" rx="10" fill="#0d1117" stroke="#7d8590" stroke-width="1.5"/>
+<text x="314.0" y="79.5" font-size="12.5" font-weight="700" fill="#f0f6fc" text-anchor="middle">구역별 서버</text>
+<rect x="408" y="59.0" width="112" height="32" rx="16" fill="#a592ff" stroke="none" stroke-width="1"/>
+<text x="464.0" y="79.5" font-size="12.5" font-weight="700" fill="#0d1117" text-anchor="middle">게이트웨이 VIP</text>
+<path d="M405.0 75.0L396.0 70.0L396.0 80.0Z" fill="#7d8590"/>
+<path d="M368.0 75.0L397.0 75.0" fill="none" stroke="#7d8590" stroke-width="2" stroke-linecap="round"/>
+<path d="M522.0 75.0L539.0 75.0Q549.0 75.0 549.0 65.0L549.0 55.0Q549.0 45.0 559.0 45.0L575.0 45.0" fill="none" stroke="#ff7b72" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 4"/>
+<path d="M558.0 40.0l10 10m0 -10l-10 10" stroke="#ff7b72" stroke-width="2" stroke-linecap="round"/>
+<path d="M575.0 105.0L566.0 100.0L566.0 110.0Z" fill="#a592ff"/>
+<path d="M522.0 75.0L539.0 75.0Q549.0 75.0 549.0 85.0L549.0 95.0Q549.0 105.0 559.0 105.0L567.0 105.0" fill="none" stroke="#a592ff" stroke-width="2" stroke-linecap="round"/>
+<rect x="578" y="25.0" width="124" height="40" rx="10" fill="#0d1117" stroke="#ff7b72" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="592" y="49.5" font-size="12.5" font-weight="700" fill="#9198a1" text-anchor="start">fw-1</text>
+<text x="690" y="49.5" font-size="11.5" font-weight="700" fill="#ff7b72" text-anchor="end">중단</text>
+<rect x="578" y="85.0" width="124" height="40" rx="10" fill="#0d1117" stroke="#a592ff" stroke-width="1.5"/>
+<text x="592" y="109.5" font-size="12.5" font-weight="700" fill="#f0f6fc" text-anchor="start">fw-2</text>
+<text x="728" y="61.0" font-size="11.5" font-weight="700" fill="#f0f6fc" text-anchor="start">복구 후</text>
+<text x="728" y="81.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">VIP는 fw-2에 유지</text>
+<rect x="0.75" y="162.75" width="878.5" height="148.5" rx="14" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<circle cx="32" cy="211.0" r="12" fill="#a592ff"/>
+<text x="32" y="215.5" font-size="12.5" font-weight="700" fill="#0d1117" text-anchor="middle">2</text>
+<text x="52" y="216.0" font-size="14.5" font-weight="700" fill="#f0f6fc" text-anchor="start">리버스 프록시 중단</text>
+<text x="20" y="245.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">VM 또는 nginx 중단 시</text>
+<text x="20" y="264.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">대기 장비가 VIP를 인계</text>
+<rect x="262" y="219.0" width="104" height="36" rx="10" fill="#0d1117" stroke="#7d8590" stroke-width="1.5"/>
+<text x="314.0" y="241.5" font-size="12.5" font-weight="700" fill="#f0f6fc" text-anchor="middle">요청</text>
+<rect x="408" y="221.0" width="112" height="32" rx="16" fill="#a592ff" stroke="none" stroke-width="1"/>
+<text x="464.0" y="241.5" font-size="12.5" font-weight="700" fill="#0d1117" text-anchor="middle">프록시 VIP</text>
+<path d="M405.0 237.0L396.0 232.0L396.0 242.0Z" fill="#7d8590"/>
+<path d="M368.0 237.0L397.0 237.0" fill="none" stroke="#7d8590" stroke-width="2" stroke-linecap="round"/>
+<path d="M522.0 237.0L539.0 237.0Q549.0 237.0 549.0 227.0L549.0 217.0Q549.0 207.0 559.0 207.0L575.0 207.0" fill="none" stroke="#ff7b72" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 4"/>
+<path d="M558.0 202.0l10 10m0 -10l-10 10" stroke="#ff7b72" stroke-width="2" stroke-linecap="round"/>
+<path d="M575.0 267.0L566.0 262.0L566.0 272.0Z" fill="#a592ff"/>
+<path d="M522.0 237.0L539.0 237.0Q549.0 237.0 549.0 247.0L549.0 257.0Q549.0 267.0 559.0 267.0L567.0 267.0" fill="none" stroke="#a592ff" stroke-width="2" stroke-linecap="round"/>
+<rect x="578" y="187.0" width="124" height="40" rx="10" fill="#0d1117" stroke="#ff7b72" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="592" y="211.5" font-size="12.5" font-weight="700" fill="#9198a1" text-anchor="start">프록시 1</text>
+<text x="690" y="211.5" font-size="11.5" font-weight="700" fill="#ff7b72" text-anchor="end">중단</text>
+<rect x="578" y="247.0" width="124" height="40" rx="10" fill="#0d1117" stroke="#a592ff" stroke-width="1.5"/>
+<text x="592" y="271.5" font-size="12.5" font-weight="700" fill="#f0f6fc" text-anchor="start">프록시 2</text>
+<text x="728" y="223.0" font-size="11.5" font-weight="700" fill="#f0f6fc" text-anchor="start">복구 후</text>
+<text x="728" y="243.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">VIP는 프록시 1로 복귀</text>
+<rect x="0.75" y="324.75" width="878.5" height="148.5" rx="14" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<circle cx="32" cy="373.0" r="12" fill="#a592ff"/>
+<text x="32" y="377.5" font-size="12.5" font-weight="700" fill="#0d1117" text-anchor="middle">3</text>
+<text x="52" y="378.0" font-size="14.5" font-weight="700" fill="#f0f6fc" text-anchor="start">클러스터 노드 중단</text>
+<text x="20" y="407.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">API 서버 무응답 시</text>
+<text x="20" y="426.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">다음 server가 VIP를 인계</text>
+<rect x="262" y="381.0" width="104" height="36" rx="10" fill="#0d1117" stroke="#7d8590" stroke-width="1.5"/>
+<text x="314.0" y="403.5" font-size="12.5" font-weight="700" fill="#f0f6fc" text-anchor="middle">리버스 프록시</text>
+<rect x="408" y="383.0" width="112" height="32" rx="16" fill="#a592ff" stroke="none" stroke-width="1"/>
+<text x="464.0" y="403.5" font-size="12.5" font-weight="700" fill="#0d1117" text-anchor="middle">클러스터 VIP</text>
+<path d="M405.0 399.0L396.0 394.0L396.0 404.0Z" fill="#7d8590"/>
+<path d="M368.0 399.0L397.0 399.0" fill="none" stroke="#7d8590" stroke-width="2" stroke-linecap="round"/>
+<path d="M522.0 399.0L539.0 399.0Q549.0 399.0 549.0 389.0L549.0 366.0Q549.0 356.0 559.0 356.0L575.0 356.0" fill="none" stroke="#ff7b72" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 4"/>
+<path d="M558.0 351.0l10 10m0 -10l-10 10" stroke="#ff7b72" stroke-width="2" stroke-linecap="round"/>
+<path d="M575.0 399.0L566.0 394.0L566.0 404.0Z" fill="#a592ff"/>
+<path d="M522.0 399.0L567.0 399.0" fill="none" stroke="#a592ff" stroke-width="2" stroke-linecap="round"/>
+<rect x="578" y="339.0" width="124" height="34" rx="10" fill="#0d1117" stroke="#ff7b72" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="592" y="360.5" font-size="12.5" font-weight="700" fill="#9198a1" text-anchor="start">server 1</text>
+<text x="690" y="360.5" font-size="11.5" font-weight="700" fill="#ff7b72" text-anchor="end">중단</text>
+<rect x="578" y="382.0" width="124" height="34" rx="10" fill="#0d1117" stroke="#a592ff" stroke-width="1.5"/>
+<text x="592" y="403.5" font-size="12.5" font-weight="700" fill="#f0f6fc" text-anchor="start">server 2</text>
+<rect x="578" y="425.0" width="124" height="34" rx="10" fill="#0d1117" stroke="#3d444d" stroke-width="1.5"/>
+<text x="592" y="446.5" font-size="12.5" font-weight="700" fill="#9198a1" text-anchor="start">server 3</text>
+<text x="728" y="385.0" font-size="11.5" font-weight="700" fill="#f0f6fc" text-anchor="start">복구 후</text>
+<text x="728" y="405.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">VIP는 server 1로 복귀</text>
+<rect x="0.75" y="486.75" width="878.5" height="148.5" rx="14" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<circle cx="32" cy="535.0" r="12" fill="#a592ff"/>
+<text x="32" y="539.5" font-size="12.5" font-weight="700" fill="#0d1117" text-anchor="middle">4</text>
+<text x="52" y="540.0" font-size="14.5" font-weight="700" fill="#f0f6fc" text-anchor="start">Main 클러스터 중단</text>
+<text x="20" y="569.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">연결 실패 요청은 Sub로 전달,</text>
+<text x="20" y="588.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">10초 안에 3회 실패 시 Main 제외</text>
+<rect x="262" y="543.0" width="104" height="36" rx="10" fill="#0d1117" stroke="#7d8590" stroke-width="1.5"/>
+<text x="314.0" y="565.5" font-size="12.5" font-weight="700" fill="#f0f6fc" text-anchor="middle">리버스 프록시</text>
+<path d="M368.0 561.0L539.0 561.0Q549.0 561.0 549.0 551.0L549.0 541.0Q549.0 531.0 559.0 531.0L575.0 531.0" fill="none" stroke="#ff7b72" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 4"/>
+<path d="M558.0 526.0l10 10m0 -10l-10 10" stroke="#ff7b72" stroke-width="2" stroke-linecap="round"/>
+<path d="M575.0 591.0L566.0 586.0L566.0 596.0Z" fill="#6ea8ff"/>
+<path d="M368.0 561.0L539.0 561.0Q549.0 561.0 549.0 571.0L549.0 581.0Q549.0 591.0 559.0 591.0L567.0 591.0" fill="none" stroke="#6ea8ff" stroke-width="2" stroke-linecap="round"/>
+<rect x="578" y="511.0" width="124" height="40" rx="10" fill="#0d1117" stroke="#ff7b72" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="592" y="535.5" font-size="12.5" font-weight="700" fill="#9198a1" text-anchor="start">Main</text>
+<text x="690" y="535.5" font-size="11.5" font-weight="700" fill="#ff7b72" text-anchor="end">중단</text>
+<rect x="578" y="571.0" width="124" height="40" rx="10" fill="#0d1117" stroke="#6ea8ff" stroke-width="1.5"/>
+<text x="592" y="595.5" font-size="12.5" font-weight="700" fill="#f0f6fc" text-anchor="start">Sub</text>
+<text x="728" y="547.0" font-size="11.5" font-weight="700" fill="#f0f6fc" text-anchor="start">복구 후</text>
+<text x="728" y="567.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">제외 10초 경과 후</text>
+<text x="728" y="585.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="start">Main으로 복귀</text>
+</svg>
